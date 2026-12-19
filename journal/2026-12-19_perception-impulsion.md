@@ -76,6 +76,61 @@ seulement (boucles 55 % contre 40 % au neutre, sur 2 populations ; pas une mesur
    résultat 19 : appauvrissement des PC contre le neutre) ; je rapporterai les différences
    quel que soit leur sens.
 
-## Résultat
+## Résultat (résultat 23)
 
-(à compléter après l'exécution)
+Exécution : environ 3 minutes par règle. Résultat 19 relancé : **effectifs identiques** à
+ceux de décembre (la durée du forçage par défaut et la nouvelle mesure ne changent rien).
+Impulsion : **aucune extinction** (témoin 154 à 205 agents, neutre 388 à 416). Générations à
+20 000 pas : témoin 304 ± 56 en impulsion contre 330 ± 27 en contrôle ; neutre 202 dans les
+deux. Sélection purifiante : 0,151 mutation par génération en impulsion, 0,138 en contrôle
+(0,255 au neutre).
+
+Témoin contre neutre, dans chaque règle, à génération égale (G* = 187,3, fenêtre
+[94 ; 187]) :
+
+| mesure | contrôle : témoin / neutre | p | impulsion : témoin / neutre | p |
+|---|---|---|---|---|
+| dépendance au stimulus (points) | 57,3 / −27,6 | < 0,0001 | 16,5 / −12,4 | < 0,0001 |
+| persistance | 0,46 / 0,88 | < 0,0001 | 0,62 / 0,90 | < 0,0001 |
+| imagination (%) | 79,3 / 63,1 | 0,013 | 80,5 / 63,1 | 0,0070 |
+| boucles positives (%) | 24,1 / 38,9 | 0,0002 | 39,3 / 38,9 | 0,93 |
+| PTBN (%) | 4,1 / 9,9 | 0,0005 | 7,9 / 9,9 | 0,37 |
+| PSBN (%) | 0,7 / 3,6 | < 0,0001 | 1,1 / 3,6 | 0,0007 |
+| PC dynamique de 1 nœud (%) | 37,9 / 58,1 | 0,0013 | 34,2 / 58,1 | 0,0004 |
+| PC dynamique de 2 nœuds (%) | 12,1 / 35,9 | < 0,0001 | 22,8 / 35,9 | 0,036 |
+| PC de 1 nœud, poids (%) | 6,1 / 12,9 | 0,019 | 6,0 / 12,9 | 0,0031 |
+| PC de 2 nœuds, poids (%) | 4,0 / 11,8 | < 0,0001 | 10,6 / 11,8 | 0,77 |
+
+Témoin en impulsion contre témoin en contrôle (`compare.py`, G* = 198,6, fenêtre
+[99 ; 199]) : dépendance 18,0 contre 58,2 (p < 0,0001) ; boucles 39,0 contre 23,8
+(p = 0,0030 ; 0,021 à pas égal) ; persistance 0,61 contre 0,46 (p = 0,0026) ; **aucune
+mesure de structure ne diffère au seuil de 0,01** (PC de 2 nœuds par les poids 10,4 contre
+4,1, p = 0,061 ; PTBN 7,7 contre 4,6, p = 0,20). Les deux neutres ont exactement la même
+structure (p = 1), mais pas le même comportement (dépendance −12 contre −28), puisque le
+cerveau réagit autrement au stimulus.
+
+Hypothèses :
+1. **Contrôle : confirmée** (neutres de même structure, à la loi uniforme ; boucles 39 %).
+2. **Viabilité : confirmée** (aucune extinction).
+3. **Dépendance plus forte que le neutre, plus faible qu'en contrôle : confirmée**
+   (16 à 24 points contre 57 à 60).
+4. **Plus de boucles positives que le neutre et que le contrôle : réfutée.** L'impulsion en
+   a autant que le neutre ; c'est le **contrôle qui les appauvrit** (24 % contre 39 %).
+5. **Structure** (sans prédiction) : en impulsion, l'appauvrissement du PTBN et de la PC de 2
+   nœuds lue sur les poids, net en contrôle, disparaît (p ≥ 0,37 contre le neutre) ; la PSBN,
+   les PC dynamiques et la PC de 1 nœud par les poids restent appauvries. Mais la
+   comparaison directe des deux témoins ne franchit pas le seuil (p = 0,061 et 0,20) : un
+   indice, pas un résultat.
+
+Analyse décidée après coup (`boucles.py`, populations au pas 20 000) : boucle positive nœud
+par nœud, contrôle contre impulsion : **capteur s 17,8 contre 19,2 %** (rare dans les deux
+règles, p = 0,86 : le capteur ne doit pas rester allumé seul) ; **c1 17,6 contre 46,2 %**
+(p = 0,0095) ; c2 45,2 contre 56,8 % (p = 0,35). c1 et c2 jouent des rôles symétriques et
+chaque population fixe presque l'un ou l'autre (écarts-types de 27 à 43) : la lecture
+robuste est que les nœuds internes gardent plus souvent une boucle en impulsion (52 % en
+moyenne pour c1 et c2, contre 31 % en contrôle), ce qui va dans le sens d'un relais qui
+retient l'impulsion, sans le prouver.
+
+Visualisation : la page de travail rejoue la population 0 du témoin en impulsion (effectif
+final vérifié : 169 ; le contrôle interne de la page, qui recalcule chaque trajectoire du
+cerveau avec le stimulus au seul premier pas interne, passe).

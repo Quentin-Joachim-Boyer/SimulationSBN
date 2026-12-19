@@ -17,3 +17,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_saisons-interne_pop0.html` | saisons, capteur dans le cerveau, mutation par poids | `journal/2026-12-19_saisons-interne.md` |
 | `monde_2d_hiver-vide_pop1.html` | hiver vide (80 pas d'été, 14 d'hiver, division à 100), capteur dans le cerveau, mutation par poids ; **population 1** (la 0 s'est éteinte ; `--replicate 1`) | `journal/2026-12-19_hiver-vide.md` |
 | `monde_2d_hiver-vide_100016pas_pop1.html` | la même, prolongée à 100 016 pas (cinq scènes ; `--replicate 1 --steps 100016`) | `journal/2026-12-19_hiver-vide-long.md` |
+| `monde_2d_impulsion_pop0.html` | témoin du capteur dans le cerveau, mutation par poids, perception en impulsion (le stimulus n'agit qu'au premier des trois pas internes) | `journal/2026-12-19_perception-impulsion.md` |
