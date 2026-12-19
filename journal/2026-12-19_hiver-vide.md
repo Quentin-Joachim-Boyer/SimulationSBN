@@ -146,6 +146,21 @@ survit à (100, 15) ne mange plus qu'à 57 % en hiver contre 96 % en été (39 p
 d'économie d'hiver). Une seule population, au bord de l'extinction, qui a survécu peut-être
 justement parce qu'elle a appris. Arrêt avant l'expérience, pour décider avec Quentin.
 
+### La limite : hivers de 11 à 14 pas (décision de Quentin : « va pour la 2 »)
+
+Écrit avant la mesure. W = 11, 12, 13, 14 aux seuils 80 et 100, mêmes 4 populations par
+couple, 6 000 pas, même flux. **Retenu : le couple (seuil, W) au W le plus long que les 4
+populations supportent ; à W égal, le seuil le plus bas.** W = 10 passe déjà aux deux
+seuils. Garde-fou contre l'erreur précédente : si, au couple retenu, plus de 90 % des
+agents essaient encore de manger en hiver, je le rapporte à Quentin au lieu de lancer
+l'expérience. Sinon je lance l'expérience (protocole ci-dessus, avec ce seuil dans les
+trois régimes) et je compte les extinctions : au bord de l'extinction, les populations
+qui restent peuvent être celles qui ont appris, ce qui gonflerait l'effet.
+
+Attente (Claude) : seuil 100 jusqu'à W = 12 ou 13, seuil 80 jusqu'à 11 ou 12 ; au couple
+retenu, une économie d'hiver de quelques points seulement (la pression monte vite près de
+la limite, mais 6 000 pas laissent peu de temps).
+
 ## Résultat
 
 (à compléter après l'exécution)
