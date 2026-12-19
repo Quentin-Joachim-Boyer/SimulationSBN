@@ -327,6 +327,7 @@ def main():
     parser.add_argument("--manger", type=int, default=1, help="hiver-vide : coût de manger")
     parser.add_argument("--bouger", type=int, default=1, help="hiver-vide : coût de bouger")
     parser.add_argument("--cap", type=int, default=5, help="hiver-vide : limite de nourriture")
+    parser.add_argument("--apport", type=float, default=200.0, help="hiver-vide : apport d'été")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -444,7 +445,8 @@ def main():
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
         module.configure(winter=14, vide=True, division=100, forcage=forcage,
-                         eat_cost=args.manger, move_cost=args.bouger, cap=args.cap)  # fmt: skip
+                         eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
+                         inflow=args.apport)  # fmt: skip
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR
         vie = module.naissance("saisons", args.replicate, args.seed)
@@ -599,6 +601,8 @@ def main():
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
     if args.regime == "impulsion" and args.taux != 1:
         suffix += f"_taux{args.taux}"
+    if args.apport != 200:
+        suffix += f"_apport{args.apport:g}"
     if args.cap != 5:
         suffix += f"_cap{args.cap}"
     if args.manger != 1:
