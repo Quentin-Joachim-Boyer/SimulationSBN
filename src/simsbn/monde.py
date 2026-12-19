@@ -183,6 +183,9 @@ class Monde:
     # (perdue) ; manger ne peut alors rien rapporter. Sans effet en régime neutre, où l'hiver
     # n'apporte déjà rien.
     hiver_vide: bool = False
+    # Première année plus longue (19 décembre) : le premier été dure ``premier_ete`` pas (s'il
+    # dépasse ``summer``) ; les années suivantes sont inchangées.
+    premier_ete: int = 0
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture"):
@@ -195,6 +198,8 @@ class Monde:
             raise ValueError("le recyclage crée de l'énergie : incompatible avec la conservation")
         if self.cadavres and not self.accident:
             raise ValueError("sans accident, un mort n'a plus d'énergie à laisser")
+        if self.premier_ete and self.summer is None:
+            raise ValueError("un premier été plus long demande des saisons")
         if self.hiver_vide and (self.summer is None or self.conservation):
             raise ValueError("un hiver vide demande des saisons, et un apport extérieur")
 
@@ -208,7 +213,15 @@ class Monde:
         Les agents ne perçoivent pas la saison. En régime neutre, l'hiver ne coûte que
         l'entretien, comme à un agent en veille.
         """
-        return self.summer is None or t % (self.summer + self.winter) < self.summer
+        if self.summer is None:
+            return True
+        t -= self.extra_summer  # le premier été allongé décale tout le calendrier
+        return t < 0 or t % (self.summer + self.winter) < self.summer
+
+    @property
+    def extra_summer(self) -> int:
+        """Pas d'été ajoutés au début (première année plus longue)."""
+        return max(0, self.premier_ete - self.summer) if self.summer else 0
 
     def melange(self) -> Monde:
         """Le même monde réduit à une seule case, à totaux égaux."""

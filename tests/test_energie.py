@@ -181,3 +181,16 @@ def test_food_rots_at_the_given_rate_and_fully_with_rate_one():
     full.brain[:] = 0
     full.step()
     assert full.food.sum() == 0
+
+
+def test_first_summer_lasts_longer_then_years_are_unchanged():
+    m = Monde(summer=6, winter=4, premier_ete=15)
+    summers = [m.is_summer(t) for t in range(35)]
+    assert summers[:15] == [True] * 15  # premier été : 15 pas
+    assert summers[15:19] == [False] * 4  # premier hiver
+    assert summers[19:25] == [True] * 6 and summers[25:29] == [False] * 4  # puis 6 et 4
+    plain = Monde(summer=6, winter=4)
+    assert [plain.is_summer(t) for t in range(20)] == [m.is_summer(t + 9) for t in range(20)]
+    assert Monde(summer=6, winter=4, premier_ete=3).extra_summer == 0  # plus court : sans effet
+    with pytest.raises(ValueError):
+        Monde(premier_ete=10)

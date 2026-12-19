@@ -37,16 +37,18 @@ parser.add_argument("--apport", type=float, default=200.0)
 parser.add_argument("--hiver", type=int, default=14)
 parser.add_argument("--ete", type=int, default=80)
 parser.add_argument("--taux", type=int, default=1)
+parser.add_argument("--premier-ete", type=int, default=0)
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
-             inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux)  # fmt: skip
+             inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux,
+             premier=ARGS.premier_ete)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 
 
 def one(r: int):
     vie = si.naissance("saisons", r)
-    steps = round(20_000 / si.YEAR) * si.YEAR
+    steps = round(20_000 / si.YEAR) * si.YEAR + si.EXTRA
     eat_j = vie.corps.motors.index("ingérer")
     run: dict[int, int] = {}
     tally = np.zeros((2, MAX + 1, 2))  # (été, hiver) × pas depuis le stimulus × (agents, mangent)
@@ -66,7 +68,7 @@ def one(r: int):
 def main():
     pops = ARGS.pops
     if not pops:
-        steps = round(20_000 / si.YEAR) * si.YEAR
+        steps = round(20_000 / si.YEAR) * si.YEAR + si.EXTRA
         rows = csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{si.STEM}.csv"))
         pops = [int(x["replicate"]) for x in rows if x["regime"] == "saisons"
                 and x["year_end"] == str(steps) and x["effectif_hiver"] not in ("", "nan")

@@ -330,6 +330,7 @@ def main():
     parser.add_argument("--apport", type=float, default=200.0, help="hiver-vide : apport d'été")
     parser.add_argument("--hiver", type=int, default=14, help="hiver-vide : durée de l'hiver")
     parser.add_argument("--ete", type=int, default=80, help="hiver-vide : durée de l'été")
+    parser.add_argument("--premier-ete", type=int, default=0, help="hiver-vide : premier été")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -448,19 +449,22 @@ def main():
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
         season = (
-            (args.ete + args.hiver, args.ete) if args.regime == "hiver-vide-impulsion" else None
+            (args.ete + args.hiver, args.ete, module.EXTRA)
+            if args.regime == "hiver-vide-impulsion"
+            else None
         )
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
-                         inflow=args.apport, summer=args.ete, taux=args.taux)  # fmt: skip
+                         inflow=args.apport, summer=args.ete, taux=args.taux,
+                         premier=args.premier_ete)  # fmt: skip
         if not explicit:  # l'expérience compte des années entières de 94 pas
-            args.steps = round(20_000 / module.YEAR) * module.YEAR
+            args.steps = round(20_000 / module.YEAR) * module.YEAR + module.EXTRA
         vie = module.naissance("saisons", args.replicate, args.seed)
         monde, corps = vie.monde, vie.corps
         args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
-        default = round(20_000 / module.YEAR) * module.YEAR
+        default = round(20_000 / module.YEAR) * module.YEAR + module.EXTRA
         stem = module.STEM + (f"_{args.steps}pas" if args.steps != default else "")
         series = SAISONS_INT.parent / "out" / f"{stem}.csv"
         if series.exists():
@@ -512,16 +516,18 @@ def main():
         scenes_plan[-1] = ("Pas 19 700", 19_700)
         scenes_plan += [(f"Pas {half:,}".replace(",", " "), half), ("Fin", args.steps - 300)]
     if season is not None:  # scènes calées sur l'hiver (Quentin, 19 décembre au soir)
-        year, summer = season
+        year, summer, extra = season
         args.frames = max(args.frames, year + 50)  # 50 pas avant l'hiver, l'hiver, l'été suivant
 
         def winter(k):  # la scène commence 50 pas avant le k-ième hiver (k = 0 : le premier)
-            return k * year + summer - 50
+            return extra + k * year + summer - 50
 
-        middle = next(k for k in range(10**6) if winter(k) >= 2_000)
+        middle = next(k for k in range(10**6) if winter(k) >= 2_000 + extra)
         last = max(k for k in range(10**6) if winter(k) + args.frames <= args.steps or k == 0)
         scenes_plan = [("Départ", 0), (f"Hiver {middle + 1}", winter(middle)),
                        (f"Hiver {last + 1}", winter(last))]  # fmt: skip
+        if extra:  # premier été allongé : une scène de plus, pour le premier hiver
+            scenes_plan.insert(1, ("Hiver 1", winter(0)))
     for name, start in scenes_plan:
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
@@ -620,6 +626,8 @@ def main():
         suffix += f"_taux{args.taux}"
     if args.ete != 80:
         suffix += f"_ete{args.ete}"
+    if args.premier_ete:
+        suffix += f"_premier{args.premier_ete}"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:
