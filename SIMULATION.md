@@ -466,3 +466,10 @@ attracteurs), et `oscille` (l'état actuel du cerveau mène à un cycle visible 
 oscille tant que le stimulus reste éteint). Elles ne tirent aucun nombre au hasard. Elles
 répondent en partie au point ouvert « quelle mesure capterait un comportement point fixe
 ici, cycle là » : les attracteurs de chaque face.
+
+**Vérifications** (résultats 36 et 37) : dans les deux régimes spatiaux, 87 à 98 % des
+cerveaux évolués ont un cycle visible (25 % au neutre), et tout rythme de période 2 net
+s'accompagne d'agents sur un cycle visible. En changeant k, la période observée suit
+L / pgcd(L, k) : période 2 à k = 3 et 5, jamais à k = 4 ; période 3 à k = 4 et 5, jamais à
+k = 3. À k = 4, 18 populations sur 24 s'éteignent (journaux `2026-12-19_attracteurs.md` et
+`2026-12-19_rythme-k.md`).

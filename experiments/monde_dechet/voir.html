@@ -954,7 +954,7 @@ const DATA = /*DONNEES*/null;
     $("divide").textContent = DATA.divide_at;
     if (DATA.ncols > 3) {
       $("intro-text").textContent = "Chaque point est un agent à capteur d'un bit et à cerveau de trois nœuds sans étiquette, lus par cinq moteurs : ingérer, et quatre directions absolues dont les effets s'additionnent. Il laisse un déchet toxique là où il mange, et ne perçoit qu'une chose : son énergie vient-elle de monter ? Les cerveaux réagissent en deux pas d'agent par pas du milieu.";
-      $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent se déplace de la somme des directions allumées (nord et sud s'annulent), puis ingère si le moteur « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case. Pendant ce temps, le cerveau et les moteurs se mettent à jour " + ["", "une fois", "deux fois", "trois fois", "quatre fois"][DATA.ticks] + ".";
+      $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent se déplace de la somme des directions allumées (nord et sud s'annulent), puis ingère si le moteur « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case. Pendant ce temps, le cerveau et les moteurs se mettent à jour " + ["", "une fois", "deux fois", "trois fois", "quatre fois", "cinq fois"][DATA.ticks] + ".";
       const k = DATA.costs || { gain: 4, upkeep: 1, eat: 1, move: 1, poison: 4 };
       const same = k.upkeep === k.eat && k.eat === k.move;
       const costs = same ? `−${k.upkeep} par pas, par ingestion tentée et par moteur de direction allumé`
