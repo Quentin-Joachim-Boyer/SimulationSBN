@@ -24,3 +24,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_hiver-vide-impulsion_apport800_pop0.html` | hiver vide en impulsion, été plus faste (`--apport 800`) ; population 0 | `journal/2026-12-19_ete-faste.md` |
 | `monde_2d_hiver-vide-impulsion_hiver20_apport800_pop0.html` | hiver vide de 20 pas, été faste (apport 800), impulsion (`--hiver 20 --apport 800`) ; population 0 | `journal/2026-12-19_hiver-long.md` |
 | `monde_2d_hiver-vide-impulsion_ete400_hiver30_apport800_pop0.html` | été de 400 pas, hiver vide de 30 pas, apport 800, impulsion (`--ete 400 --hiver 30 --apport 800`) ; population 0 | `journal/2026-12-19_ete-long.md` |
+| `monde_2d_hiver-vide-impulsion_ete300_hiver25_apport800_pop0.html` | été de 300 pas, hiver vide de 25 pas, apport 800, impulsion ; population 0 ; scènes d'une année et 50 pas, calées sur l'hiver | `journal/2026-12-19_ete300-hiver25.md` |
