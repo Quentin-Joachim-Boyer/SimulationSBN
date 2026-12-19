@@ -77,6 +77,19 @@ et empoisonnés comptés par saison). Comparaisons à génération égale et à 
 encore à manger en hiver. La densité compense la pourriture jusqu'à ce que la population ne
 puisse plus se maintenir. Arrêt ici, comme prévu, pour décider avec Quentin.
 
+### Valeurs intermédiaires (décision de Quentin : « teste 1 »)
+
+Écrit avant la mesure. Même critère, même protocole (4 populations, 6 000 pas, mesure sur
+les pas 3 000 à 6 000), ρ ∈ {0,06 ; 0,07 ; 0,08 ; 0,09}, flux de nombres aléatoires
+distincts de ceux de la première mesure. Je note aussi le pas d'extinction.
+
+Attente (Claude) : passage direct de « rentable en fin d'hiver » à « extinction », sans
+valeur qui remplisse le critère ; le gain de fin d'hiver baisse avec ρ (+0,79 à 0,05) mais
+reste positif tant que la population survit, parce que la densité baisse avec lui.
+Réfutation : un ρ qui survit avec un gain négatif en fin d'hiver.
+
+(résultat ci-dessous)
+
 ## Résultat
 
 (à compléter après l'exécution)
