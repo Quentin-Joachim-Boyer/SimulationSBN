@@ -146,7 +146,7 @@ def configure(
         STEM += f"_depart{depart}"
     if ticks != ci.CORPS.ticks:  # autre rythme interne (journal 2026-12-19_rythme-k)
         STEM += f"_k{ticks}"
-    if cerveau != 3:  # cerveau de 4 ou 5 nœuds (journal 2026-12-20_cerveau-4-5)
+    if cerveau != 3:  # cerveau de 4 ou 5 nœuds (journal 2026-12-19_cerveau-4-5)
         STEM += f"_cerveau{cerveau}"
 
 

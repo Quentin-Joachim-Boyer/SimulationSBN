@@ -6,7 +6,7 @@ mesures de l'action, PTBN, PSBN, parties contrôle par les poids.
 
 3 nœuds : sur 200 000 cerveaux tirés au hasard (la loi exacte est dans SIMULATION.md,
 section 17) ; 4 et 5 nœuds : sur 200 000 cerveaux tirés au hasard. Journal :
-journal/2026-12-20_cerveau-4-5.md.
+journal/2026-12-19_cerveau-4-5.md.
 """
 
 from __future__ import annotations
