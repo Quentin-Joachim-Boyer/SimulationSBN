@@ -70,7 +70,34 @@ perte d'hiver ; gain net d'une tentative par saison ; structure). Comparaisons �
 
 ## Choix de la durée
 
-(à compléter après la mesure)
+`experiments/hiver_vide/choix.py` (moins d'une seconde) : **toutes les populations
+s'éteignent, pour toutes les durées**, au premier hiver ou dans les 30 pas qui suivent
+(pas 93 à 116), sauf deux à W = 10 (pas 180 et 277). Même W = 10 éteint tout : arrêt,
+comme prévu, pour en parler avec Quentin. Attente réfutée (j'attendais une survie jusqu'à
+15 ou 20 pas).
+
+Ce qui se passe (une population, W = 10, description, pas une expérience) :
+
+| pas | saison | effectif | énergie moyenne | mangent | bougent | nourriture par case |
+|---|---|---|---|---|---|---|
+| 25 | été | 69 | 23,6 | 97 % | 94 % | 4,5 |
+| 80 | été | 131 | 20,0 | 94 % | 91 % | 3,8 |
+| 85 | hiver | 85 | 9,6 | 94 % | 90 % | 0 |
+| 90 | hiver | 18 | 6,1 | 88 % | 77 % | 0 |
+| 93 | été | 3 | 11,0 | 71 % | 57 % | 0,6 |
+| 112 | été | 0 | | | | 3,5 |
+
+- En 25 pas d'été, la sélection ne garde que des agents qui mangent et bougent sans arrêt
+  (le bon comportement quand la nourriture couvre toutes les cases).
+- L'hiver arrive au pas 80 sur 131 agents qui ont en moyenne 20 d'énergie (la division à
+  40 plafonne la réserve) et qui dépensent 3 par pas (entretien, manger, bouger) : en 10 pas,
+  86 % meurent. Aucun ne change de comportement.
+- Après l'hiver, les cases repartent de zéro (0,2 unité par case et par pas) : les
+  survivants, presque vides, meurent avant de retrouver à manger.
+
+Le premier hiver tombe sur une population qui n'en a jamais vu, et il ne laisse aucun
+survivant pour que la sélection agisse. Ce n'est pas un problème de durée : la réserve
+(au plus 40, 20 en moyenne) est trop petite devant la dépense d'un agent actif (3 par pas).
 
 ## Résultat
 
