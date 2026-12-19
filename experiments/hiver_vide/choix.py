@@ -30,7 +30,7 @@ def one(task):
     rng = np.random.default_rng([0, r, winter, 18])  # flux à part, le même pour tout seuil
     vie = si.Vie(si.ci.CORPS.arch.random(rng, 300, si.ci.BOUND), si.REGIMES["saisons"][0], rng,
                  si.mp.RATE, si.ci.BOUND, si.ci.CORPS, par_poids=True)  # fmt: skip
-    losses, before = [], None
+    losses, before, size_summer = [], None, None
     while vie.t < STEPS:
         summer = vie.monde.is_summer(vie.t)
         vie.step()
@@ -42,7 +42,7 @@ def one(task):
             phase = vie.t % si.YEAR
             if phase == si.SUMMER:  # fin d'un été
                 size_summer = len(vie)
-            elif phase == 0 and summer is False:  # fin d'un hiver
+            elif phase == 0 and summer is False and size_summer:  # fin d'un hiver entier
                 losses.append(1 - len(vie) / size_summer)
     d = {k: vie.counts[k + "_season"] - before[k] for k in ("agents", "eat", "move")}
     rates = {k: d[k] / d["agents"] for k in ("eat", "move")}  # [hiver, été]
