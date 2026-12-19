@@ -1,10 +1,12 @@
 """Choix de la pourriture ρ selon le critère du journal (2026-12-19_nourriture-perissable).
 
 python experiments/nourriture_perissable/choix.py
+python experiments/nourriture_perissable/choix.py --rho 0.06 0.07 0.08 0.09
 """
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 from multiprocessing import Pool
 from pathlib import Path
@@ -19,13 +21,16 @@ si = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(si)
 
 CANDIDATES = (0.05, 0.1, 0.2)
+# Ordre de mesure : l'indice fixe le flux de nombres aléatoires de chaque valeur
+# (0,05, 0,1, 0,2 : première mesure ; 0,06 à 0,09 : valeurs intermédiaires).
+STREAMS = (*CANDIDATES, 0.06, 0.07, 0.08, 0.09)
 POPS, STEPS, START = 4, 6000, 3000
 
 
 def one(task):
     rho, r = task
     si.configure(rho)
-    rng = np.random.default_rng([0, r, CANDIDATES.index(rho), 15])  # flux à part
+    rng = np.random.default_rng([0, r, STREAMS.index(rho), 15])  # flux à part
     vie = si.Vie(si.ci.CORPS.arch.random(rng, 300, si.ci.BOUND), si.REGIMES["saisons"][0], rng,
                  si.mp.RATE, si.ci.BOUND, si.ci.CORPS, par_poids=True)  # fmt: skip
     tally = {k: np.zeros(3) for k in ("été", "hiver, 1re moitié", "hiver, 2e moitié")}
@@ -34,7 +39,7 @@ def one(task):
         e0, s0, p0 = vie.counts["eat"].sum(), vie.counts["served"], vie.counts["poisoned"]
         vie.step()
         if not len(vie):
-            return rho, r, None, 0
+            return rho, r, None, -vie.t  # négatif : pas d'extinction
         if vie.t > START:
             key = (
                 "été"
@@ -49,15 +54,20 @@ def one(task):
 
 
 def main():
-    tasks = [(rho, r) for rho in CANDIDATES for r in range(POPS)]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rho", type=float, nargs="+", default=list(CANDIDATES))
+    candidates = parser.parse_args().rho
+    tasks = [(rho, r) for rho in candidates for r in range(POPS)]
     with Pool(2) as pool:
         results = pool.map(one, tasks)
     w = si.ci.TEMOIN
     chosen = None
-    for rho in CANDIDATES:
+    for rho in candidates:
         runs = [(t, n) for g, _, t, n in results if g == rho]
-        sizes = [n for _, n in runs]
-        print(f"\nρ = {rho:g} : effectif final {sizes} ; extinctions {sizes.count(0)}/{POPS}")
+        sizes = [max(n, 0) for _, n in runs]
+        dead = sorted(-n for _, n in runs if n < 0)
+        print(f"\nρ = {rho:g} : effectif final {sizes} ; extinctions {len(dead)}/{POPS}"
+              + (f" (pas {dead})" if dead else ""))  # fmt: skip
         if any(t is None for t, _ in runs):
             continue
         gains = {}
