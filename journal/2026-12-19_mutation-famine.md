@@ -48,6 +48,47 @@ sur l'hiver.
    populations vivantes).
 7. **Structure.** Pas de prédiction de sens.
 
-## Résultat
+## Résultat (résultat 32)
 
-(à compléter après l'exécution)
+Exécution : 11 minutes (résultat 31 relancé, puis ×2). **Résultat 31 relancé identique**
+(effectifs et PTBN, toutes années).
+
+| mesure | mutation ×1 (résultat 31) | mutation ×2 | p |
+|---|---|---|---|
+| extinctions (saisons) | 10 sur 24 | 7 sur 24 | |
+| quand (dernière année vivante, pas) | 325 à 1 950 | 650 à 2 600 | |
+| perte au premier hiver, populations vivantes | 89,6 % | 86,3 % | |
+| perte au premier hiver, toutes les populations | 90,9 % | 87,6 % | |
+| **diversité** (génotypes différents / effectif, pas égal) | 0,60 | **0,77** | < 0,0001 |
+| effectif en fin d'été | 291 | 292 | 0,94 |
+| effectif en fin d'hiver | 95 | 107 | 0,23 |
+| perte d'hiver, régime établi | 67 % | 63 % | 0,14 |
+| économie d'hiver (points) | 18,8 | 22,4 | 0,32 |
+| PTBN, PSBN, PC par les poids, boucles | | | p ≥ 0,26 |
+
+Rythme pas à pas en hiver (17 populations vivantes) : rythme de période 2 net dans 4 (14,
+15, 18, 23 ; amplitude 66 à 81 points) ; presque sans arrêt dans 2 (9, 16) ; motif sur
+quatre pas dans 1 (7) ; les 10 autres montrent une part de repas à peu près constante vers
+60 % ou une alternance faible (amplitude inférieure à 20), sans doute un mélange de
+génotypes ou de phases, en accord avec la diversité plus forte. « Compte » : **0 sur 17** ;
+« compte tard » : **0 sur 17**.
+
+Hypothèses :
+1. **Contrôle : confirmée.**
+2. **Premier hiver toujours brutal (au moins 85 %) : confirmée** (86 %).
+3. **Pas de changement net des extinctions (7 à 13) : confirmée** (7 contre 10 ; écart
+   compatible avec le hasard sur 24 populations).
+4. **Diversité plus forte : confirmée** (0,77 contre 0,60, p < 0,0001).
+5. **Cycle établi inchangé : confirmée** (p ≥ 0,14).
+6. **Pas de comptage : confirmée.**
+7. **Structure** : rien.
+
+Lecture : la mutation ×2 rend bien les populations plus diverses (plus de génotypes
+différents, des comportements plus mélangés), mais n'évite pas la famine du premier hiver
+(86 % de pertes contre 90 %) et ne change ni le cycle établi ni les comportements de fond.
+Comme prévu : avant le premier hiver, il y a trop peu de générations pour que la mutation
+ajoute de la variété à des fondateurs déjà tous différents ; le premier hiver trie surtout
+des réserves et des comportements tirés au hasard.
+
+Visualisation : population 0 au taux ×2 (effectif final vérifié : 121), scènes calées sur
+l'hiver.
