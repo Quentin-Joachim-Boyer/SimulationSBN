@@ -7,6 +7,10 @@ La question : la pluripotence est rare parmi les dynamiques tirées au hasard (2
 dimension 3, 0,06 % en dimension 4, 0,0003 % en dimension 5). Dans quelles conditions
 l'évolution en enrichit-elle les populations, bien au-delà de cette fréquence de base ?
 
+**Pour comprendre la simulation actuelle, commencer par [SIMULATION.md](SIMULATION.md)** :
+le monde, l'agent, un pas de simulation, les mesures, le protocole, et la place de chaque
+expérience passée par rapport à cette référence. Les résultats sont dans `journal/`.
+
 Ce dépôt prolonge un stage dont le travail (énumération, statistiques, métagraphes) est
 dans [PluripotentSBN](https://github.com/Quentin-Joachim-Boyer/PluripotentSBN). Il n'en
 dépend pas : les notions utiles sont réécrites ici, et validées contre ses résultats.

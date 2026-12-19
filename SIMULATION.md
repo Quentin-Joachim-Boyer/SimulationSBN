@@ -1,0 +1,262 @@
+# La simulation de référence
+
+Ce document décrit, en un seul endroit, la simulation sur laquelle porte le projet depuis
+le 15 novembre 2026 : le monde, l'agent, un pas de simulation, l'évolution, les mesures et
+le protocole. Il est écrit à partir du code (branche `energie-milieu`, monde
+`Monde(divide_at=40)` et corps `Corps(("ingérer", "nord", "sud", "est", "ouest"),
+ticks=2)`), pas de mémoire. En cas d'écart, le code et ses tests font foi, et l'écart est
+une erreur de ce document à corriger.
+
+Les expériences passées sont des variantes de cette référence, ou des étapes qui l'ont
+précédée ; la section 13 dit, pour chacune, ce qui diffère. Les résultats eux-mêmes sont
+dans `journal/`.
+
+## En un paragraphe
+
+Sur une grille torique de 32 × 32 cases, de la nourriture tombe au hasard et chaque repas
+laisse un déchet qui empoisonne ceux qui mangent ensuite au même endroit. Chaque agent est
+un réseau booléen à signe (SBN) : un capteur d'un bit qui dit « mon énergie a monté »,
+un cerveau de trois nœuds sans rôle attribué, et cinq moteurs qui lisent le cerveau
+(ingérer, aller au nord, au sud, à l'est, à l'ouest). Les agents paient pour vivre, manger
+et bouger, meurent à énergie nulle et se divisent à 40 d'énergie ; l'enfant hérite du
+génotype avec, une fois sur deux, un poids changé. Personne ne choisit de « bon »
+comportement : seuls survivent ceux qui mangent assez. La question est de savoir si cette
+sélection donne des cerveaux décomposés (une partie qui en contrôle une autre) plus
+souvent que le hasard.
+
+## 1. La question (provisoire)
+
+Dans ce monde, la sélection enrichit-elle les cerveaux en **partie contrôle** (PC, lue sur
+les poids) ou en **nœud de contrôle** (PTBN), par rapport à une évolution sans sélection
+(régime neutre) et à la loi uniforme des poids ? Le comportement (section 9) sert à savoir
+ce que la sélection a produit.
+
+Cette formulation reprend ce que mesurent les expériences ; elle reste à préciser avec
+Quentin, en même temps qu'un témoin positif (un monde où l'on sait qu'une PC est
+avantageuse).
+
+## 2. Le monde
+
+- **Grille** : 32 × 32 cases, torique (on sort par un bord, on rentre par l'autre).
+- **Nourriture** : chaque case en porte un stock entier, de 0 à 5. À chaque pas, chaque
+  case reçoit un nombre d'unités tiré selon une loi de Poisson de moyenne 200 / 1 024
+  (environ 200 unités pour tout le monde) ; ce qui dépasserait 5 est perdu.
+- **Déchet** : chaque case en porte un stock entier, sans plafond. Chaque unité de
+  nourriture mangée ajoute une unité de déchet sur sa case. À chaque pas, chaque unité de
+  déchet disparaît avec la probabilité 0,05. Le déchet ne porte pas d'énergie.
+- **Poison** : un agent qui tente de manger sur une case qui porte w unités de déchet est
+  empoisonné avec la probabilité w / 20 (certain à partir de 20).
+
+## 3. L'agent
+
+L'agent est un SBN de 9 nœuds, rangés dans cet ordre : le capteur, les trois nœuds du
+cerveau (c1, c2, c3), les cinq moteurs.
+
+    capteur ──► cerveau (c1, c2, c3) ──► moteurs (ingérer, nord, sud, est, ouest)
+                  ▲      │
+                  └──────┘   (le cerveau se lit lui-même, boucles comprises)
+
+- **Génotype** : une matrice entière W de 9 × 9, où `W[i, j]` est le poids de l'arc
+  i → j, dans [−3, 3]. **27 poids évoluent** : capteur → cerveau (3), cerveau → cerveau
+  (9, boucles comprises), cerveau → moteurs (15). Les autres sont fixés : la boucle du
+  capteur vaut 1 (sans effet, le capteur étant imposé par le monde), tous les autres
+  valent 0. Le capteur ne lit rien, les moteurs ne lisent que le cerveau, et rien ne
+  revient des moteurs.
+- **Règle de chaque nœud** : un nœud s'allume si la somme pondérée de ce qu'il lit est
+  strictement positive. Tous les nœuds se mettent à jour en même temps (mode synchrone).
+- **Capteur** (« bien-être ») : vaut 1 si l'énergie de l'agent a augmenté au dernier pas
+  du monde, 0 sinon. Concrètement, il vaut 1 quand l'agent a mangé une unité sans être
+  empoisonné **et** n'avait pas plus d'un moteur de direction allumé (voir section 11).
+- **Moteurs** : ce sont des nœuds SBN ordinaires, donc ils ont un pas d'agent de retard sur
+  le cerveau (**lecture retardée**). « Ingérer » allumé : l'agent tente de manger.
+  Chaque moteur de direction allumé déplace l'agent d'une case dans sa direction ; les
+  effets s'additionnent (nord et est donnent une diagonale, nord et sud s'annulent).
+- **Deux pas d'agent par pas du monde** (k = 2) : le capteur est tenu fixe, le cerveau et
+  les moteurs se mettent à jour deux fois, et l'action du pas suivant est la valeur des
+  moteurs à la fin. Ainsi l'agent peut réagir au capteur dès le pas suivant. Ces pas
+  supplémentaires ne coûtent rien.
+
+## 4. Un pas de simulation, dans l'ordre
+
+0. **Actions** : chaque agent lit ses moteurs, calculés à la fin du pas précédent.
+1. **Milieu** : la nourriture arrive (plafond 5) ; le déchet disparaît en partie.
+2. **Déplacement** : chaque agent avance de la somme des directions allumées, sur le tore.
+   On mange donc sur la case d'arrivée.
+3. **Repas** : chaque agent qui tente de manger est d'abord exposé au poison (déchet de la
+   case après l'étape 1, avant les repas de ce pas), **qu'il obtienne ou non de la
+   nourriture**. Puis, case par case, les demandeurs sont rangés au hasard et les premiers
+   reçoivent une unité chacun, tant qu'il en reste. Chaque unité mangée ajoute une unité
+   de déchet.
+4. **Énergie, capteur, cerveau** : l'énergie change (section 5), le capteur est recalculé,
+   puis le cerveau et les moteurs font leurs deux pas d'agent avec ce capteur.
+5. **Morts et naissances** : les agents à énergie nulle ou négative meurent, puis ceux qui
+   ont au moins 40 se divisent (section 6).
+
+## 5. Énergie et démographie
+
+À chaque pas : énergie ← énergie + 4 × (unité mangée : 0 ou 1) − coût, avec
+
+    coût = 1 (entretien) + 1 × (ingérer allumé) + 1 × (nombre de moteurs de direction allumés)
+           + 4 × (empoisonné)
+
+- Un agent meurt quand son énergie atteint 0 ou moins ; il ne laisse rien.
+- Il n'y a ni vieillesse ni mort accidentelle : un agent bien nourri vit indéfiniment.
+- **Bilan** : l'énergie entre sous forme de nourriture gardée sur les cases et sort par
+  les dépenses ; le code tient ce bilan à chaque pas (`Vie.energie_totale`, `Vie.bilan`),
+  et un test vérifie qu'il est exact. Le système est ouvert : il n'est pas à énergie
+  constante.
+
+## 6. Évolution : héritage et mutation
+
+- **Division** : un agent qui atteint 40 d'énergie se divise. L'enfant reçoit la moitié de
+  l'énergie (arrondie vers le bas), naît sur la même case, avec une copie de l'état du
+  cerveau, des moteurs et du capteur du parent. C'est une fission : le parent continue, et
+  rien ne distingue l'enfant du parent sinon une éventuelle mutation.
+- **Mutation** : avec la probabilité 0,5 par naissance, un des 27 poids qui évoluent,
+  tiré au hasard, prend une des 6 autres valeurs de [−3, 3], tirée au hasard. Au plus une
+  mutation par naissance.
+- **Lignée** : chaque agent garde le numéro de son ancêtre du pas 0.
+
+## 7. Départ
+
+300 agents, génotypes tirés uniformément (chaque poids qui évolue uniforme dans [−3, 3]),
+placés sur des cases au hasard ; énergie 20 ; état du cerveau et des moteurs au hasard ;
+capteur à 1. Toutes les cases ont 5 unités de nourriture, aucune n'a de déchet.
+
+## 8. Paramètres
+
+| Paramètre | Valeur | D'où vient la valeur |
+|---|---|---|
+| Grille | 32 × 32, torique | choix initial (14 novembre) |
+| Apport de nourriture | 200 unités par pas, Poisson par case | valeur de départ (14 novembre), jamais recalibrée |
+| Plafond par case | 5 unités | valeur de départ (14 novembre) |
+| Disparition du déchet | 0,05 par unité et par pas | valeur de départ (14 novembre) |
+| Seuil de poison (certain) | 20 unités de déchet | **calibré** le 14 novembre (10 → 20), avec des agents construits à la main, en lecture directe et avec division à 20 |
+| Gain d'une unité mangée | 4 | valeur de départ (14 novembre) |
+| Entretien, tentative de manger, moteur de direction | 1, 1, 1 | valeurs de départ (14 novembre) |
+| Poison | 4 | valeur de départ (14 novembre) |
+| Seuil de division | 40 | doublé le 15 novembre pour les saisons (réserve d'hiver), gardé depuis |
+| Poids | entiers dans [−3, 3] | borne B₃ du stage |
+| Cerveau | 3 nœuds, sans étiquette | décision de Quentin (15 novembre) |
+| Moteurs | 5 (ingérer, nord, sud, est, ouest), lecture retardée | décisions de Quentin (15 novembre) |
+| Pas d'agent par pas du monde | k = 2 | décision de Quentin (15 novembre) ; k = 2 est le plus petit qui permet de réagir au pas suivant |
+| Mutation | 0,5 par naissance | choix de Quentin (15 novembre) |
+| Départ | 300 génotypes uniformes | choix de Quentin (15 novembre) |
+| Durée | 20 000 pas | durée de référence depuis le 14 novembre |
+
+## 9. Mesures
+
+Toutes les mesures sont relevées par fenêtres de 100 pas.
+
+**Comportement** (sur tous les agents et tous les pas de la fenêtre) :
+
+- `manger_s`, `bouger_s` : part des pas où l'agent a « ingérer » allumé, ou au moins un
+  moteur de direction allumé, selon la valeur s (0 ou 1) du capteur auquel l'action a pu
+  réagir (avec k = 2, le dernier capteur calculé) ;
+- **dépendance au capteur** = `bouger_0 − bouger_1`. C'est une mesure de population : elle
+  peut venir de la réaction de chaque agent ou de la composition de la population. Elle
+  ne voit pas un agent qui bouge toujours mais change de direction selon le capteur ;
+- **persistance** : cosinus entre deux déplacements nets successifs d'un même agent, compté
+  quand il se déplace aux deux pas (0 pour une marche au hasard, 1 pour un cap constant) ;
+- démographie et milieu : effectif, naissances et morts par pas, part des repas tentés qui
+  sont servis ou empoisonnés, nourriture et déchet par case, énergie entrée et dépensée.
+
+**Structure** (sur le cerveau seul, trois nœuds ; le capteur et les moteurs sont hors
+mesure), part de la population qui a la propriété à la fin de la fenêtre :
+
+| Mesure | Définition | Loi uniforme |
+|---|---|---|
+| PC de 1 nœud (`pc1_po2_poids`) | un nœud du cerveau ne reçoit aucun poids non nul des deux autres (sa boucle et le poids venant du capteur ne comptent pas) | 6,00 % |
+| PC de 2 nœuds (`pc2_po1_poids`) | un nœud du cerveau n'envoie aucun poids non nul aux deux autres : les deux autres forment la partie contrôle, lui la partie opérative | 6,00 % |
+| PTBN (`controle_cerveau`) | la dynamique du cerveau, **capteur fixé à 0**, a un nœud de contrôle (un nœud dont la valeur suivante est toujours sa valeur actuelle) | 8,49 % |
+| PSBN (`psbn_cerveau`) | de plus, la décomposition selon ce nœud ne contient que des SBN | 2,49 % |
+
+Les valeurs de la loi uniforme sont exactes (calculées sur toutes les matrices). Le code
+relève aussi d'autres mesures, secondaires ou abandonnées (scission SBN, contrôle interne,
+deux nœuds de contrôle, PC lues sur la dynamique).
+
+## 10. Comparaisons et protocole
+
+- **Régime neutre** (`Monde(divide_at=40, neutral=True)`) : même agent, même départ, même
+  mutation, mais la nourriture est tirée au sort entre les vivants (Poisson de moyenne 200
+  unités par pas, une unité au plus par agent), chacun paie 2 par pas quoi qu'il fasse, et
+  il n'y a ni poison ni effet de la position. Aucun comportement n'y a d'effet sur la
+  survie. C'est le modèle nul de la **dérive** et de la **structure** ; ce n'est pas un
+  modèle nul du **comportement** (le capteur n'y reçoit pas la même chose, et les moteurs
+  n'y coûtent rien).
+- **Loi uniforme** : la structure d'un cerveau aux poids tirés au hasard (tableau de la
+  section 9), vers laquelle le neutre converge.
+- **Protocole** : 24 populations indépendantes par régime, graine 0 (chaque population a
+  son propre flux de nombres aléatoires), 20 000 pas. Une valeur par population : la
+  moyenne des fenêtres de la seconde moitié (pas 10 001 à 20 000). Deux régimes se
+  comparent par un test de permutation des populations sur la différence des moyennes
+  (20 000 permutations, bilatéral, seuil 0,01), sans correction pour le nombre de tests.
+
+## 11. Détails qui surprennent (lus dans le code)
+
+Ces points découlent des règles ci-dessus mais n'étaient pas toujours décrits ainsi dans
+les journaux ou l'état du projet.
+
+- **Le capteur mesure un gain net, pas « avoir mangé sans poison ».** Avec deux moteurs de
+  direction allumés, un repas sans poison coûte 1 + 1 + 2 = 4 et rapporte 4 : l'énergie ne
+  monte pas, le capteur reste à 0. Sur une population du témoin (pas 3 000 à 6 000),
+  c'est le cas de 1,6 % des repas sans poison : marginal, mais c'est une règle.
+- **Le poison frappe toute tentative de manger**, même quand la case était vide ou qu'un
+  autre agent a eu la nourriture.
+- **« Bouger » compte les moteurs allumés, pas le déplacement net** : nord et sud allumés
+  ensemble comptent comme « bouger » et coûtent 2, sans déplacer l'agent (0,2 % des pas
+  avec un moteur de direction allumé, même population). La persistance, elle, utilise le
+  déplacement net.
+- **Le PTBN ne regarde que la face « capteur = 0 »** du cerveau. Un cerveau qui n'a un
+  nœud de contrôle que quand le capteur vaut 1 n'est pas compté.
+- **Les mesures de structure portent sur toute la dynamique**, y compris des états que
+  l'agent ne visite jamais, et les PC lues sur les poids ignorent les poids venant du
+  capteur.
+- **Dans le neutre, les moteurs sont gratuits** : le coût est fixe (2), alors que dans le
+  monde chaque moteur allumé coûte 1.
+- **Les enfants naissent sur la case du parent avec le même état de cerveau** : une lignée
+  commence en paquet synchronisé, ce qui explique les groupes alignés vus dans la page.
+
+## 12. Ce qui reste arbitraire
+
+Choix de Claude ou héritages, que Quentin n'a pas validés explicitement et qui pèsent sur
+les résultats :
+
+- le capteur de bien-être unique, qui mêle faim, concurrence, poison et coût des moteurs ;
+- la règle du poison (toute tentative, probabilité proportionnelle au déchet) ;
+- les paramètres du monde, fixés le 14 novembre pour un autre agent (lecture directe,
+  déplacement au hasard, division à 20) et jamais revus depuis, dont le seuil de poison
+  calibré avec des agents construits à la main ;
+- la perte de la nourriture au-delà du plafond (c'est elle qui faisait la différence avec
+  la variante à énergie fixe, résultat 16) ;
+- la gratuité des pas d'agent (k) et l'absence de vieillesse ;
+- la définition du neutre (coût fixe, moteurs gratuits) ;
+- les mesures de structure (sur les poids, cerveau seul, tous les états).
+
+## 13. Les expériences passées par rapport à cette référence
+
+| Résultat | Ce qui diffère de la référence | Journal |
+|---|---|---|
+| 1 à 4 | pas de monde : évolution neutre, tâches à contexte, agents 1/3/1, table de simulabilité | `2026-11-14_*` |
+| 5 | autre monde (deux ressources partagées, sans espace) | `2026-11-14_milieu-partage.md` |
+| 6, 8, 9 | lecture directe (deux nœuds du cerveau sont « ingérer » et « bouger »), « bouger » va sur une case voisine au hasard, division à 20, mutation 0,1 ; régime mélangé (1 case) en plus | `2026-11-14_monde-dechet.md`, `2026-11-15_classes-de-pluripotence.md`, `2026-11-15_parties-controle-operative.md`, `2026-11-15_lecture-structurelle.md` |
+| 7 | deux moteurs (ingérer, bouger au hasard), avec ou sans retard, k = 1, division à 20, mutation 0,1 | `2026-11-15_moteurs-lecteurs.md` |
+| 10, 11 | lecture directe, saisons (été 40 / hiver 8 puis 80 / 20), division à 20 puis 40 | `2026-11-15_saisons-cachees.md`, `2026-11-15_saisons-reserve.md` |
+| 12 | deux moteurs (ingérer, bouger au hasard), k = 1, 2 ou 4, division à 20, mutation 0,1 | `2026-11-15_rythme-agent.md` |
+| 13 | cinq moteurs, k = 2 comme la référence, mais division à 20 et mutation 0,1 | `2026-11-15_directions-absolues.md` |
+| 14 | comme le 13, mais départ de 300 clones d'un fondateur, mutation 0 à 1 | `2026-11-15_fondateur-unique.md` |
+| 15 | la référence, avec saisons (été 80, hiver 20) ; son régime « sans saisons » **est** la référence ; prolongé à 100 000 pas | `2026-11-15_saisons-directions.md` |
+| 16 | la référence (« témoin ») et cinq variantes du flux d'énergie : recyclage, énergie fixe, diffusion, accidents, cadavres | `2026-11-17_energie-milieu.md` |
+
+## 14. Où est quoi dans le code
+
+| Fichier | Contenu |
+|---|---|
+| `src/simsbn/monde.py` | le monde (`Monde`), le corps (`Corps`), la population qui vit (`Vie.step` : le pas de la section 4) |
+| `src/simsbn/milieu.py` | `step_brains` : mise à jour du cerveau par le capteur et lui-même |
+| `src/simsbn/agents.py` | `Architecture` : ordre des nœuds, poids qui évoluent, tirage uniforme |
+| `src/simsbn/evolution.py` | `mutate` : la mutation d'un poids |
+| `src/simsbn/structure.py` | mesures de structure et loi uniforme exacte |
+| `src/simsbn/stats.py` | test de permutation |
+| `experiments/energie/run.py` | le protocole complet le plus récent (témoin = référence) |
+| `experiments/monde_dechet/voir.py` | la page qui rejoue une population |
