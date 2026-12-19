@@ -332,6 +332,7 @@ def main():
     parser.add_argument("--ete", type=int, default=80, help="hiver-vide : durée de l'été")
     parser.add_argument("--premier-ete", type=int, default=0, help="hiver-vide : premier été")
     parser.add_argument("--rampe", type=int, default=0, help="hiver-vide : hivers progressifs")
+    parser.add_argument("--depart", type=int, default=0, help="hiver-vide : premier hiver")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -452,7 +453,8 @@ def main():
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete, taux=args.taux,
-                         premier=args.premier_ete, rampe=args.rampe)  # fmt: skip
+                         premier=args.premier_ete, rampe=args.rampe,
+                         depart=args.depart)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
@@ -608,6 +610,7 @@ def main():
         "hiver_vide": monde.hiver_vide,
         "premier_ete": monde.premier_ete if monde.extra_summer else 0,
         "hiver_rampe": monde.hiver_rampe,
+        "hiver_depart": monde.winter_length(0) if monde.hiver_rampe else 0,
         "forcage": corps.forced_ticks,
         "replicate": args.replicate,
         "seed": args.seed,
@@ -635,6 +638,8 @@ def main():
         suffix += f"_premier{args.premier_ete}"
     if args.rampe:
         suffix += f"_rampe{args.rampe}"
+    if args.depart:
+        suffix += f"_depart{args.depart}"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

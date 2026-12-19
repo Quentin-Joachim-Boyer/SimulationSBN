@@ -189,6 +189,9 @@ class Monde:
     # Hivers progressifs (19 décembre) : l'hiver de l'année k dure min(winter, hiver_rampe
     # × (k + 1)) pas, puis ``winter`` une fois atteint.
     hiver_rampe: int = 0
+    # Rampe lente (19 décembre) : durée du premier hiver ; l'hiver de l'année k dure alors
+    # min(winter, hiver_depart + hiver_rampe × k). 0 : hiver_depart = hiver_rampe.
+    hiver_depart: int = 0
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture"):
@@ -205,8 +208,10 @@ class Monde:
             raise ValueError(
                 "un premier été plus long ou des hivers progressifs demandent des saisons"
             )
-        if self.hiver_rampe < 0:
-            raise ValueError("hiver_rampe doit être positif")
+        if self.hiver_rampe < 0 or self.hiver_depart < 0:
+            raise ValueError("hiver_rampe et hiver_depart doivent être positifs")
+        if self.hiver_depart and not self.hiver_rampe:
+            raise ValueError("hiver_depart demande une rampe (hiver_rampe)")
         if self.hiver_vide and (self.summer is None or self.conservation):
             raise ValueError("un hiver vide demande des saisons, et un apport extérieur")
 
@@ -236,7 +241,9 @@ class Monde:
 
     def winter_length(self, k: int) -> int:
         """Durée de l'hiver de l'année ``k`` (k = 0 : la première)."""
-        return min(self.winter, self.hiver_rampe * (k + 1)) if self.hiver_rampe else self.winter
+        if not self.hiver_rampe:
+            return self.winter
+        return min(self.winter, (self.hiver_depart or self.hiver_rampe) + self.hiver_rampe * k)
 
     @property
     def extra_summer(self) -> int:

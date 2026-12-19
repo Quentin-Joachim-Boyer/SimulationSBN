@@ -39,11 +39,12 @@ parser.add_argument("--ete", type=int, default=80)
 parser.add_argument("--taux", type=int, default=1)
 parser.add_argument("--premier-ete", type=int, default=0)
 parser.add_argument("--rampe", type=int, default=0)
+parser.add_argument("--depart", type=int, default=0)
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
              inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux,
-             premier=ARGS.premier_ete, rampe=ARGS.rampe)  # fmt: skip
+             premier=ARGS.premier_ete, rampe=ARGS.rampe, depart=ARGS.depart)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 
 

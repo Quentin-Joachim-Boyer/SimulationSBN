@@ -205,3 +205,12 @@ def test_progressive_winters_grow_then_stay():
     assert "".join("é" if long.is_summer(t) else "h" for t in range(17)) == "é" * 9 + "hh" + "é" * 6
     with pytest.raises(ValueError):
         Monde(hiver_rampe=2)
+
+
+def test_slow_ramp_starts_at_hiver_depart():
+    m = Monde(summer=6, winter=5, hiver_rampe=1, hiver_depart=3)  # hivers de 3, 4, puis 5 pas
+    seasons = "".join("é" if m.is_summer(t) else "h" for t in range(41))
+    assert seasons == "éééééé" + "hhh" + "éééééé" + "hhhh" + ("éééééé" + "hhhhh") * 2
+    assert [m.winter_length(k) for k in range(4)] == [3, 4, 5, 5]
+    with pytest.raises(ValueError):
+        Monde(summer=6, winter=5, hiver_depart=3)
