@@ -143,7 +143,31 @@ saisons sélectionne des agents qui mangent sans arrêt, ce qui est le pire comp
 quand l'hiver arrive ; et un agent qui vient de se diviser n'a que 20 d'énergie, juste de
 quoi tenir 20 pas d'hiver sans rien faire.
 
-(résultat ci-dessous)
+Résultat (`rodage.py`, 7 s) :
+
+| population | effectif à la fin du rodage | issue |
+|---|---|---|
+| rodage 0 | 40 | éteinte au pas 3 097 : fin du 1er hiver (phase 97) |
+| rodage 1 | 2 | éteinte au pas 3 121 : été (phase 21), déjà presque éteinte |
+| rodage 2 | 40 | éteinte au pas 3 203 : juste après le 2e hiver (phase 3) |
+| rodage 3 | | éteinte **pendant le rodage**, sans saisons (pas 1 982) |
+| contrôle 0 à 3 | 27 à 36 | vivantes à 9 000 pas (30 à 38 agents) ; gain net +2,00 |
+
+Lecture fixée d'avance : contrôle vivant, et les 3 populations qui ont atteint les saisons
+sont éteintes, dont 2 de 40 agents au 1er ou au 2e hiver : **lecture « structure »,
+attente confirmée**. Le rodage ne sauve pas la population : ce n'est pas un problème de
+démarrage.
+
+Réserve : à ρ = 0,1, le monde ne nourrit que 30 à 40 agents même sans hiver (une
+population sur huit sans saisons s'est éteinte pendant le rodage). Avec si peu d'agents,
+le hasard démographique pèse ; cela va dans le sens de l'option 2, qui augmente
+l'effectif.
+
+Mécanisme probable (non mesuré) : la réserve d'un agent est plafonnée par le seuil de
+division (40) ; un nouveau-né part de 20, soit tout juste 20 pas d'hiver sans rien faire
+(entretien 1 par pas), et un agent qui continue d'essayer de manger en dépense 2 par pas.
+Passer l'hiver demande donc des agents gros au bon moment et qui cessent de manger ; la
+sélection n'a pas le temps de les produire avant que l'hiver tue tout le monde.
 
 ## Résultat
 
