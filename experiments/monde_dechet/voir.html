@@ -190,6 +190,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <div class="reading"><span class="name">Agents qui vont bien</span><span class="value" id="v-well">0 %</span><canvas id="s-well"></canvas></div>
         <div class="reading"><span class="name">Agents qui se sont déplacés</span><span class="value" id="v-move">0 %</span><canvas id="s-move"></canvas></div>
         <div class="reading"><span class="name">Déchet par case</span><span class="value" id="v-waste">0</span><canvas id="s-waste"></canvas></div>
+        <div class="reading" id="r-gen" hidden><span class="name">Génération moyenne</span><span class="value" id="v-gen">0</span><canvas id="s-gen"></canvas></div>
       </section>
 
       <section class="panel" aria-labelledby="h-agent">
@@ -252,6 +253,7 @@ const DATA = /*DONNEES*/null;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fr = new Intl.NumberFormat("fr-FR");
   const fr2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fr1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   function bytes(text) {
     const bin = atob(text), out = new Uint8Array(bin.length);
@@ -271,13 +273,14 @@ const DATA = /*DONNEES*/null;
     const sc = {
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
       state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
+      gen: raw.gen ? words(raw.gen) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
       pop: new Float32Array(F), well: new Float32Array(F), move: new Float32Array(F), waste: new Float32Array(F),
     };
     for (let f = 0; f < F; f++) sc.offset[f + 1] = sc.offset[f] + raw.counts[f];
     for (let f = 0; f < F; f++) {
-      let well = 0, moved = 0, waste = 0;
+      let well = 0, moved = 0, waste = 0, gens = 0;
       for (let k = sc.offset[f]; k < sc.offset[f + 1]; k++) {
         const a = sc.index[k];
         sc.slot[f * A + a] = k;
@@ -285,10 +288,12 @@ const DATA = /*DONNEES*/null;
         sc.last[a] = f;
         if (sc.state[k] & BIT.SENSOR) well++;
         if (sc.state[k] & BIT.MOVE) moved++;
+        if (sc.gen) gens += sc.gen[k];
       }
       for (let c = 0; c < CELLS; c++) waste += sc.grid[f * CELLS + c] >> 3;
       const n = Math.max(1, raw.counts[f]);
       sc.pop[f] = raw.counts[f]; sc.well[f] = well / n; sc.move[f] = moved / n; sc.waste[f] = waste / CELLS;
+      sc.genMean[f] = gens / n;
     }
     cache[i] = sc;
     return sc;
@@ -518,6 +523,8 @@ const DATA = /*DONNEES*/null;
       const bits = sc.state[k];
       $("chips").innerHTML = [
         chip(`Énergie ${sc.energy[k]}`),
+        sc.gen ? chip(`Génération ${fr.format(sc.gen[k])}`) : "",
+        sc.mut ? chip(`${fr.format(sc.mut[k])} mutation${sc.mut[k] > 1 ? "s" : ""} dans la lignée`) : "",
         bits & BIT.SENSOR ? chip("Va bien", "well") : chip("Va mal", "unwell"),
         bits & BIT.BORN ? chip("Vient de naître", "on") : "",
         chip(bits & BIT.EAT ? "A tenté d'ingérer" : "N'a pas ingéré", bits & BIT.EAT ? "on" : ""),
@@ -562,6 +569,11 @@ const DATA = /*DONNEES*/null;
     spark("s-well", sc.well, f, C.well);
     spark("s-move", sc.move, f, C.muted);
     spark("s-waste", sc.waste, f, C.waste);
+    if (sc.gen) {
+      $("r-gen").hidden = false;
+      $("v-gen").textContent = fr1.format(sc.genMean[f]);
+      spark("s-gen", sc.genMean, f, C.ink);
+    }
     const season = sc.raw.summer ? (sc.raw.summer[f] ? " · été" : " · hiver") : "";
     $("clock").innerHTML = `pas ${fr.format(sc.raw.start + f)} <span>/ ${fr.format(sc.raw.start + sc.F - 1)}${season}</span>`;
     $("seek").value = f;

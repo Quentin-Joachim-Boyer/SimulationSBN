@@ -53,6 +53,7 @@ def record(vie, frames: int, classify) -> dict:
     interne = vie.corps.capteur_interne
     grid = np.zeros((frames, monde.cells), dtype=np.uint8)
     counts, index, cell, state, energy = [], [], [], [], []
+    generation, mutations = [], []  # par agent et par pas : divisions et mutations de la lignée
     local: dict[int, int] = {}  # numéro d'agent -> rang dans la scène
     agents, genotypes, matrices = [], {}, []
     summer, pre = [], []
@@ -110,6 +111,8 @@ def record(vie, frames: int, classify) -> dict:
         assert np.array_equal(x, vie.brain[old]), "trajet du cerveau incohérent"
         cell.extend(vie.cell.tolist())
         energy.extend(vie.energy.tolist())
+        generation.extend(vie.generation.tolist())
+        mutations.extend(vie.mutations.tolist())
     matrices = np.array(matrices)
     if interne:
         imagination = (matrices[:, 1:3, 0] > 0).any(axis=1)[:, None]
@@ -126,6 +129,8 @@ def record(vie, frames: int, classify) -> dict:
         "state": encode(state, np.uint8),
         "energy": encode(energy, np.uint8),
         "pre": encode(pre, np.uint8),
+        "gen": encode(generation, "<u2"),
+        "mut": encode(mutations, "<u2"),
         "ident": [a[0] for a in agents],
         "lineage": [a[1] for a in agents],
         "genotype": [a[2] for a in agents],
