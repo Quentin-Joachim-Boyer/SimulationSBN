@@ -73,4 +73,56 @@ l'expérience sur k.
 
 ## Résultat
 
-(à compléter après l'exécution)
+Exécution : 19 décembre, 22 h 37 à 22 h 55 (trois relances, `rythme.py` pour le résultat 31,
+`experiments/attracteurs/compare.py`).
+
+**Contrôle** : les trois relances sont identiques aux simulations d'origine (0 cellule
+différente sur les 27 colonnes communes, 4 464 lignes chacune). Le neutre est à la loi
+uniforme : 28,1 à 29,1 % de cerveaux avec un cycle (loi 27,6), 25,3 à 26,2 % avec un cycle
+visible (25,2), 77,6 à 77,8 % avec plusieurs attracteurs (78,4).
+
+**Les cycles sont massivement sélectionnés**, mais pas par l'hiver seul (seconde moitié des
+années, moyenne des populations vivantes ; p contre le neutre < 0,0001 partout) :
+
+| expérience | cycle visible : saisons | sans saisons | neutre | oscille : saisons | sans saisons | neutre |
+|---|---|---|---|---|---|---|
+| résultat 31 (hivers de 25) | 87 % | 87 % | 26 % | 78 % | 81 % | 18 % |
+| résultat 34 (rampe 5) | 94 % | 87 % | 25 % | 85 % | 81 % | 18 % |
+| résultat 35 (rampe lente) | **98 %** | 87 % | 26 % | 90 % | 81 % | 18 % |
+
+Le régime sans saisons en a presque autant : la sélection des cycles vient du monde en
+général (les échecs y existent aussi), pas seulement de l'hiver. Seule la rampe lente en a
+nettement plus que sans saisons (98 contre 87 %, p = 0,0007 ; résultats 31 et 34 :
+p ≥ 0,24). Plusieurs attracteurs : 99,5 % dans les deux régimes spatiaux, contre 78 % au
+neutre.
+
+**Lien avec le rythme** (53 populations vivantes du régime saisons, trois expériences) :
+- les 22 populations au rythme de période 2 net (amplitude ≥ 30 points) ont toutes une
+  majorité d'agents qui oscillent (98 % en moyenne) : aucun rythme net sans cycle visible ;
+- mais la réciproque est fausse : beaucoup de populations oscillent (plus de 95 %) sans
+  rythme de période 2 (amplitude sous 10). Corrélation de Spearman ρ = 0,11 (p = 0,42) ;
+- les populations où peu d'agents oscillent (0 à 38 % ; 8 populations) sont celles qui
+  mangent presque sans arrêt (par exemple résultat 34, populations 1 et 17 ; résultat 35,
+  populations 1 et 12) : un point fixe « manger ».
+
+**Hypothèses** :
+1. **Contrôle : confirmée.**
+2. **Cycles plus fréquents que dans le neutre : confirmée** (87 à 98 % contre 25 à 26 %),
+   mais le régime sans saisons en a presque autant.
+3. **Corrélation d'au moins 0,5 : réfutée** (ρ = 0,11). La deuxième partie est confirmée
+   (les 22 populations au rythme net ont une majorité d'agents qui oscillent).
+4. **Sans saisons** : pas de prédiction ; résultat : autant de cycles que dans le régime
+   saisons, sauf avec la rampe lente.
+5. **Plusieurs attracteurs** : presque tous les cerveaux évolués en ont (99,5 %).
+
+Le critère de réfutation de l'analyse (un rythme net sans agents sur un cycle visible)
+n'est pas rempli.
+
+**Lecture** : un cycle de la face « stimulus absent » est nécessaire au rythme de période 2,
+mais pas suffisant. `oscille` regarde l'état du cerveau, pas l'action : un cerveau peut
+parcourir un cycle sans que le moteur « ingérer » change (il mange à chaque état du cycle),
+ou avec une période plus longue que 2 (motifs de période 4 ou 5). Une mesure plus fine
+serait « l'action de manger change le long du cycle vu tous les k pas » (proposée, pas
+faite). Par ailleurs, les cycles sont la règle dans les deux régimes spatiaux, avec ou sans
+saisons : depuis le résultat 19 au moins, l'évolution produit des cerveaux qui oscillent
+quand le stimulus manque, ce que les mesures de structure (PTBN, PC) ne voyaient pas.
