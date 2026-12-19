@@ -130,9 +130,10 @@ def record(vie, frames: int, classify, history=()) -> dict:
         during = np.array([used[i] for i in vie.ident[old].tolist()]).reshape(
             -1, *vie.population.shape[1:]
         )
-        for _ in range(vie.corps.ticks):
+        for tick in range(vie.corps.ticks):
             if interne:
-                x = step_brains_interne(during, vie.sensor[old], x, vie.strength)
+                stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
+                x = step_brains_interne(during, stimulus, x, vie.strength)
             else:
                 x = step_brains(during, vie.sensor[old], x)
         assert np.array_equal(x, vie.brain[old]), "trajet du cerveau incohérent"

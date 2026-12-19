@@ -64,8 +64,9 @@ def main():
         "populations par régime : moyenne et bande entre quartiles"
     )
     expected = RATE * int(ci.CORPS.arch.mask().sum())
+    reference = HERE / "out" / "mutation_poids.csv"  # mêmes effectifs qu'au résultat 19
     gen.analyse(results, args.every, args.seed, expected, HERE / "out", "mutation_poids",
-                suptitle)  # fmt: skip
+                suptitle, reference)  # fmt: skip
 
 
 if __name__ == "__main__":

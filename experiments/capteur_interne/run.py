@@ -58,13 +58,19 @@ def imagination(population: np.ndarray) -> float:
     return float((population[:, 1:3, 0] > 0).any(axis=1).mean())
 
 
+def boucles(population: np.ndarray) -> float:
+    """Part des nœuds du cerveau (s, c1, c2) qui ont une boucle positive sur eux-mêmes : un
+    nœud allumé tend à le rester (une mémoire possible). Loi uniforme : BOUND / (2 BOUND + 1)."""
+    return float((np.diagonal(population[:, :3, :3], axis1=1, axis2=2) > 0).mean())
+
+
 def null_law() -> dict[str, float]:
     """Loi uniforme des mesures de structure, poids dans [-BOUND, BOUND]."""
     positive = BOUND / (2 * BOUND + 1)
     return (
         exact_brain_kinds(BOUND)
         | exact_structural_parts(BOUND)
-        | {"imagination": 1 - (1 - positive) ** 2}
+        | {"imagination": 1 - (1 - positive) ** 2, "boucles": positive}
     )
 
 

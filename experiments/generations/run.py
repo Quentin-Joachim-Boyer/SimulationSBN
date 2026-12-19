@@ -29,9 +29,9 @@ ci = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ci)
 
 NAMES = ["effectif", "generation", "mutations", "naissances", "dependance", "persistance",
-         "imagination", *CERVEAU_KINDS]  # fmt: skip
-PERCENT = {"dependance", "imagination", *CERVEAU_KINDS}
-TESTED = ["dependance", "persistance", "imagination", *CERVEAU_KINDS]
+         "imagination", "boucles", *CERVEAU_KINDS]  # fmt: skip
+PERCENT = {"dependance", "imagination", "boucles", *CERVEAU_KINDS}
+TESTED = ["dependance", "persistance", "imagination", "boucles", *CERVEAU_KINDS]
 COLORS = {"témoin": BLUE, "neutre": MUTED}
 _classify = CerveauClassifier()
 
@@ -55,10 +55,10 @@ def record(vie, steps, every):
             series[0, k:] = 0
             break
         stats = vie.stats()
-        series[:7, k] = [len(vie), vie.generation.mean(), vie.mutations.mean(),
+        series[:8, k] = [len(vie), vie.generation.mean(), vie.mutations.mean(),
                          stats["naissances"], stats["dependance"], stats["persistance"],
-                         ci.imagination(vie.population)]  # fmt: skip
-        series[7:, k] = _classify(vie.population)
+                         ci.imagination(vie.population), ci.boucles(vie.population)]  # fmt: skip
+        series[8:, k] = _classify(vie.population)
     return series
 
 

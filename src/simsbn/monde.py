@@ -57,21 +57,38 @@ class Corps:
     un poids supérieur à tout ce que le cerveau peut lui ajouter : présent, il allume le
     capteur ; absent, le capteur est un nœud ordinaire, que le cerveau peut allumer. Les
     moteurs lisent les trois nœuds, capteur compris. Il n'y a plus de nœud d'entrée.
+
+    Trois types de nœuds (19 décembre, après-midi, ``SIMULATION.md`` section 15) : le nœud
+    de perception e, écrit par le monde, relié au cerveau par un seul arc e → s de poids
+    fixe ``E`` (aucun arc n'entre dans e) ; le cerveau (s, c1, c2) ; les moteurs.
+    ``forcage`` est le nombre de pas internes, parmi les ``ticks``, pendant lesquels le
+    monde tient e allumé quand le stimulus est présent : ``None`` (tous, la règle d'origine,
+    un contrôle) ou 1 (une impulsion, comme un récepteur phasique).
     """
 
     motors: tuple[str, ...] = ()
     delay: bool = True
     ticks: int = 1
     capteur_interne: bool = False
+    forcage: int | None = None
 
     def __post_init__(self):
         if self.ticks < 1:
             raise ValueError(f"ticks doit valoir au moins 1, pas {self.ticks}")
+        if self.forcage is not None and not (
+            self.capteur_interne and 1 <= self.forcage <= self.ticks
+        ):
+            raise ValueError("forcage : capteur interne, et entre 1 et ticks pas internes")
         if self.capteur_interne and not self.motors:
             raise ValueError("le capteur interne demande des moteurs pour porter les actions")
         unknown = set(self.motors) - set(ROLES)
         if unknown or len(set(self.motors)) != len(self.motors):
             raise ValueError(f"moteurs inconnus ou répétés : {self.motors}")
+
+    @property
+    def forced_ticks(self) -> int:
+        """Pas internes pendant lesquels le stimulus agit sur le capteur."""
+        return self.ticks if self.forcage is None else self.forcage
 
     @property
     def arch(self) -> Architecture:
@@ -509,12 +526,12 @@ class Vie:
         self.energy = energy
         self.fed, self.poisoned = units > 0, poisoned
         first = self.corps.arch.n_in
-        for _ in range(self.corps.ticks):
+        silent = np.zeros_like(self.sensor)
+        for tick in range(self.corps.ticks):
             previous = self.brain
             if self.corps.capteur_interne:
-                self.brain = step_brains_interne(
-                    self.population, self.sensor, previous, self.strength
-                )
+                stimulus = self.sensor if tick < self.corps.forced_ticks else silent
+                self.brain = step_brains_interne(self.population, stimulus, previous, self.strength)
             else:
                 self.brain = step_brains(self.population, self.sensor, previous)
             read = previous if self.corps.delay else self.brain

@@ -342,6 +342,28 @@ un cerveau de 3 nœuds).
    temps de réponse court pourrait donner un sens à une notion de réflexe, à explorer plus
    tard.
 
+**Trois types de nœuds et durée du forçage** (Quentin, 19 décembre après-midi ;
+`journal/2026-12-19_perception-impulsion.md`). Le stimulus est porté par un **nœud de
+perception** e, distinct du cerveau :
+
+| type | nœuds | état | règles de poids |
+|---|---|---|---|
+| perception | e | écrit par le monde : 1 si l'énergie a monté au dernier pas du monde | aucun arc entrant ; un seul arc e → s, de poids fixe E = 3B + 1 = 7 (hors de la borne, ne mute pas) |
+| cerveau | s, c1, c2 | mis à jour par le réseau | 9 poids qui évoluent dans [−B, B] |
+| moteurs | les cinq moteurs | lisent le cerveau, avec un pas interne de retard | 15 poids qui évoluent dans [−B, B] ; le cerveau ne les lit pas |
+
+Le monde réécrit l'état de e (c'est un nœud d'interface) ; il ne réécrit jamais l'état d'un
+nœud du cerveau : le stimulus agit comme un biais sur s, ce qui reste dans le formalisme des
+SBN. Changer les règles de poids de e (plusieurs arcs, un poids non dominant, qui évolue)
+mettrait une plus grande partie du cerveau sous influence ; c'est laissé pour plus tard.
+
+**Durée du forçage** (`Corps(..., forcage=d)`) : quand le stimulus est présent, e reste
+allumé pendant les d premiers des k pas internes.
+- d = k (par défaut) : **contrôle**, la règle décrite plus haut ; récepteur tonique.
+- d = 1 : **impulsion** ; récepteur phasique. Le capteur est allumé à la fin du premier pas
+  interne, puis le cerveau évolue seul (face « stimulus absent ») pendant les k − 1 pas
+  suivants. Avec k = 1, les deux règles se confondent.
+
 **Imagination** (mesure ajoutée) : part des agents dont c1 ou c2 a un poids positif vers le
 capteur, c'est-à-dire dont le cerveau peut allumer le capteur sans stimulus. Loi uniforme
 (B = 2) : 1 − (3/5)² = 64 %.
