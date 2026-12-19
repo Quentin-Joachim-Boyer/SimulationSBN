@@ -197,7 +197,10 @@ class Vie:
     Attributs, un élément par agent vivant : ``population`` (génotypes ``(N, d, d)``,
     ``d = 4`` sans moteur), ``brain`` ``(N, 3)``, ``motor`` ``(N, k)``, ``sensor``,
     ``energy``, ``cell`` (indice ``ligne * largeur + colonne``), ``ident`` (numéro
-    unique) et ``lineage`` (numéro de l'ancêtre de départ). ``sensor_prev`` est le capteur
+    unique) et ``lineage`` (numéro de l'ancêtre de départ). ``generation`` compte les
+    divisions de la lignée depuis le départ (une division est une fission : le parent et
+    l'enfant passent tous deux à la génération suivante) ; ``mutations`` compte les
+    mutations portées par la lignée (seul l'enfant peut muter). ``sensor_prev`` est le capteur
     du pas d'avant. ``fed`` et ``poisoned`` disent ce qui est arrivé à l'agent au dernier
     pas (faux pour un nouveau-né). ``food`` et ``waste`` ont un élément par case.
     """
@@ -230,6 +233,8 @@ class Vie:
         self.cell = rng.integers(0, monde.cells, size=n)
         self.ident = np.arange(n)
         self.lineage = np.arange(n)
+        self.generation = np.zeros(n, dtype=np.int64)
+        self.mutations = np.zeros(n, dtype=np.int64)
         self.next_ident = n
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
@@ -483,7 +488,8 @@ class Vie:
             else:
                 self._lose(int(lost.sum()))
         self.counts["deaths"] += int(n - alive.sum())
-        names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage")
+        names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
+                 "generation", "mutations")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta"):
             setattr(self, name, getattr(self, name)[alive])
         parents = np.flatnonzero(self.energy >= w.divide_at)
@@ -492,8 +498,12 @@ class Vie:
             self.energy[parents] -= share
             children = self.population[parents].copy()
             mask = self.corps.arch.mask()
-            for k in np.flatnonzero(rng.random(len(parents)) < self.mutation_rate):
+            mutated = rng.random(len(parents)) < self.mutation_rate
+            for k in np.flatnonzero(mutated):
                 children[k] = mutate(children[k], rng, self.bound, mask)
+            self.generation[parents] += 1  # fission : le parent aussi change de génération
+            self.generation = np.concatenate([self.generation, self.generation[parents]])
+            self.mutations = np.concatenate([self.mutations, self.mutations[parents] + mutated])
             idents = self.next_ident + np.arange(len(parents))
             self.next_ident += len(parents)
             self.population = np.concatenate([self.population, children])
