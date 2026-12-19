@@ -337,6 +337,7 @@ def main():
     nodes = ["capteur", "ingérer", "bouger", "caché"]
     expected = None  # effectif final relevé par l'expérience, quand la population n'est pas gardée
     series = None  # sorties de l'expérience (csv), quand elles existent
+    season = None  # (année, été) : scènes calées sur l'hiver (hiver vide)
     if args.regime == "fondateur":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
         directions = importlib.util.module_from_spec(spec)
@@ -446,6 +447,9 @@ def main():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
+        season = (
+            (args.ete + args.hiver, args.ete) if args.regime == "hiver-vide-impulsion" else None
+        )
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete)  # fmt: skip
@@ -507,6 +511,17 @@ def main():
         half = args.steps // 2
         scenes_plan[-1] = ("Pas 19 700", 19_700)
         scenes_plan += [(f"Pas {half:,}".replace(",", " "), half), ("Fin", args.steps - 300)]
+    if season is not None:  # scènes calées sur l'hiver (Quentin, 19 décembre au soir)
+        year, summer = season
+        args.frames = max(args.frames, year + 50)  # 50 pas avant l'hiver, l'hiver, l'été suivant
+
+        def winter(k):  # la scène commence 50 pas avant le k-ième hiver (k = 0 : le premier)
+            return k * year + summer - 50
+
+        middle = next(k for k in range(10**6) if winter(k) >= 2_000)
+        last = max(k for k in range(10**6) if winter(k) + args.frames <= args.steps or k == 0)
+        scenes_plan = [("Départ", 0), (f"Hiver {middle + 1}", winter(middle)),
+                       (f"Hiver {last + 1}", winter(last))]  # fmt: skip
     for name, start in scenes_plan:
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
