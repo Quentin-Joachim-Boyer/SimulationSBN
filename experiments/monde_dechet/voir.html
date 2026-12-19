@@ -190,7 +190,10 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <div class="reading"><span class="name">Agents qui vont bien</span><span class="value" id="v-well">0 %</span><canvas id="s-well"></canvas></div>
         <div class="reading"><span class="name">Agents qui se sont déplacés</span><span class="value" id="v-move">0 %</span><canvas id="s-move"></canvas></div>
         <div class="reading"><span class="name">Déchet par case</span><span class="value" id="v-waste">0</span><canvas id="s-waste"></canvas></div>
-        <div class="reading" id="r-life" hidden><span class="name">Longévité moyenne, agents finis sur 100 pas</span><span class="value" id="v-life">0</span><canvas id="s-life"></canvas></div>
+        <div class="reading" id="r-age_division" hidden><span class="name">Âge à la division (100 derniers pas)</span><span class="value" id="v-age_division">0</span><canvas id="s-age_division"></canvas></div>
+        <div class="reading" id="r-age_mort" hidden><span class="name">Âge à la mort (100 derniers pas)</span><span class="value" id="v-age_mort">0</span><canvas id="s-age_mort"></canvas></div>
+        <div class="reading" id="r-part_division" hidden><span class="name">Fins par division plutôt que par la mort</span><span class="value" id="v-part_division">0</span><canvas id="s-part_division"></canvas></div>
+        <div class="reading" id="r-age_vivants" hidden><span class="name">Âge moyen des vivants</span><span class="value" id="v-age_vivants">0</span><canvas id="s-age_vivants"></canvas></div>
         <div class="reading" id="r-gen" hidden><span class="name">Génération moyenne</span><span class="value" id="v-gen">0</span><canvas id="s-gen"></canvas></div>
       </section>
 
@@ -266,6 +269,13 @@ const DATA = /*DONNEES*/null;
     return new Uint16Array(b.buffer, 0, b.length >> 1);
   }
 
+  // Âges : clé, format de la valeur, couleur de la courbe
+  const AGES = [
+    ["age_division", (v) => `${fr.format(Math.round(v))} pas`, "ink"],
+    ["age_mort", (v) => `${fr.format(Math.round(v))} pas`, "unwell"],
+    ["part_division", (v) => `${Math.round(100 * v)} %`, "muted"],
+    ["age_vivants", (v) => `${fr.format(Math.round(v))} pas`, "muted"],
+  ];
   // Série avec des trous (null) : chaque trou prend la valeur connue la plus proche avant,
   // ou après pour les premiers pas.
   function filled(values) {
@@ -285,7 +295,7 @@ const DATA = /*DONNEES*/null;
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
       state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
       geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null,
-      life: raw.longevity ? filled(raw.longevity) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
+      ages: Object.fromEntries(AGES.map(([key]) => [key, raw[key] ? filled(raw[key]) : null])), mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
       pop: new Float32Array(F), well: new Float32Array(F), move: new Float32Array(F), waste: new Float32Array(F),
@@ -607,10 +617,12 @@ const DATA = /*DONNEES*/null;
     spark("s-well", sc.well, f, C.well);
     spark("s-move", sc.move, f, C.muted);
     spark("s-waste", sc.waste, f, C.waste);
-    if (sc.life) {
-      $("r-life").hidden = false;
-      $("v-life").textContent = `${fr.format(Math.round(sc.life[f]))} pas`;
-      spark("s-life", sc.life, f, C.muted);
+    for (const [key, format, color] of AGES) {
+      const series = sc.ages[key];
+      if (!series) continue;
+      $("r-" + key).hidden = false;
+      $("v-" + key).textContent = format(series[f]);
+      spark("s-" + key, series, f, C[color]);
     }
     if (sc.gen) {
       $("r-gen").hidden = false;

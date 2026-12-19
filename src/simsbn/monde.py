@@ -246,6 +246,7 @@ class Vie:
         self.divided = np.zeros(0, dtype=np.int64)
         self.born_at = np.zeros(n, dtype=np.int64)  # pas de naissance de chaque agent
         self.ended_ages = np.zeros(0, dtype=np.int64)  # âges des agents finis au dernier pas
+        self.ended_divided = np.zeros(0, dtype=bool)  # et, pour chacun, fini par division ?
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
@@ -375,6 +376,7 @@ class Vie:
         w, rng = self.monde, self.rng
         self.divided = np.zeros(0, dtype=np.int64)
         self.ended_ages = np.zeros(0, dtype=np.int64)
+        self.ended_divided = np.zeros(0, dtype=bool)
         n = len(self)
         # Actions du pas : ingérer, bouger au hasard, et poussées des moteurs de direction.
         wander = np.zeros(n, dtype=bool)
@@ -507,6 +509,7 @@ class Vie:
         self.counts["deaths"] += int(n - alive.sum())
         end = self.t + 1  # fin du pas en cours
         self.ended_ages = end - self.born_at[~alive]
+        self.ended_divided = np.zeros(len(self.ended_ages), dtype=bool)
         names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
                  "generation", "mutations", "born_at")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta"):
@@ -539,6 +542,9 @@ class Vie:
                 # restée à sa place reçoit, elle aussi, un nouveau numéro (19 décembre).
                 self.divided = self.ident[parents].copy()
                 self.ended_ages = np.concatenate([self.ended_ages, end - self.born_at[parents]])
+                self.ended_divided = np.concatenate(
+                    [self.ended_divided, np.ones(len(parents), bool)]
+                )
                 self.born_at[parents] = end
                 self.ident[parents] = self.next_ident + np.arange(len(parents))
                 self.next_ident += len(parents)

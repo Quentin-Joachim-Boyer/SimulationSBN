@@ -60,8 +60,11 @@ def record(vie, frames: int, classify, history=()) -> dict:
     agents, genotypes, matrices = [], {}, []
     summer, pre, geno = [], [], []  # geno : génotype de l'agent pendant le pas, par ligne
     divided: set[int] = set()  # agents de la scène finis par division (mutation par poids)
-    # âges des agents finis à chaque pas (les pas d'avant la scène compris) ; longévité glissante
-    ended, longevity = list(history), []
+    # (âges, divisé ?) des agents finis à chaque pas, les pas d'avant la scène compris ;
+    # puis, par pas : âge moyen à la division et à la mort, part des fins par division (sur
+    # les LIFE_WINDOW derniers pas), âge moyen des vivants
+    ended = list(history)
+    ages = {"age_division": [], "age_mort": [], "part_division": [], "age_vivants": []}
 
     def genotype_index(W) -> int:
         block = W[: ARCH.n_brain] if interne else W[: ARCH.d, 1:]
@@ -89,9 +92,15 @@ def record(vie, frames: int, classify, history=()) -> dict:
             acted = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
         vie.step()
         divided |= {local[i] for i in vie.divided.tolist() if i in local}
-        ended.append(vie.ended_ages)
-        recent = np.concatenate(ended[-LIFE_WINDOW:])
-        longevity.append(round(float(recent.mean()), 2) if len(recent) else None)
+        ended.append((vie.ended_ages, vie.ended_divided))
+        recent = ended[-LIFE_WINDOW:]
+        age = np.concatenate([a for a, _ in recent])
+        split = np.concatenate([d for _, d in recent])
+        mean = lambda x: round(float(x.mean()), 2) if len(x) else None  # noqa: E731
+        ages["age_division"].append(mean(age[split]))
+        ages["age_mort"].append(mean(age[~split]))
+        ages["part_division"].append(mean(split.astype(float)))
+        ages["age_vivants"].append(mean(vie.t - vie.born_at))
         grid[f] = np.minimum(vie.food, 7) | (np.minimum(vie.waste, 31) << 3)
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
@@ -153,7 +162,7 @@ def record(vie, frames: int, classify, history=()) -> dict:
         "lineage": [a[1] for a in agents],
         "divided": [int(a in divided) for a in range(len(agents))],
         "born": [a[3] for a in agents],
-        "longevity": longevity,
+        **ages,
         "genotype": [a[2] for a in agents],
         "weights": [list(key) for key in genotypes],
         "flags": flags.astype(int).tolist(),
@@ -303,7 +312,7 @@ def main():
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
             vie.step()
-            history = [*history[-LIFE_WINDOW + 1 :], vie.ended_ages]
+            history = [*history[-LIFE_WINDOW + 1 :], (vie.ended_ages, vie.ended_divided)]
         scene = record(vie, args.frames, classify, history)
         scenes.append({"name": name, "start": start + 1, **scene})
         print(f"scène « {name} » : pas {start + 1} à {vie.t}, {len(scene['ident'])} agents")

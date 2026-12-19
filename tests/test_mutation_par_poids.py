@@ -46,6 +46,7 @@ def test_both_copies_mutate_at_a_division():
     assert vie.divided.tolist() == [0] and sorted(vie.ident.tolist()) == [1, 2]
     assert vie.lineage.tolist() == [0, 0]  # même famille
     assert vie.ended_ages.tolist() == [1] and vie.born_at.tolist() == [1, 1]  # vécu 1 pas
+    assert vie.ended_divided.tolist() == [True]
     assert vie.stats()["longevite"] == 1.0
     vie.step()
     assert vie.divided.tolist() == []  # remis à zéro au pas suivant
@@ -83,5 +84,5 @@ def test_longevity_counts_deaths_with_their_age():
     for _ in range(6):
         vie.step()
         ages += vie.ended_ages.tolist()
-    assert ages == [2, 3, 5] and len(vie) == 0
+    assert ages == [2, 3, 5] and len(vie) == 0 and not vie.ended_divided.any()
     assert vie.stats()["longevite"] == (2 + 3 + 5) / 3
