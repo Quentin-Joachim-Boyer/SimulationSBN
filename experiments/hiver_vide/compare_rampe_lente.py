@@ -55,7 +55,8 @@ def main():
         dead = len(pops) - len(alive[k])
         ends = sorted(next(y + 1 for y, x in enumerate(rows) if not value(x, "effectif_hiver") > 0)
                       for r, rows in pops.items() if r not in alive[k])  # fmt: skip
-        print(f"{k:18} extinctions {dead}/{len(pops)} (hivers {ends})", end="")
+        # année y : la population meurt avant la fin de l'été y, après l'hiver y - 1
+        print(f"{k:18} extinctions {dead}/{len(pops)} (années {ends})", end="")
         if k != "hivers de 25":
             ref = len(data["hivers de 25"]) - len(alive["hivers de 25"])
             p = fisher_exact([[dead, len(pops) - dead], [ref, len(pops) - ref]]).pvalue
@@ -67,12 +68,13 @@ def main():
             rows = [pops[r][y] for r in pops if value(pops[r][y], "effectif_ete") > 0]
             e = np.mean([value(x, "effectif_ete") for x in rows])
             h = np.mean([np.nan_to_num(value(x, "effectif_hiver")) for x in rows])
-            eco = 100 * np.nanmean([value(x, "economie_hiver") for x in rows])
-            eat = 100 * np.nanmean([value(x, "manger_hiver") for x in rows])
+            eco = np.nanmean([value(x, "economie_hiver") for x in rows])  # déjà en points
+            eat = np.nanmean([value(x, "manger_hiver") for x in rows])
             print(
-                f"   {y + 1} {len(rows):3d} {e:6.0f} {h:6.0f} {1 - h / e:6.1%} {eco:6.1f}{eat:6.1f}"
+                f"   {y + 1} {len(rows):3d} {e:6.0f} {h:6.0f} {1 - h / e:6.1%}{eco:6.1f} {eat:5.1f}"
             )
     print("\nperte au n-ième hiver de 25 pas (populations vivantes à ce moment)")
+    first_full = {}  # perte de chaque population au premier hiver de 25 pas
     for n in range(8):
         cells = ""
         for k, pops in data.items():
@@ -81,7 +83,18 @@ def main():
             e = np.mean([value(x, "effectif_ete") for x in rows])
             h = np.mean([np.nan_to_num(value(x, "effectif_hiver")) for x in rows])
             cells += f"   {k} {1 - h / e:6.1%} ({len(rows)})"
+            if n == 0:
+                first_full[k] = np.array([1 - np.nan_to_num(value(x, "effectif_hiver"))
+                                          / value(x, "effectif_ete") for x in rows])  # fmt: skip
         print(f"   {n + 1}{cells}")
+    test = np.random.default_rng([0, 35, 2])
+    for k in ("rampe 5", "rampe lente"):  # perte par population, permutations
+        p = permutation_test(first_full[k], first_full["hivers de 25"], test)
+        print(f"   premier hiver de 25 pas, {k} contre le résultat 31 : "
+              f"{np.mean(first_full[k]):.1%} contre {np.mean(first_full['hivers de 25']):.1%}, "
+              f"p = {format_p(p)}")  # fmt: skip
+    p = permutation_test(first_full["rampe lente"], first_full["rampe 5"], test)
+    print(f"   premier hiver de 25 pas, rampe lente contre rampe 5 : p = {format_p(p)}")
     print()
     shown = [k for k in VARIANTS if alive[k]]
     for k in shown:  # la limite des ressources : l'effectif du régime sans saisons du même run

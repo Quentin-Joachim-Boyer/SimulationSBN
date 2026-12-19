@@ -47,28 +47,42 @@ dernier hiver.
 
 Exécution : 19 décembre, environ 6 minutes (`compare_rampe.py`, `rythme.py --rampe 5`).
 
+**Correction (19 décembre, 22 h 15, pendant le résultat 35).** Le tableau des hivers courts
+avait été calculé à la main sur les fractions brutes du fichier, affichées au dixième près :
+une économie de 0,03 s'affichait « 0,0 », lue « 0 point ». Valeurs exactes, recalculées par
+`compare_rampe_lente.py` : économie d'hiver de 3 à 5 points (et non nulle), part de repas
+en hiver de 93 à 97 % (et non 90 à 100 %). Les extinctions ont lieu pendant l'été qui suit
+les hivers 5, 6, 7 et 29, qui laissaient 8, 2, 2 et 2 agents. Enfin, un test par population
+fait au résultat 35 montre que la rampe réduit un peu, mais nettement, la perte du premier
+hiver de 25 pas (86 % contre 91 %, p = 0,0008). Le texte ci-dessous est corrigé.
+
 **Extinctions** : 4 sur 24 avec les hivers progressifs, contre 10 sur 24 au résultat 31.
 L'écart n'est pas net (test exact de Fisher, p = 0,11). Les quatre extinctions ont lieu aux
-hivers 5, 6 et 7 (les trois premiers hivers de 25 pas) et à l'hiver 29. Aucune pendant les
-hivers courts. Témoins : 0 sur 24 sans saisons, 0 sur 24 dans le régime neutre à saisons.
+pendant l'été qui suit les hivers 5, 6, 7 (les trois premiers hivers de 25 pas) et 29, qui
+laissaient 8, 2, 2 et 2 agents. Aucune après les hivers courts. Témoins : 0 sur 24 sans saisons, 0 sur 24 dans le régime neutre à saisons.
 
 **Hivers courts** (moyenne sur les 24 populations) :
 
 | année | hiver | fin d'été | fin d'hiver | perte | économie d'hiver | manger en hiver |
 |---|---|---|---|---|---|---|
-| 1 | 5 pas | 118 | 108 | 8 % | 0 point | 100 % |
-| 2 | 10 pas | 140 | 108 | 23 % | 0 | 100 % |
-| 3 | 15 pas | 170 | 91 | 46 % | 0 | 90 % |
-| 4 | 20 pas | 183 | 50 | 73 % | 0 | 90 % |
-| 5 | 25 pas | 168 | 24 | **86 %** | 0 | 90 % |
+| 1 | 5 pas | 118 | 108 | 8 % | −21 points (*) | 97 % |
+| 2 | 10 pas | 140 | 108 | 23 % | 3 | 95 % |
+| 3 | 15 pas | 170 | 91 | 46 % | 4 | 95 % |
+| 4 | 20 pas | 183 | 50 | 73 % | 4 | 94 % |
+| 5 | 25 pas | 168 | 24 | **86 %** | 5 | 93 % |
+
+(*) La première année, l'été compte les premiers pas, où des agents encore aléatoires mangent
+peu : l'économie y est négative dans toutes les expériences (−20 au résultat 31).
 
 Au résultat 31, le premier hiver (25 pas) part de 118 agents et en laisse 10 (perte de 91 %).
-Les hivers de 5 à 15 pas ne sélectionnent aucun comportement d'hiver : les agents y mangent
-presque à chaque pas, comme en été (économie nulle, bouger hiver − été nul).
+Les hivers de 5 à 15 pas sélectionnent très peu : les agents y mangent presque à chaque pas
+(économie de 3 à 4 points, contre 10 à 17 aux mêmes années du résultat 31 ; bouger hiver −
+été entre −0,8 et −0,1 point).
 
 **En alignant les hivers de 25 pas** (le n-ième hiver de 25 pas des deux expériences), la
 perte est de 86, 75, 73, 74 % avec la rampe, contre 91, 77, 67, 68 % au résultat 31. La
-rampe ne réduit donc presque pas la perte du premier hiver de 25 pas. Les pertes un peu plus
+rampe réduit un peu la perte du premier hiver de 25 pas (par population : 86 % contre 91 %,
+p = 0,0008 ; test fait au résultat 35). Les pertes un peu plus
 fortes ensuite tiennent sans doute à ce que le résultat 31 a déjà perdu ses populations les
 plus fragiles.
 
@@ -107,10 +121,10 @@ une baisse lente, pas un compteur).
 5. **Pas de comptage : confirmée.**
 6. **Structure** : rien.
 
-**Lecture** : les hivers courts coûtent trop peu pour sélectionner quoi que ce soit (comme au
-résultat 28 : quand l'hiver est bon marché, manger sans arrêt gagne). La sélection d'hiver ne
+**Lecture** : les hivers courts coûtent trop peu pour sélectionner beaucoup (3 à 4 points
+d'économie ; comme au résultat 28 : quand l'hiver est bon marché, manger sans arrêt gagne). La sélection d'hiver ne
 commence que vers 20 pas, quand l'hiver tue déjà les trois quarts des agents. La rampe ne
-prépare donc pas l'hiver. Elle donne seulement quatre étés de plus pour grandir : le premier
+prépare donc presque pas l'hiver. Elle donne surtout quatre étés de plus pour grandir : le premier
 hiver de 25 pas part de 168 agents au lieu de 118 et en laisse 24 en moyenne au lieu de 10.
-C'est sans doute pour cela qu'il y a moins d'extinctions (écart non net). Le filtre est le
-même (86 % de pertes), et le cycle établi ne garde aucune trace de la rampe.
+C'est sans doute pour cela qu'il y a moins d'extinctions (écart non net). Le filtre reste
+presque aussi dur (86 % de pertes contre 91 %), et le cycle établi ne garde aucune trace de la rampe.
