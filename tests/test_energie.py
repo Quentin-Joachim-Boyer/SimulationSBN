@@ -22,6 +22,7 @@ VARIANTS = {
     ),
     "pourriture": replace(SMALL, pourriture=0.1),
     "pourriture, conservation": replace(SMALL, pourriture=0.1, conservation=True),
+    "hiver vide": replace(SMALL, inflow=120.0, summer=20, winter=4, hiver_vide=True),
     "neutre": replace(SMALL, neutral=True),
 }
 
@@ -148,6 +149,23 @@ def test_impossible_combinations_are_refused():
         Monde(cadavres=True)
     with pytest.raises(ValueError):
         Monde(diffusion=1.5)
+
+
+def test_empty_winter_leaves_no_food_and_serves_no_meal():
+    monde = Monde(height=6, width=8, inflow=60.0, divide_at=40, summer=6, winter=4,
+                  hiver_vide=True)  # fmt: skip
+    rng = np.random.default_rng(32)
+    vie = Vie(CORPS.arch.random(rng, 80, 3), monde, rng, 0.5, 3, CORPS)
+    winters = 0
+    for _ in range(40):
+        summer, served = monde.is_summer(vie.t), vie.counts["served"]
+        vie.step()
+        if not summer:
+            winters += 1
+            assert vie.food.sum() == 0 and vie.counts["served"] == served
+    assert winters == 16 and vie.counts["served"] > 0
+    with pytest.raises(ValueError):
+        Monde(hiver_vide=True)
 
 
 def test_food_rots_at_the_given_rate_and_fully_with_rate_one():

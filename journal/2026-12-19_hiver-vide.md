@@ -1,0 +1,77 @@
+# Hiver vide
+
+Écrit avant toute mesure ; « Choix de la durée » et « Résultat » sont remplis après.
+
+## Pourquoi
+
+Les essais de saisons échouent parce que manger reste rentable en hiver : le stock d'été
+nourrit l'hiver (gain net d'une tentative +0,9 en fin d'hiver au résultat 20). La
+nourriture périssable n'a rien réglé : à ρ = 0,05 la baisse de densité garde l'hiver
+rentable, au-delà la population s'éteint (journal/2026-12-19_nourriture-perissable.md).
+
+Proposition de Quentin : un hiver où **toute** la nourriture est supprimée, pour que manger
+ne puisse pas y être rentable, en abandonnant le pourrissement, et en ajustant la durée de
+l'hiver.
+
+## Règle
+
+`Monde(summer=80, winter=W, hiver_vide=True)` : à chaque pas d'hiver, avant les arrivées,
+la nourriture des cases disparaît (perdue, comptée dans le bilan) ; rien n'arrive en
+hiver. Une tentative de manger en hiver coûte donc 1, plus le risque de poison du déchet
+(4), et ne rapporte rien. L'été est inchangé (80 pas, 200 unités par pas). Pas de
+pourriture. Régime neutre : inchangé (l'hiver n'y apporte déjà rien).
+
+Ce que l'agent sent : le capteur dit « mon énergie a monté au dernier pas ». En hiver il
+reste à 0 ; en été aussi après chaque échec. Reconnaître l'hiver, c'est reconnaître une
+longue suite de 0 : il faut un état interne, un simple réflexe ne suffit pas.
+
+Contrainte connue : un agent se divise à 40, un nouveau-né a 20 ; un agent inactif perd 1
+par pas, un agent qui essaie de manger au moins 2. Au-delà d'environ 40 pas d'hiver,
+personne ne peut survivre.
+
+## Choix de la durée (critère fixé ici, avant de mesurer)
+
+Candidats : W = 10, 15, 20, 25, 30, 35 pas (été de 80 pas). Pour chacun : 4 populations du
+régime saisons, 6 000 pas, flux de nombres aléatoires à part
+(`experiments/hiver_vide/choix.py`). **Retenu : le plus long W pour lequel les 4
+populations survivent 6 000 pas.** Le plus long, parce que c'est là que la pression de
+l'hiver est la plus forte. Si même W = 10 éteint une population, j'arrête et j'en parle
+avec Quentin. Mesures rapportées en plus : part des agents qui mangent et qui bougent en
+été et en hiver, perte d'hiver (pas 3 000 à 6 000).
+
+Attente (Claude) : survie jusqu'à W = 15 ou 20 ; au-delà, extinctions dans les premiers
+hivers, sur une population encore aléatoire. Indice défavorable : dans le petit monde des
+tests (ancien agent), un hiver vide de 2 pas sur 10 suffit à éteindre la population.
+
+## Protocole de l'expérience
+
+Comme au résultat 20 (`experiments/saisons_interne/run.py --vide --hiver W`) : régimes
+saisons (hiver vide), sans saisons et neutre à saisons ; 24 populations, environ 20 000
+pas (années de 80 + W pas), graine 0, flux de nombres aléatoires 17. Mesures du résultat
+20 (économie d'hiver = part qui mange en été moins en hiver ; déplacement hiver moins été ;
+perte d'hiver ; gain net d'une tentative par saison ; structure). Comparaisons à génération
+égale et à pas égal, permutations, p < 0,01.
+
+## Hypothèses (Claude)
+
+1. **Contrôle.** Aucune extinction dans les régimes sans saisons et neutre ; neutre à la loi
+   uniforme. Gain net d'une tentative en hiver négatif par construction.
+2. **L'hiver est reconnu** : économie d'hiver d'au moins 10 points dans le régime saisons,
+   plus que dans le neutre (p < 0,01), à génération égale. Plus confiant qu'avant : manger
+   sans arrêt n'est plus seulement moins rentable en hiver, c'est une perte sèche.
+   Réfutation : moins de 10 points.
+3. **On bouge moins en hiver** : déplacement hiver moins été inférieur à −10 points dans le
+   régime saisons, plus bas que dans le neutre (p < 0,01).
+4. **Structure.** Pas de prédiction de sens contre le neutre ; si l'hypothèse 2 tient, une
+   différence de structure devient plausible (il faut un état interne), et je la rapporterai
+   quel que soit le sens.
+5. **Le signal du résultat 20** (PC de 2 nœuds lue sur les poids, plus fréquente avec
+   saisons que sans) réapparaît : p < 0,01 contre sans saisons. Réfutation : p ≥ 0,01.
+
+## Choix de la durée
+
+(à compléter après la mesure)
+
+## Résultat
+
+(à compléter après l'exécution)

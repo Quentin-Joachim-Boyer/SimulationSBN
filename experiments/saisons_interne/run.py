@@ -1,6 +1,7 @@
 """Saisons cachées dans la configuration actuelle (capteur dans le cerveau, mutation par poids).
 
     python experiments/saisons_interne/run.py    # écrit out/saisons_interne.png et .csv
+    python experiments/saisons_interne/run.py --vide --hiver 25    # hiver vide de 25 pas
 
 Protocole et hypothèses : journal/2026-12-19_saisons-interne.md. Une valeur par année (80 pas
 d'été puis 20 d'hiver) ; comparaisons à génération égale et à pas égal.
@@ -35,12 +36,13 @@ SUMMER, WINTER = 80, 20
 YEAR = SUMMER + WINTER
 
 
-def build(pourriture: float = 0.0) -> dict:
-    """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux."""
+def build(pourriture: float = 0.0, vide: bool = False) -> dict:
+    """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
+    ``vide`` : l'hiver vide les cases (régime saisons seulement)."""
     sans = replace(ci.TEMOIN, pourriture=pourriture)  # Monde(divide_at=40)
     saisons = replace(sans, summer=SUMMER, winter=WINTER)
     return {  # nom : (monde, couleur)
-        "saisons": (saisons, ORANGE),
+        "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
         "sans saisons": (sans, BLUE),
         "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0), MUTED),
     }
@@ -50,12 +52,19 @@ REGIMES = build()
 SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des sorties
 
 
-def configure(pourriture: float) -> None:
-    """Nourriture périssable (journal/2026-12-19_nourriture-perissable.md) : autres régimes,
-    autre flux de nombres aléatoires, autres fichiers de sortie."""
-    global REGIMES, SEED_ID, STEM
-    if pourriture:
-        REGIMES, SEED_ID, STEM = build(pourriture), 14, "saisons_perissable"
+def configure(pourriture: float = 0.0, winter: int = 20, vide: bool = False) -> None:
+    """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
+    nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
+    ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
+    global REGIMES, SEED_ID, STEM, WINTER, YEAR
+    WINTER, YEAR = winter, SUMMER + winter
+    REGIMES = build(pourriture, vide)
+    if vide:
+        SEED_ID, STEM = 17, f"hiver_vide_{winter}"
+    elif pourriture:
+        SEED_ID, STEM = 14, "saisons_perissable"
+    else:
+        SEED_ID, STEM = 13, "saisons_interne"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
@@ -86,7 +95,7 @@ def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
 
 
 def one_population(task):
-    """Une valeur de chaque mesure par année (80 pas d'été puis 20 d'hiver)."""
+    """Une valeur de chaque mesure par année (``SUMMER`` pas d'été puis ``WINTER`` d'hiver)."""
     regime, r, pop, years, seed = task
     vie = naissance(regime, r, seed, pop)
     series = np.full((len(NAMES), years), np.nan)
@@ -161,13 +170,17 @@ def figure(results, null, path, suptitle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--pop", type=int, default=300)
-    parser.add_argument("--years", type=int, default=200, help="années de 100 pas")
+    parser.add_argument("--years", type=int, help="nombre d'années ; défaut : 20 000 pas")
     parser.add_argument("--rep", type=int, default=24)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--pourriture", type=float, default=0.0, help="nourriture périssable")
+    parser.add_argument("--vide", action="store_true", help="l'hiver vide les cases")
+    parser.add_argument("--hiver", type=int, default=WINTER, help="durée de l'hiver, en pas")
     args = parser.parse_args()
-    configure(args.pourriture)
+    configure(args.pourriture, args.hiver, args.vide)
+    if args.years is None:
+        args.years = round(20_000 / YEAR)
 
     out = HERE / "out"
     out.mkdir(exist_ok=True)
@@ -235,7 +248,11 @@ def main():
         f"Saisons cachées, capteur dans le cerveau, mutation par poids — {args.rep} populations "
         "par régime : moyenne par année, et bande entre quartiles"
     )
-    if args.pourriture:
+    if args.vide:
+        suptitle = suptitle.replace(
+            "Saisons cachées", f"Hiver vide ({SUMMER} pas d'été, {WINTER} d'hiver)"
+        )
+    elif args.pourriture:
         suptitle = suptitle.replace(
             "Saisons cachées", f"Saisons, nourriture périssable ({args.pourriture:g})"
         )

@@ -162,6 +162,10 @@ class Monde:
     # Nourriture périssable (19 décembre) : chaque unité pourrit et disparaît avec cette
     # probabilité à chaque pas, toute l'année. Sans effet en régime neutre.
     pourriture: float = 0.0
+    # Hiver vide (19 décembre) : à chaque pas d'hiver, la nourriture des cases disparaît
+    # (perdue) ; manger ne peut alors rien rapporter. Sans effet en régime neutre, où l'hiver
+    # n'apporte déjà rien.
+    hiver_vide: bool = False
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture"):
@@ -174,6 +178,8 @@ class Monde:
             raise ValueError("le recyclage crée de l'énergie : incompatible avec la conservation")
         if self.cadavres and not self.accident:
             raise ValueError("sans accident, un mort n'a plus d'énergie à laisser")
+        if self.hiver_vide and (self.summer is None or self.conservation):
+            raise ValueError("un hiver vide demande des saisons, et un apport extérieur")
 
     @property
     def cells(self) -> int:
@@ -420,6 +426,9 @@ class Vie:
 
         # 1. Le milieu : arrivée de nourriture, disparition de déchet.
         if not w.neutral:
+            if w.hiver_vide and not summer and self.food.any():  # l'hiver vide les cases
+                self._lose(w.gain * int(self.food.sum()))
+                self.food = np.zeros_like(self.food)
             if w.pourriture:  # la nourriture déjà posée pourrit avant les arrivées du pas
                 kept = rng.binomial(self.food, 1 - w.pourriture)
                 self._lose(w.gain * int((self.food - kept).sum()))

@@ -171,4 +171,8 @@ sélection n'a pas le temps de les produire avant que l'hiver tue tout le monde.
 
 ## Résultat
 
-(à compléter après l'exécution)
+**Piste abandonnée** (décision de Quentin, 19 décembre) : aucune pourriture ne rend manger
+coûteux en hiver sans éteindre la population, et un rodage sans saisons n'y change rien.
+L'expérience des saisons avec nourriture périssable n'a pas été lancée. La règle
+(`Monde(pourriture=ρ)`) et ses tests restent dans le code. Suite : un hiver qui vide les
+cases (journal/2026-12-19_hiver-vide.md).
