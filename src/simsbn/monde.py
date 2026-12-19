@@ -242,9 +242,10 @@ class Vie:
         self.generation = np.zeros(n, dtype=np.int64)
         self.mutations = np.zeros(n, dtype=np.int64)
         self.next_ident = n
-        self.divided = np.zeros(
-            0, dtype=np.int64
-        )  # numéros des agents finis par division au dernier pas
+        # numéros des agents finis par division au dernier pas
+        self.divided = np.zeros(0, dtype=np.int64)
+        self.born_at = np.zeros(n, dtype=np.int64)  # pas de naissance de chaque agent
+        self.ended_ages = np.zeros(0, dtype=np.int64)  # âges des agents finis au dernier pas
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
@@ -331,6 +332,8 @@ class Vie:
                 "steps",
                 "persist_sum",
                 "persist_n",
+                "life_sum",
+                "life_n",
             ),
             0,
         )
@@ -352,6 +355,9 @@ class Vie:
                 "naissances": c["births"] / max(c["steps"], 1),
                 "morts": c["deaths"] / max(c["steps"], 1),
                 "accidents": c["accidents"] / max(c["steps"], 1),
+                # longévité : âge moyen des agents finis (morts, ou divisés avec la mutation
+                # par poids, où une division est la fin de l'agent)
+                "longevite": c["life_sum"] / c["life_n"] if c["life_n"] else np.nan,
                 "persistance": c["persist_sum"] / c["persist_n"] if c["persist_n"] else np.nan,
             }
             eat, move = c["eat_season"] / c["agents_season"], c["move_season"] / c["agents_season"]
@@ -368,6 +374,7 @@ class Vie:
     def step(self) -> None:
         w, rng = self.monde, self.rng
         self.divided = np.zeros(0, dtype=np.int64)
+        self.ended_ages = np.zeros(0, dtype=np.int64)
         n = len(self)
         # Actions du pas : ingérer, bouger au hasard, et poussées des moteurs de direction.
         wander = np.zeros(n, dtype=bool)
@@ -498,8 +505,10 @@ class Vie:
             else:
                 self._lose(int(lost.sum()))
         self.counts["deaths"] += int(n - alive.sum())
+        end = self.t + 1  # fin du pas en cours
+        self.ended_ages = end - self.born_at[~alive]
         names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
-                 "generation", "mutations")  # fmt: skip
+                 "generation", "mutations", "born_at")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta"):
             setattr(self, name, getattr(self, name)[alive])
         parents = np.flatnonzero(self.energy >= w.divide_at)
@@ -521,6 +530,7 @@ class Vie:
                     children[k] = mutate(children[k], rng, self.bound, mask)
             self.generation[parents] += 1  # fission : le parent aussi change de génération
             self.generation = np.concatenate([self.generation, self.generation[parents]])
+            self.born_at = np.concatenate([self.born_at, np.full(len(parents), end)])
             self.mutations = np.concatenate([self.mutations, before + child_hits])
             idents = self.next_ident + np.arange(len(parents))
             self.next_ident += len(parents)
@@ -528,6 +538,8 @@ class Vie:
                 # Une division crée deux filles : l'agent qui se divise s'arrête, et la copie
                 # restée à sa place reçoit, elle aussi, un nouveau numéro (19 décembre).
                 self.divided = self.ident[parents].copy()
+                self.ended_ages = np.concatenate([self.ended_ages, end - self.born_at[parents]])
+                self.born_at[parents] = end
                 self.ident[parents] = self.next_ident + np.arange(len(parents))
                 self.next_ident += len(parents)
                 self.fed[parents] = self.poisoned[parents] = False
@@ -542,6 +554,8 @@ class Vie:
                 setattr(self, name, np.concatenate([values, values[parents]]))
             self.last_delta = np.concatenate([self.last_delta, np.zeros((len(parents), 2), int)])
             self.counts["births"] += len(parents)
+        self.counts["life_sum"] += int(self.ended_ages.sum())
+        self.counts["life_n"] += len(self.ended_ages)
         self.counts["steps"] += 1
         self.t += 1
 

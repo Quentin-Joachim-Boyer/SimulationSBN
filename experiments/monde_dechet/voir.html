@@ -190,6 +190,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <div class="reading"><span class="name">Agents qui vont bien</span><span class="value" id="v-well">0 %</span><canvas id="s-well"></canvas></div>
         <div class="reading"><span class="name">Agents qui se sont déplacés</span><span class="value" id="v-move">0 %</span><canvas id="s-move"></canvas></div>
         <div class="reading"><span class="name">Déchet par case</span><span class="value" id="v-waste">0</span><canvas id="s-waste"></canvas></div>
+        <div class="reading" id="r-life" hidden><span class="name">Longévité moyenne, agents finis sur 100 pas</span><span class="value" id="v-life">0</span><canvas id="s-life"></canvas></div>
         <div class="reading" id="r-gen" hidden><span class="name">Génération moyenne</span><span class="value" id="v-gen">0</span><canvas id="s-gen"></canvas></div>
       </section>
 
@@ -265,6 +266,16 @@ const DATA = /*DONNEES*/null;
     return new Uint16Array(b.buffer, 0, b.length >> 1);
   }
 
+  // Série avec des trous (null) : chaque trou prend la valeur connue la plus proche avant,
+  // ou après pour les premiers pas.
+  function filled(values) {
+    const out = new Float32Array(values.length);
+    let last = values.find((v) => v !== null);
+    if (last === undefined) return null;
+    values.forEach((v, i) => { if (v !== null) last = v; out[i] = last; });
+    return out;
+  }
+
   // Une scène décodée : tableaux à plat, un rang par (pas, agent présent).
   const cache = [];
   function scene(i) {
@@ -273,7 +284,8 @@ const DATA = /*DONNEES*/null;
     const sc = {
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
       state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
-      geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
+      geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null,
+      life: raw.longevity ? filled(raw.longevity) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
       pop: new Float32Array(F), well: new Float32Array(F), move: new Float32Array(F), waste: new Float32Array(F),
@@ -496,6 +508,29 @@ const DATA = /*DONNEES*/null;
         }
       }
       c.globalAlpha = 1;
+      // Sa destinée : un trait à la fin de sa bande, et une étiquette « division » (deux
+      // branches) ou « mort » (une croix), posée dans la partie vide si elle y tient.
+      if (sc.last[a] < sc.F - 1) {
+        const split = sc.raw.divided && sc.raw.divided[a];
+        const ex = (sc.last[a] + 1) * colW, my = h / 2, r = Math.min(6, h / 6), tone = split ? C.ink : C.unwell;
+        c.strokeStyle = tone; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex, h); c.stroke();
+        c.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+        const label = split ? "division" : "mort", tw = c.measureText(label).width;
+        const bw = 2 * r + tw + 16, bh = Math.max(18, 2 * r + 8);
+        let bx = ex + 4;
+        if (bx + bw > w - 2) bx = Math.max(2, ex - 4 - bw);
+        c.fillStyle = C.surface; c.strokeStyle = C.line; c.lineWidth = 1;
+        c.beginPath(); c.roundRect(bx, my - bh / 2, bw, bh, 4); c.fill(); c.stroke();
+        const gx = bx + 5 + r;
+        c.strokeStyle = tone; c.lineWidth = 2; c.beginPath();
+        if (split) { c.moveTo(gx - r, my); c.lineTo(gx, my); c.lineTo(gx + r, my - r); c.moveTo(gx, my); c.lineTo(gx + r, my + r); }
+        else { c.moveTo(gx - r, my - r); c.lineTo(gx + r, my + r); c.moveTo(gx - r, my + r); c.lineTo(gx + r, my - r); }
+        c.stroke();
+        c.fillStyle = C.ink; c.textBaseline = "middle";
+        c.fillText(label, gx + r + 5, my + 0.5);
+        c.textBaseline = "alphabetic";
+      }
     }
     c.strokeStyle = C.line; c.lineWidth = 1;
     c.strokeRect(0.5, 0.5, w - 1, h - 1);  // toute la durée de la scène
@@ -524,6 +559,7 @@ const DATA = /*DONNEES*/null;
       const bits = sc.state[k];
       $("chips").innerHTML = [
         chip(`Énergie ${sc.energy[k]}`),
+        raw.born ? chip(`Âge ${fr.format(raw.start + f - raw.born[a])} pas`) : "",
         sc.gen ? chip(`Génération ${fr.format(sc.gen[k])}`) : "",
         sc.mut ? chip(`${fr.format(sc.mut[k])} mutation${sc.mut[k] > 1 ? "s" : ""} dans la lignée`) : "",
         bits & BIT.SENSOR ? chip("Va bien", "well") : chip("Va mal", "unwell"),
@@ -571,6 +607,11 @@ const DATA = /*DONNEES*/null;
     spark("s-well", sc.well, f, C.well);
     spark("s-move", sc.move, f, C.muted);
     spark("s-waste", sc.waste, f, C.waste);
+    if (sc.life) {
+      $("r-life").hidden = false;
+      $("v-life").textContent = `${fr.format(Math.round(sc.life[f]))} pas`;
+      spark("s-life", sc.life, f, C.muted);
+    }
     if (sc.gen) {
       $("r-gen").hidden = false;
       $("v-gen").textContent = fr1.format(sc.genMean[f]);

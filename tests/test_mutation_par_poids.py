@@ -45,6 +45,8 @@ def test_both_copies_mutate_at_a_division():
     # l'agent qui s'est divisé s'arrête : deux filles aux numéros nouveaux
     assert vie.divided.tolist() == [0] and sorted(vie.ident.tolist()) == [1, 2]
     assert vie.lineage.tolist() == [0, 0]  # même famille
+    assert vie.ended_ages.tolist() == [1] and vie.born_at.tolist() == [1, 1]  # vécu 1 pas
+    assert vie.stats()["longevite"] == 1.0
     vie.step()
     assert vie.divided.tolist() == []  # remis à zéro au pas suivant
 
@@ -69,3 +71,17 @@ def test_the_former_rule_is_unchanged_by_default():
     vie.step()
     assert vie.mutations.tolist() == [0, 1]  # seul l'enfant, un seul poids
     assert vie.ident.tolist() == [0, 1] and vie.divided.tolist() == []  # le parent continue
+    assert vie.born_at.tolist() == [0, 1] and vie.ended_ages.tolist() == []
+
+
+def test_longevity_counts_deaths_with_their_age():
+    monde = Monde(height=1, width=4, inflow=0.0, tox=np.inf, divide_at=40)
+    vie = Vie(np.stack([handmade()] * 3), monde, np.random.default_rng(1))
+    vie.brain[:] = 0  # n'ingère pas : l'entretien seul, 1 par pas
+    vie.energy[:] = [2, 3, 5]
+    ages = []
+    for _ in range(6):
+        vie.step()
+        ages += vie.ended_ages.tolist()
+    assert ages == [2, 3, 5] and len(vie) == 0
+    assert vie.stats()["longevite"] == (2 + 3 + 5) / 3

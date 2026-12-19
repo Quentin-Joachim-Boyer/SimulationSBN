@@ -36,6 +36,7 @@ INTERNE = HERE.parent / "capteur_interne" / "run.py"
 MUTATION = HERE.parent / "mutation_poids" / "run.py"
 RATES = (0.0, 0.1, 0.3, 1.0)  # ceux de experiments/fondateur/run.py
 SCENES = [("Départ", 0), ("Pas 2 000", 2_000), ("Fin", 19_700)]  # (nom, pas de départ)
+LIFE_WINDOW = 100  # pas sur lesquels la longévité moyenne est calculée
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
 SENSOR, EAT, MOVE, HIDDEN, BORN, FED, POISONED = (1 << k for k in range(7))
 
@@ -44,7 +45,7 @@ def encode(values, dtype) -> str:
     return base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
 
 
-def record(vie, frames: int, classify) -> dict:
+def record(vie, frames: int, classify, history=()) -> dict:
     """Avance ``vie`` de ``frames`` pas et renvoie la scène, prête pour le JSON.
 
     Avec le capteur interne, le génotype affiché est ``(3, d)`` (lignes s, c1, c2, toutes
@@ -59,6 +60,8 @@ def record(vie, frames: int, classify) -> dict:
     agents, genotypes, matrices = [], {}, []
     summer, pre, geno = [], [], []  # geno : génotype de l'agent pendant le pas, par ligne
     divided: set[int] = set()  # agents de la scène finis par division (mutation par poids)
+    # âges des agents finis à chaque pas (les pas d'avant la scène compris) ; longévité glissante
+    ended, longevity = list(history), []
 
     def genotype_index(W) -> int:
         block = W[: ARCH.n_brain] if interne else W[: ARCH.d, 1:]
@@ -86,12 +89,16 @@ def record(vie, frames: int, classify) -> dict:
             acted = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
         vie.step()
         divided |= {local[i] for i in vie.divided.tolist() if i in local}
+        ended.append(vie.ended_ages)
+        recent = np.concatenate(ended[-LIFE_WINDOW:])
+        longevity.append(round(float(recent.mean()), 2) if len(recent) else None)
         grid[f] = np.minimum(vie.food, 7) | (np.minimum(vie.waste, 31) << 3)
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
             if ident not in local:
                 local[ident] = len(agents)
-                agents.append((ident, int(vie.lineage[k]), genotype_index(vie.population[k])))
+                agents.append((ident, int(vie.lineage[k]), genotype_index(vie.population[k]),
+                               int(vie.born_at[k])))  # fmt: skip
             geno.append(genotype_index(used[ident] if ident in used else vie.population[k]))
             bits = SENSOR * int(vie.sensor[k])
             if ident in acted:
@@ -145,6 +152,8 @@ def record(vie, frames: int, classify) -> dict:
         "ident": [a[0] for a in agents],
         "lineage": [a[1] for a in agents],
         "divided": [int(a in divided) for a in range(len(agents))],
+        "born": [a[3] for a in agents],
+        "longevity": longevity,
         "genotype": [a[2] for a in agents],
         "weights": [list(key) for key in genotypes],
         "flags": flags.astype(int).tolist(),
@@ -291,9 +300,11 @@ def main():
         scenes_plan[-1] = ("Pas 19 700", 19_700)
         scenes_plan += [(f"Pas {half:,}".replace(",", " "), half), ("Fin", args.steps - 300)]
     for name, start in scenes_plan:
+        history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
             vie.step()
-        scene = record(vie, args.frames, classify)
+            history = [*history[-LIFE_WINDOW + 1 :], vie.ended_ages]
+        scene = record(vie, args.frames, classify, history)
         scenes.append({"name": name, "start": start + 1, **scene})
         print(f"scène « {name} » : pas {start + 1} à {vie.t}, {len(scene['ident'])} agents")
 

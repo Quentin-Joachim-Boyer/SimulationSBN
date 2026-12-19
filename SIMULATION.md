@@ -358,7 +358,10 @@ qui reste celle par défaut. Premier témoin : `journal/2026-12-19_mutation-par-
 Avec cette règle, **une division est la fin de l'agent** : les deux filles reçoivent un
 nouveau numéro (`Vie.divided` donne les numéros des agents qui se sont divisés au dernier
 pas) ; la lignée (numéro de l'ancêtre du pas 0) est inchangée. Ce n'est qu'une étiquette :
-la simulation reste identique.
+la simulation reste identique. Chaque agent porte aussi son pas de naissance
+(`Vie.born_at`) ; `Vie.ended_ages` donne l'âge des agents finis au dernier pas (morts, et
+divisés avec cette règle), et `stats()["longevite"]` leur âge moyen sur la fenêtre de
+relevé.
 
 **Conséquences.** Les résultats passés ne sont plus directement comparables : le témoin
 de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à
