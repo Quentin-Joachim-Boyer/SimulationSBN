@@ -273,6 +273,9 @@ class Vie:
         self.born_at = np.zeros(n, dtype=np.int64)  # pas de naissance de chaque agent
         self.ended_ages = np.zeros(0, dtype=np.int64)  # âges des agents finis au dernier pas
         self.ended_divided = np.zeros(0, dtype=bool)  # et, pour chacun, fini par division ?
+        # généalogie : numéros des agents nés au dernier pas, et numéro de leur parent
+        self.born_ident = np.zeros(0, dtype=np.int64)
+        self.born_parent = np.zeros(0, dtype=np.int64)
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
@@ -412,6 +415,8 @@ class Vie:
         self.divided = np.zeros(0, dtype=np.int64)
         self.ended_ages = np.zeros(0, dtype=np.int64)
         self.ended_divided = np.zeros(0, dtype=bool)
+        self.born_ident = np.zeros(0, dtype=np.int64)
+        self.born_parent = np.zeros(0, dtype=np.int64)
         n = len(self)
         # Actions du pas : ingérer, bouger au hasard, et poussées des moteurs de direction.
         wander = np.zeros(n, dtype=bool)
@@ -581,6 +586,8 @@ class Vie:
             self.mutations = np.concatenate([self.mutations, before + child_hits])
             idents = self.next_ident + np.arange(len(parents))
             self.next_ident += len(parents)
+            origin = self.ident[parents].copy()  # numéros des parents, avant renumérotation
+            self.born_ident, self.born_parent = idents, origin
             if self.par_poids:
                 # Une division crée deux filles : l'agent qui se divise s'arrête, et la copie
                 # restée à sa place reçoit, elle aussi, un nouveau numéro (19 décembre).
@@ -592,6 +599,8 @@ class Vie:
                 self.born_at[parents] = end
                 self.ident[parents] = self.next_ident + np.arange(len(parents))
                 self.next_ident += len(parents)
+                self.born_ident = np.concatenate([self.ident[parents], idents])
+                self.born_parent = np.concatenate([origin, origin])
                 self.fed[parents] = self.poisoned[parents] = False
             self.population = np.concatenate([self.population, children])
             self.energy = np.concatenate([self.energy, share])

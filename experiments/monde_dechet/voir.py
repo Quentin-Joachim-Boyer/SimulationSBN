@@ -17,6 +17,7 @@ import base64
 import csv
 import importlib.util
 import json
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -53,7 +54,116 @@ def encode(values, dtype) -> str:
     return base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
 
 
-def record(vie, frames: int, classify, history=()) -> dict:
+FAMILIES = 7  # au plus 7 familles colorées par scène (palette d'Okabe et Ito, sans le vert)
+
+
+class Genealogy:
+    """Généalogie de toute la simulation rejouée : parent, naissance, fin et génotype de
+    chaque agent (relevés ``Vie.born_ident`` et ``Vie.born_parent``, 19 décembre)."""
+
+    def __init__(self, vie):
+        self.parent, self.born, self.ended, self.geno = {}, {}, {}, {}
+        self.keys: dict[bytes, int] = {}
+        self.matrices: list[np.ndarray] = []
+        for k, ident in enumerate(vie.ident.tolist()):
+            self.parent[ident], self.born[ident] = -1, vie.t
+            self.geno[ident] = self._key(vie.population[k])
+        self.alive = set(vie.ident.tolist())
+
+    def _key(self, W) -> int:
+        raw = np.asarray(W, dtype=np.int8).tobytes()
+        if raw not in self.keys:
+            self.keys[raw] = len(self.matrices)
+            self.matrices.append(np.array(W))
+        return self.keys[raw]
+
+    def update(self, vie) -> None:
+        """À appeler après chaque ``vie.step()``."""
+        now = set(vie.ident.tolist())
+        for ident in self.alive - now:
+            self.ended[ident] = vie.t
+        if len(vie.born_ident):
+            rows = np.flatnonzero(np.isin(vie.ident, vie.born_ident))
+            where = dict(zip(vie.ident[rows].tolist(), rows.tolist(), strict=True))
+            for c, p in zip(vie.born_ident.tolist(), vie.born_parent.tolist(), strict=True):
+                self.parent[c], self.born[c] = p, vie.t
+                if c in where:  # né et déjà mort dans le même pas : impossible ici
+                    self.geno[c] = self._key(vie.population[where[c]])
+        self.alive = now
+
+    def ancestor_at(self, ident: int, t: int) -> int:
+        """L'ancêtre de ``ident`` (lui compris) vivant au pas ``t``."""
+        while self.born[ident] > t and self.parent[ident] >= 0:
+            ident = self.parent[ident]
+        return ident
+
+    def families(self, present, scene_agents, start) -> tuple[int, list[int]]:
+        """Coupe la plus récente (pas ``cut`` ≤ ``start``) où les agents ``present`` au début
+        de la scène descendent d'au plus ``FAMILIES`` ancêtres ; famille de chaque agent de la
+        scène (0 = la plus nombreuse dans la scène, ``FAMILIES`` = autres)."""
+
+        def count(t):
+            return len({self.ancestor_at(i, t) for i in present})
+
+        lo, hi = 0, start
+        if count(start) <= FAMILIES:
+            cut = start
+        elif count(0) > FAMILIES:
+            cut = 0
+        else:  # count(lo) <= FAMILIES < count(hi)
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                lo, hi = (mid, hi) if count(mid) <= FAMILIES else (lo, mid)
+            cut = lo
+        roots = [self.ancestor_at(i, cut) for i in scene_agents]
+        order = [r for r, _ in Counter(roots).most_common()]  # par nombre d'agents de la scène
+        rank = {r: min(k, FAMILIES) for k, r in enumerate(order)}
+        return cut, [rank[r] for r in roots]
+
+    def tree(self, scene_agents, end, classify, ptbn_col, interne) -> dict:
+        """Les agents de la scène et leurs ancêtres jusqu'à leur ancêtre commun (ou jusqu'aux
+        agents du pas 0 s'il n'y en a pas) : une table de nœuds pour la page."""
+        paths = []
+        for ident in scene_agents:
+            path = [ident]
+            while self.parent[path[-1]] >= 0:
+                path.append(self.parent[path[-1]])
+            paths.append(path[::-1])  # du plus ancien à l'agent
+        common = 0  # longueur du préfixe commun à tous les chemins
+        while all(len(p) > common and p[common] == paths[0][common] for p in paths):
+            common += 1
+        keep = common - 1 if common else 0  # garder l'ancêtre commun lui-même
+        index: dict[int, int] = {}
+        nodes = []
+        for path in paths:
+            for ident in path[keep:]:
+                if ident not in index:
+                    index[ident] = len(nodes)
+                    nodes.append(ident)
+        geno_ids = sorted({self.geno[i] for i in nodes})
+        local = {g: k for k, g in enumerate(geno_ids)}
+        mats = np.array([self.matrices[g] for g in geno_ids])
+        flags = classify.flags(mats if interne else mats[:, : ARCH.d, : ARCH.d])
+        ptbn = flags[:, ptbn_col].astype(int).tolist() if ptbn_col is not None else None
+        parent, mut = [], []
+        for ident in nodes:
+            p = self.parent[ident]
+            parent.append(index.get(p, -1))
+            mine = self.matrices[self.geno[ident]]
+            mut.append(int(np.count_nonzero(mine != self.matrices[self.geno[p]])) if p >= 0 else 0)
+        return {
+            "parent": parent,
+            "born": [self.born[i] for i in nodes],
+            "ended": [min(self.ended.get(i, end + 1), end + 1) for i in nodes],
+            "geno": [local[self.geno[i]] for i in nodes],
+            "ptbn": ptbn,
+            "mut": mut,
+            "node": [index[i] for i in scene_agents],
+            "common": common > 0,
+        }
+
+
+def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     """Avance ``vie`` de ``frames`` pas et renvoie la scène, prête pour le JSON.
 
     Avec le capteur interne, le génotype affiché est ``(3, d)`` (lignes s, c1, c2, toutes
@@ -99,6 +209,8 @@ def record(vie, frames: int, classify, history=()) -> dict:
         else:
             acted = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
         vie.step()
+        if genealogy is not None:
+            genealogy.update(vie)
         divided |= {local[i] for i in vie.divided.tolist() if i in local}
         ended.append((vie.ended_ages, vie.ended_divided))
         recent = ended[-LIFE_WINDOW:]
@@ -374,6 +486,9 @@ def main():
         measured_key = f"espace_{args.replicate}"
     interne = vie.corps.capteur_interne
     classify = CerveauClassifier() if interne else Classifier()
+    kinds = [*CERVEAU_KINDS, "imagination"] if interne else KINDS
+    ptbn_col = kinds.index("controle_cerveau") if "controle_cerveau" in kinds else None
+    genealogy = Genealogy(vie)
     scenes = []
     scenes_plan = list(SCENES)
     scenes_plan[-1] = ("Fin", args.steps - 300)
@@ -385,9 +500,14 @@ def main():
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
             vie.step()
+            genealogy.update(vie)
             history = [*history[-LIFE_WINDOW + 1 :], (vie.ended_ages, vie.ended_divided)]
-        scene = record(vie, args.frames, classify, history)
-        scenes.append({"name": name, "start": start + 1, **scene})
+        present = vie.ident.tolist()  # vivants au début de la scène
+        scene = record(vie, args.frames, classify, history, genealogy)
+        cut, family = genealogy.families(present, scene["ident"], start)
+        tree = genealogy.tree(scene["ident"], vie.t, classify, ptbn_col, interne)
+        scenes.append({"name": name, "start": start + 1, **scene, "family": family,
+                       "family_cut": cut, "tree": tree})  # fmt: skip
         print(f"scène « {name} » : pas {start + 1} à {vie.t}, {len(scene['ident'])} agents")
     while vie.t < args.steps and len(vie):  # jusqu'à la fin de l'expérience, pour la vérifier
         vie.step()

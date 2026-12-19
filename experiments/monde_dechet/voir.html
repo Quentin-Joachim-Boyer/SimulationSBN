@@ -108,6 +108,7 @@ table.brain { border-collapse: collapse; font: 400 13px/1 var(--mono); font-vari
 .cubes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 28px; }
 .trace { width: 100%; height: 140px; display: block; }
+.tree { width: 100%; height: 300px; display: block; }
 .trace-key { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .trace-key span { display: inline-flex; align-items: center; gap: 6px; }
 details.how summary { cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -160,7 +161,8 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <span class="label" id="mode-label">Couleur des agents</span>
         <div class="seg" id="modes" role="group" aria-labelledby="mode-label">
           <button type="button" data-mode="etat" aria-pressed="true">État</button>
-          <button type="button" data-mode="lignee" aria-pressed="false">Lignée</button>
+          <button type="button" data-mode="famille" aria-pressed="false">Famille</button>
+          <button type="button" data-mode="structure" aria-pressed="false">Structure</button>
         </div>
       </div>
       <div class="plate"><canvas id="plate" tabindex="0" aria-label="Grille du monde : nourriture, déchet et agents au pas affiché. Cliquer sur un agent pour le suivre."></canvas></div>
@@ -181,7 +183,8 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="var(--waste)" opacity="0.6"/></svg><span><b>Déchet</b> : teinte, pleine à 12 unités ou plus</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--well)"/></svg><span><b>Va bien</b> : son énergie vient de monter</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--unwell)"/></svg><span><b>Va mal</b> : pas nourri, ou empoisonné</span></li>
-        <li data-mode="lignee" hidden><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="7" cy="9" r="4" fill="hsl(20 62% 50%)"/><circle cx="15" cy="9" r="4" fill="hsl(200 62% 50%)"/></svg><span><b>Lignée</b> : une couleur par ancêtre du pas 0</span></li>
+        <li data-mode="famille" hidden><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="7" cy="9" r="4" fill="#0072B2"/><circle cx="15" cy="9" r="4" fill="#E69F00"/></svg><span><b>Famille</b> : une couleur par ancêtre vivant au <span class="family-cut">pas 0</span> (au plus 7 ; gris : les autres)</span></li>
+        <li data-mode="structure" hidden><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="7" cy="9" r="4" fill="var(--ink)"/><circle cx="15" cy="9" r="4" fill="var(--muted)" opacity="0.55"/></svg><span><b>Structure</b> : foncé, cerveau à nœud de contrôle (PTBN) ; gris, sans</span></li>
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="4.2" fill="none" stroke="var(--muted)" stroke-width="1.8"/></svg><span><b>Cercle vide</b> : n'a pas tenté d'ingérer</span></li>
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="3.6" fill="var(--unwell)"/><circle cx="11" cy="9" r="6.6" fill="none" stroke="var(--waste)" stroke-width="2"/></svg><span><b>Anneau violet</b> : empoisonné à ce pas</span></li>
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M7 5l8 8M15 5l-8 8" stroke="var(--muted)" stroke-width="1.6"/></svg><span><b>Croix</b> : mort à ce pas</span></li>
@@ -209,6 +212,13 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <canvas id="trace" class="trace" aria-label="Part des cerveaux à nœud de contrôle (PTBN) dans cette population au fil de l'expérience, comparée au régime neutre et à la loi uniforme"></canvas>
         <p class="note trace-key"><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--ink)" stroke-width="2"/></svg>cette population</span><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>régime neutre (moyenne des populations)</span><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="1 3"/></svg>loi uniforme</span><span><svg width="14" height="10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" fill="var(--line)"/></svg>les trois scènes</span></p>
         <p class="note">Relevés de l'expérience, une valeur par fenêtre ; la courbe du haut, elle, suit la scène affichée pas à pas.</p>
+      </section>
+
+      <section class="panel" id="p-tree" aria-labelledby="h-tree" hidden>
+        <h2 id="h-tree">Généalogie des vivants au pas affiché</h2>
+        <p class="who" id="tree-who"></p>
+        <canvas id="tree" class="tree" aria-label="Arbre généalogique des agents vivants au pas affiché, depuis leur ancêtre commun"></canvas>
+        <p class="note">Le temps va de gauche (l'ancêtre commun des vivants) à droite (le pas affiché) ; une ligne par lignée, à la couleur de sa famille (gris : ancêtres communs à plusieurs familles). <b>Trait épais</b> : génotype à nœud de contrôle (PTBN) ; point : mutation à la naissance ; en noir, la lignée de l'agent suivi ; tirets : la coupe qui définit les familles.</p>
       </section>
     </div>
 
@@ -363,7 +373,10 @@ const DATA = /*DONNEES*/null;
     C.lineageL = css.getPropertyValue("--lineage-l").trim() || "46%";
     C.mono = css.getPropertyValue("--mono").trim();
   }
-  const lineageColor = (l) => `hsl(${(l * 137.508) % 360} 62% ${C.lineageL})`;
+  // Okabe et Ito, sans le vert (celui de la nourriture), plus un brun
+  const FAMILY_HUES = ["#0072B2", "#E69F00", "#CC79A7", "#D55E00", "#56B4E9", "#C9B400", "#8C5A2E"];
+  const familyColor = (k) => (k < FAMILY_HUES.length ? FAMILY_HUES[k] : C.muted);
+  const PTBN_COL = DATA.kinds.indexOf("controle_cerveau");
 
   // ---------- La plaque ----------
   const plate = $("plate"), ctx = plate.getContext("2d");
@@ -463,7 +476,10 @@ const DATA = /*DONNEES*/null;
         if (adjacent(c0, sc.cell[next])) { x += (p1[0] - x) * ease; y += (p1[1] - y) * ease; }
         else if (u > 0.5) { x = p1[0]; y = p1[1]; }
       }
-      const color = S.mode === "etat" ? (bits & BIT.SENSOR ? C.well : C.unwell) : lineageColor(sc.raw.lineage[a]);
+      const g = sc.geno ? sc.geno[k] : sc.raw.genotype[a];
+      const color = S.mode === "famille" ? (sc.raw.family ? familyColor(sc.raw.family[a]) : C.muted)
+        : S.mode === "structure" ? (PTBN_COL >= 0 && sc.raw.flags[g][PTBN_COL] ? C.ink : C.muted)
+        : (bits & BIT.SENSOR ? C.well : C.unwell);
       // Trace du déplacement qui vient d'avoir lieu.
       if (bits & BIT.MOVE && f > 0) {
         const prev = sc.slot[(f - 1) * sc.A + a];
@@ -559,6 +575,99 @@ const DATA = /*DONNEES*/null;
     c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X(now) + 0.5, top); c.lineTo(X(now) + 0.5, h - bottom); c.stroke();
   }
 
+  // Arbre généalogique des vivants au pas affiché (table de nœuds préparée par voir.py)
+  function drawTree(sc, f) {
+    const T = sc.raw.tree;
+    if (!T) return;
+    $("p-tree").hidden = false;
+    const N = T.parent.length, now = sc.raw.start + f;
+    const live = new Uint8Array(N), need = new Uint8Array(N), fam = new Int16Array(N).fill(-1);
+    for (let k = sc.offset[f]; k < sc.offset[f + 1]; k++) {
+      const a = sc.index[k], F = sc.raw.family ? sc.raw.family[a] : 0;
+      let x = T.node[a];
+      live[x] = 1;
+      while (x >= 0) {  // remonte en marquant les ancêtres et leur famille (-2 : plusieurs)
+        const seen = need[x];
+        need[x] = 1;
+        fam[x] = fam[x] === -1 ? F : fam[x] === F ? F : -2;
+        if (seen && fam[x] === -2) break;
+        x = T.parent[x];
+      }
+    }
+    const kids = Array.from({ length: N }, () => []);
+    const roots = [];
+    for (let x = 0; x < N; x++) {
+      if (!need[x]) continue;
+      if (T.parent[x] >= 0 && need[T.parent[x]]) kids[T.parent[x]].push(x); else roots.push(x);
+    }
+    for (const list of kids) list.sort((p, q) => T.born[p] - T.born[q]);
+    // ancêtre commun des vivants : on descend tant qu'il n'y a qu'une branche
+    let top = roots.length === 1 ? roots[0] : -1;
+    while (top >= 0 && !live[top] && kids[top].length === 1) top = kids[top][0];
+    const start = top >= 0 ? [top] : roots;
+    // positions : une rangée par vivant, dans l'ordre d'un parcours en profondeur
+    const y = new Float32Array(N), row = new Int32Array(N).fill(-1), order = [];
+    let slots = 0;
+    const stack = start.slice().reverse().map((x) => [x, 0]);
+    while (stack.length) {
+      const item = stack[stack.length - 1], x = item[0], i = item[1];
+      if (i === 0 && live[x]) row[x] = slots++;
+      if (i < kids[x].length) { item[1]++; stack.push([kids[x][i], 0]); continue; }
+      stack.pop();
+      let sum = 0, n = 0;
+      if (row[x] >= 0) { sum += row[x]; n++; }
+      for (const c of kids[x]) { sum += y[c]; n++; }
+      y[x] = n ? sum / n : 0;
+      order.push(x);
+    }
+    const t0 = top >= 0 ? T.born[top] : 0;
+    const box = $("tree");
+    box.style.height = Math.round(Math.max(170, Math.min(440, 2.4 * slots + 40))) + "px";
+    const [c, w, h] = prepCanvas(box);
+    const left = 6, right = 8, topPad = 8, bottom = 18;
+    const X = (t) => left + (w - left - right) * (t - t0) / Math.max(1, now - t0);
+    const Y = (v) => topPad + (h - topPad - bottom) * (slots > 1 ? v / (slots - 1) : 0.5);
+    const cut = sc.raw.family_cut;
+    if (cut > t0 && cut < now) {
+      c.strokeStyle = C.muted; c.setLineDash([3, 3]); c.lineWidth = 1;
+      c.beginPath(); c.moveTo(X(cut) + 0.5, topPad); c.lineTo(X(cut) + 0.5, h - bottom); c.stroke(); c.setLineDash([]);
+    }
+    const end = (x) => (live[x] ? now : Math.min(T.ended[x], now));
+    const colorOf = (x) => (fam[x] >= 0 ? familyColor(fam[x]) : C.muted);
+    for (const x of order) {  // segments de vie, puis raccords verticaux vers les enfants
+      c.strokeStyle = colorOf(x);
+      c.lineWidth = T.ptbn && T.ptbn[T.geno[x]] ? 2.6 : 1;
+      c.beginPath(); c.moveTo(X(Math.max(T.born[x], t0)), Y(y[x])); c.lineTo(X(end(x)), Y(y[x])); c.stroke();
+      c.lineWidth = 1;
+      for (const k of kids[x]) {
+        c.strokeStyle = colorOf(k);
+        c.beginPath(); c.moveTo(X(T.born[k]), Y(y[x])); c.lineTo(X(T.born[k]), Y(y[k])); c.stroke();
+      }
+    }
+    c.fillStyle = C.ink; c.globalAlpha = 0.55;
+    for (const x of order) if (T.mut[x] && T.born[x] > t0) c.fillRect(X(T.born[x]) - 1, Y(y[x]) - 1, 2, 2);
+    c.globalAlpha = 1;
+    if (S.sel >= 0 && S.sel < T.node.length && live[T.node[S.sel]]) {  // lignée de l'agent suivi
+      c.strokeStyle = C.ink; c.lineWidth = 1.8; c.beginPath();
+      let x = T.node[S.sel];
+      c.moveTo(X(now), Y(y[x]));
+      while (x >= 0 && need[x]) {
+        c.lineTo(X(Math.max(T.born[x], t0)), Y(y[x]));
+        const p = T.parent[x];
+        if (p < 0 || !need[p] || T.born[x] <= t0) break;
+        c.lineTo(X(T.born[x]), Y(y[p]));
+        x = p;
+      }
+      c.stroke();
+    }
+    c.fillStyle = C.muted; c.font = "11px " + getComputedStyle(document.body).fontFamily;
+    c.textAlign = "left"; c.fillText("pas " + fr.format(t0), left, h - 4);
+    c.textAlign = "right"; c.fillText("pas " + fr.format(now), w - right, h - 4);
+    $("tree-who").innerHTML = top >= 0
+      ? `Ancêtre commun des ${fr.format(slots)} vivants : né au pas <b>${fr.format(t0)}</b>, il y a ${fr.format(now - t0)} pas. Familles : ancêtres vivants au pas ${fr.format(cut)}.`
+      : `Les ${fr.format(slots)} vivants n'ont pas encore d'ancêtre commun : ils descendent de ${roots.length} agents du pas 0.`;
+  }
+
   // ---------- Agent suivi ----------
   function drawStrip() {
     const sc = cur(), f = frame(), a = S.sel;
@@ -621,7 +730,8 @@ const DATA = /*DONNEES*/null;
     let life = `vu du pas ${step(sc.first[a])} au pas ${step(sc.last[a])}`;
     const split = raw.divided && raw.divided[a];  // fini par division : deux filles le remplacent
     if (sc.last[a] < sc.F - 1) life += split ? ` (divisé au pas ${step(sc.last[a] + 1)})` : " (mort ensuite)";
-    $("who").innerHTML = `<b>Agent n° ${fr.format(raw.ident[a])}</b> · lignée ${raw.lineage[a]} · ${life}`;
+    const fam = raw.family ? (raw.family[a] < FAMILY_HUES.length ? ` · famille ${raw.family[a] + 1}` : " · autre famille") : ` · lignée ${raw.lineage[a]}`;
+    $("who").innerHTML = `<b>Agent n° ${fr.format(raw.ident[a])}</b>${fam} · ${life}`;
     if (k < 0) {
       $("chips").innerHTML = chip(f < sc.first[a] ? "Pas encore né" : split ? `S'est divisé au pas ${step(sc.last[a] + 1)} : deux filles le remplacent` : "Mort");
     } else {
@@ -695,6 +805,8 @@ const DATA = /*DONNEES*/null;
       spark("s-ptbn", sc.ptbn, f, C.ink);
     }
     drawTrace(sc, f);
+    drawTree(sc, f);
+    document.querySelectorAll(".family-cut").forEach((el) => { el.textContent = "pas " + fr.format(sc.raw.family_cut || 0); });
     const season = sc.raw.summer ? (sc.raw.summer[f] ? " · été" : " · hiver") : "";
     $("clock").innerHTML = `pas ${fr.format(sc.raw.start + f)} <span>/ ${fr.format(sc.raw.start + sc.F - 1)}${season}</span>`;
     $("seek").value = f;
@@ -851,7 +963,7 @@ const DATA = /*DONNEES*/null;
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
-    if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). En mode « Lignée », une couleur par clone du pas 0. `;
+    if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;
     if (DATA.summer) $("season-note").textContent += `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";
     $("dims").textContent = `${H} × ${W}`;
@@ -860,7 +972,7 @@ const DATA = /*DONNEES*/null;
     readColors();
     fit();
     if (saved && Number.isInteger(saved.scene) && DATA.scenes[saved.scene]) {
-      S.scene = saved.scene; S.mode = saved.mode === "lignee" ? "lignee" : "etat"; S.speed = saved.speed || 8;
+      S.scene = saved.scene; S.mode = ["famille", "structure"].includes(saved.mode) ? saved.mode : "etat"; S.speed = saved.speed || 8;
       S.t = saved.t || 0; S.playing = false;
       S.sel = cur().raw.ident.indexOf(saved.ident);
     }
