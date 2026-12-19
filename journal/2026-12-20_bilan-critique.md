@@ -17,7 +17,8 @@ souvent **appauvries** : cerveaux plus intégrés que le hasard (résultats 6 en
 9, 15 à 100 000 pas, 17 à 19, 21). Les seuls enrichissements nets viennent de situations où le
 comportement **n'utilise pas** le contexte : régime mélangé (6, 7) et mutation ×4, où l'usage
 du stimulus n'apparaît jamais (24). Le seul signal en sens inverse avec saisons (20, PC de 2
-nœuds) n'est pas revenu aux résultats 21 et 22. Le résultat 39 (4 et 5 nœuds) est discuté
+nœuds) n'est pas revenu au résultat 21 (p = 0,92), et seulement de façon passagère et non
+significative au 22 (p ≥ 0,12). Le résultat 39 (4 et 5 nœuds) est discuté
 en section 6.
 
 **Ce qui est sélectionné, en revanche, c'est une dynamique** : 87 à 98 % des cerveaux évolués
