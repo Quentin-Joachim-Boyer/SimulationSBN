@@ -61,8 +61,13 @@ def test_known_cases():
     assert sampled_period(2, 3) == 2 and sampled_period(2, 4) == 1 and sampled_period(6, 3) == 2
     assert visible([2, 3, 6], 3).tolist() == [True, False, True]
     states = np.array([[1, 0, 0]])  # sur le cycle
-    assert flags(negation, states, 3).tolist() == [[True, True, True, True]]
-    assert flags(negation, states, 2).tolist() == [[True, False, True, False]]
+    # attracteurs : l'état nul, le cycle 001 <-> 010 et le point fixe 011 (s et c1 s'allument
+    # l'un l'autre) : deux hors état nul
+    assert flags(negation, states, 3).tolist() == [[True, True, True, True, True]]
+    assert flags(negation, states, 2).tolist() == [[True, False, True, False, True]]
+    one = np.zeros((1, 3, 3), int)
+    one[0, 0, 0] = 1  # s se maintient : attracteurs 000 et 001, un seul hors état nul
+    assert flags(one, states, 3).tolist() == [[False, False, True, False, False]]
 
 
 def test_null_law_small_bound():

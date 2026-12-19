@@ -13,7 +13,10 @@ Mesures de l'état du cerveau, par agent (``KINDS``) :
 - ``cycle_visible`` : elle a un cycle visible au rythme ``k`` ;
 - ``multi_attracteurs`` : elle a au moins deux attracteurs (l'état nul est toujours un
   point fixe d'un SBN) ;
-- ``oscille`` : l'état actuel du cerveau mène à un cycle visible.
+- ``oscille`` : l'état actuel du cerveau mène à un cycle visible ;
+- ``multi_non_nul`` : au moins deux attracteurs autres que l'état nul (ajoutée le 20
+  décembre : l'état nul étant toujours un point fixe, ``multi_attracteurs`` découle presque
+  de ``cycle_absent``).
 
 Mesures de l'action (``ACTION_KINDS``, journal 2026-12-19_rythme-k-suite.md) : depuis l'état
 actuel, sans stimulus, la suite des valeurs du moteur « ingérer » à la fin de chaque pas du
@@ -35,7 +38,7 @@ import numpy as np
 from simsbn.core import state_bits
 
 DIM = 3  # cerveau de la version de référence
-KINDS = ["cycle_absent", "cycle_visible", "multi_attracteurs", "oscille"]
+KINDS = ["cycle_absent", "cycle_visible", "multi_attracteurs", "oscille", "multi_non_nul"]
 ACTION_KINDS = ["mange_oscille", "mange_part", "mange_p2", "mange_p3"]
 
 
@@ -94,13 +97,18 @@ def state_index(brain_states) -> np.ndarray:
 
 
 def flags(population, brain_states, k: int) -> np.ndarray:
-    """Tableau booléen ``(N, 4)`` dans l'ordre de ``KINDS``. ``brain_states`` : ``(N, n)``."""
+    """Tableau booléen ``(N, 5)`` dans l'ordre de ``KINDS``. ``brain_states`` : ``(N, n)``."""
     n = np.asarray(brain_states).shape[1]
     a = analyse(absent_maps(population, n))
     seen = visible(a["length"], k)
     now = state_index(brain_states)
     return np.stack([(a["length"] >= 2).any(axis=1), seen.any(axis=1), a["n_attractors"] >= 2,
-                     seen[np.arange(len(now)), now]], axis=1)  # fmt: skip
+                     seen[np.arange(len(now)), now], non_null(a) >= 2], axis=1)  # fmt: skip
+
+
+def non_null(a: dict) -> np.ndarray:
+    """Nombre d'attracteurs autres que l'état nul (le seul attracteur nommé 0)."""
+    return np.array([len(set(r.tolist()) - {0}) for r in a["attractor"]])
 
 
 def measures(population, brain_states, k: int) -> np.ndarray:
@@ -186,6 +194,7 @@ def _law(a: dict, k: int) -> dict[str, float]:
         "cycle_absent": float((a["length"] >= 2).any(axis=1).mean()),
         "cycle_visible": float(visible(a["length"], k).any(axis=1).mean()),
         "multi_attracteurs": float((a["n_attractors"] >= 2).mean()),
+        "multi_non_nul": float((non_null(a) >= 2).mean()),
     }
 
 
