@@ -203,6 +203,7 @@ def main():
     parser.add_argument("--frames", type=int, default=300, help="pas enregistrés par scène")
     parser.add_argument("--steps", type=int, help="durée de l'expérience rejouée (20 000 pas)")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--taux", type=int, default=1, help="impulsion : taux de mutation ×k")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -284,12 +285,13 @@ def main():
         spec = importlib.util.spec_from_file_location("impulsion_run", IMPULSION)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        vie = module.naissance("témoin", args.replicate, args.seed)
+        vie = module.naissance("témoin", args.replicate, args.seed, taux=args.taux)
         monde, corps = vie.monde, vie.corps
-        args.mu = module.mp.RATE
+        args.mu = args.taux * module.mp.RATE
         measured_path = IMPULSION.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
-        series = IMPULSION.parent / "out" / "impulsion.csv"
+        stem = "impulsion" + (f"_taux{args.taux}" if args.taux != 1 else "")
+        series = IMPULSION.parent / "out" / f"{stem}.csv"
         if series.exists():
             with open(series) as handle:
                 for row in csv.DictReader(handle):
@@ -423,6 +425,8 @@ def main():
     marker = "/*DONNEES*/null"
     assert page.count(marker) == 1
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
+    if args.regime == "impulsion" and args.taux != 1:
+        suffix += f"_taux{args.taux}"
     if explicit and args.steps != 20_000:
         suffix += f"_{args.steps}pas"
     path = out / f"monde_2d_{args.regime}{suffix}_pop{args.replicate}.html"  # un fichier par cas

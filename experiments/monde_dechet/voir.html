@@ -784,7 +784,7 @@ const DATA = /*DONNEES*/null;
       $("intro-text").textContent = "Chaque point est un agent dont le cerveau a trois nœuds : un capteur et deux nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. Trois pas d'agent par pas du milieu.";
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
-    if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion"].includes(DATA.regime)) $("season-note").textContent = "Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité 1/96. ";
+    if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). En mode « Lignée », une couleur par clone du pas 0. `;
     if (DATA.summer) $("season-note").textContent += `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";

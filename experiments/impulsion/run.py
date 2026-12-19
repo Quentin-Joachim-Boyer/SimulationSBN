@@ -2,6 +2,7 @@
 premier des trois pas internes.
 
     python experiments/impulsion/run.py    # écrit out/impulsion.png et .csv
+    python experiments/impulsion/run.py --taux 2    # mutation ×2 : out/impulsion_taux2.*
 
 Une seule chose change par rapport au résultat 19 (experiments/mutation_poids/run.py) :
 ``Corps(..., forcage=1)``. Mêmes mondes, même mutation par poids, mêmes flux de nombres
@@ -30,16 +31,20 @@ CORPS = replace(ci.CORPS, forcage=1)
 REGIMES = mp.REGIMES
 
 
-def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
-    """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
+def naissance(regime: str, r: int, seed: int = 0, pop: int = 300, taux: int = 1) -> Vie:
+    """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation).
+
+    ``taux`` multiplie la probabilité de mutation par poids (1/96 au résultat 23) ; les
+    populations du pas 0 sont les mêmes quel que soit le taux (journal 2026-12-19_taux-mutation).
+    """
     rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), 12])  # comme au 19
     population = CORPS.arch.random(rng, pop, ci.BOUND)
-    return Vie(population, REGIMES[regime], rng, mp.RATE, ci.BOUND, CORPS, par_poids=True)
+    return Vie(population, REGIMES[regime], rng, taux * mp.RATE, ci.BOUND, CORPS, par_poids=True)
 
 
 def one_population(task):
-    regime, r, pop, steps, every, seed = task
-    return regime, r, gen.record(naissance(regime, r, seed, pop), steps, every)
+    regime, r, pop, steps, every, seed, taux = task
+    return regime, r, gen.record(naissance(regime, r, seed, pop, taux), steps, every)
 
 
 def main():
@@ -50,18 +55,21 @@ def main():
     parser.add_argument("--rep", type=int, default=24)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--taux", type=int, default=1, help="multiplie le taux de mutation")
     args = parser.parse_args()
 
     windows = args.steps // args.every
-    tasks = [(g, r, args.pop, args.steps, args.every, args.seed)
+    tasks = [(g, r, args.pop, args.steps, args.every, args.seed, args.taux)
              for g in REGIMES for r in range(args.rep)]  # fmt: skip
     results = gen.collect(one_population, tasks, REGIMES, args.rep, windows, args.jobs)
+    rate = f"1/{96 // args.taux}" if 96 % args.taux == 0 else f"{args.taux}/96"
     suptitle = (
-        f"Perception en impulsion (1 pas interne sur 3), mutation par poids — {args.rep} "
-        "populations par régime : moyenne et bande entre quartiles"
+        f"Perception en impulsion (1 pas interne sur 3), mutation par poids {rate} — "
+        f"{args.rep} populations par régime : moyenne et bande entre quartiles"
     )
-    expected = mp.RATE * int(CORPS.arch.mask().sum())
-    gen.analyse(results, args.every, args.seed, expected, HERE / "out", "impulsion", suptitle)
+    expected = args.taux * mp.RATE * int(CORPS.arch.mask().sum())
+    stem = "impulsion" if args.taux == 1 else f"impulsion_taux{args.taux}"
+    gen.analyse(results, args.every, args.seed, expected, HERE / "out", stem, suptitle)
 
 
 if __name__ == "__main__":
