@@ -1,0 +1,217 @@
+"""Saisons cachées dans la configuration actuelle (capteur dans le cerveau, mutation par poids).
+
+    python experiments/saisons_interne/run.py    # écrit out/saisons_interne.png et .csv
+
+Protocole et hypothèses : journal/2026-12-19_saisons-interne.md. Une valeur par année (80 pas
+d'été puis 20 d'hiver) ; comparaisons à génération égale et à pas égal.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib.util
+import warnings
+from dataclasses import replace
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+from simsbn.monde import Vie
+from simsbn.stats import format_p, permutation_test
+from simsbn.structure import CERVEAU_KINDS, CerveauClassifier
+from simsbn.viz import BLUE, INK, MUTED, ORANGE, apply_style
+
+HERE = Path(__file__).parent
+_spec = importlib.util.spec_from_file_location(
+    "mutation_poids_run", HERE.parent / "mutation_poids" / "run.py"
+)
+mp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mp)
+ci = mp.ci  # capteur interne : corps, borne, loi uniforme
+
+SUMMER, WINTER = 80, 20
+YEAR = SUMMER + WINTER
+SANS = ci.TEMOIN  # Monde(divide_at=40)
+SAISONS = replace(SANS, summer=SUMMER, winter=WINTER)
+REGIMES = {  # nom : (monde, couleur)
+    "saisons": (SAISONS, ORANGE),
+    "sans saisons": (SANS, BLUE),
+    "neutre à saisons": (replace(SAISONS, neutral=True), MUTED),
+}
+NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
+         "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
+         "dependance", "persistance", "imagination", "generation", "mutations",
+         *CERVEAU_KINDS]  # fmt: skip
+POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
+          "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
+          *CERVEAU_KINDS}  # fmt: skip
+TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "dependance",
+          "persistance", "imagination", *CERVEAU_KINDS]  # fmt: skip
+PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
+    ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
+    ("economie_hiver", "Économie d'hiver (manger)", "points", None),
+    ("bouger_hiver_moins_ete", "Déplacement : hiver moins été", "points", None),
+    ("imagination", "Le cerveau peut allumer le capteur", "%", "imagination"),
+    ("pc2_po1_poids", "PC de 2 nœuds (poids)", "%", "pc2_po1_poids"),
+    ("controle_cerveau", "PTBN (stimulus absent)", "%", "controle_cerveau"),
+]
+_classify = CerveauClassifier()
+
+
+def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
+    """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
+    rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), 13])
+    population = ci.CORPS.arch.random(rng, pop, ci.BOUND)
+    return Vie(population, REGIMES[regime][0], rng, mp.RATE, ci.BOUND, ci.CORPS, par_poids=True)
+
+
+def one_population(task):
+    """Une valeur de chaque mesure par année (80 pas d'été puis 20 d'hiver)."""
+    regime, r, pop, years, seed = task
+    vie = naissance(regime, r, seed, pop)
+    series = np.full((len(NAMES), years), np.nan)
+    for y in range(years):
+        sizes = []
+        for length in (SUMMER, WINTER):
+            for _ in range(length):
+                if len(vie):
+                    vie.step()
+            sizes.append(len(vie))
+        if not len(vie):
+            break
+        st = vie.stats()
+        series[:, y] = [
+            sizes[0], sizes[1], 1 - sizes[1] / sizes[0] if sizes[0] else np.nan,
+            st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
+            st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
+            st["persistance"], ci.imagination(vie.population), vie.generation.mean(),
+            vie.mutations.mean(), *_classify(vie.population),
+        ]  # fmt: skip
+    return regime, r, series, len(vie)
+
+
+def scale(name):
+    return 100 if name in POINTS else 1
+
+
+def figure(results, null, path, suptitle):
+    import matplotlib.pyplot as plt
+
+    apply_style()
+    fig, axes = plt.subplots(2, 3, figsize=(14, 7.2), layout="constrained", sharex=True)
+    g = NAMES.index("generation")
+    for ax, (measure, title, unit, law) in zip(axes.flat, PANELS, strict=True):
+        m = NAMES.index(measure)
+        for regime, (_, color) in REGIMES.items():
+            data = scale(measure) * results[regime][m]
+            gens = results[regime][g]
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                if np.isnan(data).all():
+                    continue
+                x = np.nanmean(gens, axis=0)
+                low, high = np.nanpercentile(data, [25, 75], axis=0)
+                mean = np.nanmean(data, axis=0)
+            ax.fill_between(x, low, high, color=color, alpha=0.12, linewidth=0)
+            ax.plot(x, mean, color=color, linewidth=1.6, label=f"régime {regime}")
+        if law is not None:
+            ax.axhline(100 * null[law], color=INK, linewidth=1, linestyle=(0, (1, 2)),
+                       label="loi uniforme")  # fmt: skip
+        if unit == "points":
+            ax.axhline(0, color=INK, linewidth=0.8)
+        else:
+            ax.set_ylim(bottom=0)
+        ax.set_ylabel(unit)
+        ax.set_title(title)
+    for ax in axes[1]:
+        ax.set_xlabel("génération moyenne")
+    handles, labels = axes[1, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels))
+    fig.suptitle(suptitle, x=0.01, ha="left", color=INK, fontsize=12)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--pop", type=int, default=300)
+    parser.add_argument("--years", type=int, default=200, help="années de 100 pas")
+    parser.add_argument("--rep", type=int, default=24)
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+
+    out = HERE / "out"
+    out.mkdir(exist_ok=True)
+    tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(args.rep)]
+    results = {g: np.full((len(NAMES), args.rep, args.years), np.nan) for g in REGIMES}
+    alive = {g: np.zeros(args.rep, dtype=bool) for g in REGIMES}
+    with Pool(args.jobs) as pool:
+        for regime, r, series, size in pool.imap_unordered(one_population, tasks):
+            results[regime][:, r] = series
+            alive[regime][r] = size > 0
+    for g in REGIMES:
+        print(f"extinctions, {g} : {(~alive[g]).sum()}/{args.rep}")
+
+    gi, mi = NAMES.index("generation"), NAMES.index("mutations")
+    final = {g: v[gi, :, -1] for g, v in results.items()}
+    print("\ngénération moyenne à la fin, et mutations par génération")
+    for g, v in final.items():
+        ratio = results[g][mi, :, -1] / v
+        print(f"   {g:17} {v.mean():7.1f} ± {v.std():5.1f}   mutations/génération "
+              f"{ratio.mean():.3f} ± {ratio.std():.3f}")  # fmt: skip
+    star = min(np.nanmin(v) for v in final.values())
+    print(f"G* = {star:.1f} : comparaison à génération égale sur [{star / 2:.1f} ; {star:.1f}]")
+
+    at_gen, by_step = {}, {}
+    for g, data in results.items():
+        keep = (data[gi] >= star / 2) & (data[gi] <= star)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            at_gen[g] = np.array([[np.nanmean(data[k, r][keep[r]]) for r in range(args.rep)]
+                                  for k in range(len(NAMES))])  # fmt: skip
+            by_step[g] = np.nanmean(data[:, :, args.years // 2 :], axis=2)
+
+    null = ci.null_law()
+    for label, values in (("à génération égale", at_gen), ("à pas égal (seconde moitié)", by_step)):
+        print(f"\n{label} : moyenne ± écart-type entre populations (en % ou points)")
+        print(f"{'':24}" + "".join(f"{g:>22}" for g in REGIMES) + f"{'uniforme':>10}")
+        for name in NAMES:
+            m = NAMES.index(name)
+            cells = []
+            for g in REGIMES:
+                v = scale(name) * values[g][m]
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", RuntimeWarning)
+                    cells.append(f"{np.nanmean(v):9.2f} ± {np.nanstd(v):<7.2f}")
+            uniform = f"{100 * null[name]:10.2f}" if name in null else ""
+            print(f"{name:24}" + "".join(c.rjust(22) for c in cells) + uniform)
+        rng = np.random.default_rng([args.seed, 13, 555])
+        print(f"   test par permutation, {label} : saisons contre sans saisons, contre neutre")
+        for name in TESTED:
+            m = NAMES.index(name)
+            ps = []
+            for other in ("sans saisons", "neutre à saisons"):
+                a, b = values["saisons"][m], values[other][m]
+                ps.append("n.d." if np.isnan(b).all() else format_p(permutation_test(a, b, rng)))
+            print(f"      {name:24}{ps[0]:>12}{ps[1]:>12}")
+
+    with open(out / "saisons_interne.csv", "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["regime", "replicate", "year_end", *NAMES])
+        for g, series in results.items():
+            for r in range(args.rep):
+                for y in range(args.years):
+                    writer.writerow([g, r, (y + 1) * YEAR, *series[:, r, y].round(5)])
+    suptitle = (
+        f"Saisons cachées, capteur dans le cerveau, mutation par poids — {args.rep} populations "
+        "par régime : moyenne par année, et bande entre quartiles"
+    )
+    figure(results, null, out / "saisons_interne.png", suptitle)
+    print(f"\nfigure : {out / 'saisons_interne.png'}")
+
+
+if __name__ == "__main__":
+    main()
