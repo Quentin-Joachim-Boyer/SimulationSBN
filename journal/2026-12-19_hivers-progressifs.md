@@ -45,4 +45,72 @@ dernier hiver.
 
 ## Résultat
 
-(à compléter après l'exécution)
+Exécution : 19 décembre, environ 6 minutes (`compare_rampe.py`, `rythme.py --rampe 5`).
+
+**Extinctions** : 4 sur 24 avec les hivers progressifs, contre 10 sur 24 au résultat 31.
+L'écart n'est pas net (test exact de Fisher, p = 0,11). Les quatre extinctions ont lieu aux
+hivers 5, 6 et 7 (les trois premiers hivers de 25 pas) et à l'hiver 29. Aucune pendant les
+hivers courts. Témoins : 0 sur 24 sans saisons, 0 sur 24 dans le régime neutre à saisons.
+
+**Hivers courts** (moyenne sur les 24 populations) :
+
+| année | hiver | fin d'été | fin d'hiver | perte | économie d'hiver | manger en hiver |
+|---|---|---|---|---|---|---|
+| 1 | 5 pas | 118 | 108 | 8 % | 0 point | 100 % |
+| 2 | 10 pas | 140 | 108 | 23 % | 0 | 100 % |
+| 3 | 15 pas | 170 | 91 | 46 % | 0 | 90 % |
+| 4 | 20 pas | 183 | 50 | 73 % | 0 | 90 % |
+| 5 | 25 pas | 168 | 24 | **86 %** | 0 | 90 % |
+
+Au résultat 31, le premier hiver (25 pas) part de 118 agents et en laisse 10 (perte de 91 %).
+Les hivers de 5 à 15 pas ne sélectionnent aucun comportement d'hiver : les agents y mangent
+presque à chaque pas, comme en été (économie nulle, bouger hiver − été nul).
+
+**En alignant les hivers de 25 pas** (le n-ième hiver de 25 pas des deux expériences), la
+perte est de 86, 75, 73, 74 % avec la rampe, contre 91, 77, 67, 68 % au résultat 31. La
+rampe ne réduit donc presque pas la perte du premier hiver de 25 pas. Les pertes un peu plus
+fortes ensuite tiennent sans doute à ce que le résultat 31 a déjà perdu ses populations les
+plus fragiles.
+
+**Cycle établi** (pas égal, seconde moitié ; aucune différence avec le résultat 31,
+p ≥ 0,46) :
+
+| mesure | hivers de 25 (résultat 31) | progressifs |
+|---|---|---|
+| fin d'été (part de la limite) | 291 (93 %) | 298 (95 %) |
+| fin d'hiver | 95 | 99 |
+| perte d'hiver | 67 % | 67 % |
+| diversité | 0,60 | 0,59 |
+| économie d'hiver (points) | 18,8 | 20,3 |
+| bouger, hiver − été (points) | −7,9 | −7,4 |
+| PTBN, PSBN, boucles | | aucune différence (p ≥ 0,54) |
+
+**Rythme pas à pas en hiver** (20 populations vivantes) :
+- période 2 nette dans 7 (8, 9, 10, 13, 16, 18, 23 ; amplitude de 41 à 86 points) ;
+- période 4 dans 3 (0, 12, 19) ;
+- période 5 dans 3 (3, 7, 20). Dans la population 7, l'agent mange deux pas, puis s'arrête
+  trois pas, en boucle (99, 98, 12, 9, 10, 98, 99…). Le résultat 31 avait des motifs sur
+  quatre pas, mais pas de période 5 ;
+- part à peu près constante, autour de 55 %, dans 3 (5, 6, 14) ;
+- presque sans arrêt dans 4 (1, 4, 17, 22).
+
+« Compte » : **0 sur 20**. « Compte tard » : **2 sur 20** (9 et 16 : pas pairs à 99 %, pas
+impairs qui baissent lentement de 61 à 9 %, comme la population 23 du résultat 31 ; c'est
+une baisse lente, pas un compteur).
+
+**Hypothèses** :
+1. **Contrôle : confirmée.**
+2. **Au plus 5 extinctions : confirmée** (4), mais l'écart avec le résultat 31 n'est pas net
+   (p = 0,11).
+3. **Perte d'au plus 75 % à l'hiver 5 : réfutée** (86 %).
+4. **Cycle établi inchangé : confirmée.**
+5. **Pas de comptage : confirmée.**
+6. **Structure** : rien.
+
+**Lecture** : les hivers courts coûtent trop peu pour sélectionner quoi que ce soit (comme au
+résultat 28 : quand l'hiver est bon marché, manger sans arrêt gagne). La sélection d'hiver ne
+commence que vers 20 pas, quand l'hiver tue déjà les trois quarts des agents. La rampe ne
+prépare donc pas l'hiver. Elle donne seulement quatre étés de plus pour grandir : le premier
+hiver de 25 pas part de 168 agents au lieu de 118 et en laisse 24 en moyenne au lieu de 10.
+C'est sans doute pour cela qu'il y a moins d'extinctions (écart non net). Le filtre est le
+même (86 % de pertes), et le cycle établi ne garde aucune trace de la rampe.

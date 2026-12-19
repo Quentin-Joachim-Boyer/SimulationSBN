@@ -970,6 +970,8 @@ const DATA = /*DONNEES*/null;
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;
     if (DATA.summer) $("season-note").textContent += `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
+    if (DATA.premier_ete) $("season-note").textContent += `Le premier été dure ${fr.format(DATA.premier_ete)} pas. `;
+    if (DATA.hiver_rampe) $("season-note").textContent += `Les hivers sont progressifs : ${DATA.hiver_rampe} pas la première année, puis ${DATA.hiver_rampe} de plus chaque année jusqu'à ${DATA.winter}. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";
     if (DATA.scenes.length && DATA.scenes[0].frames > 300) {
       const list = DATA.scenes.map((s) => `${s.name.toLowerCase()} (pas ${fr.format(s.start)} à ${fr.format(s.start + s.frames - 1)})`).join(", ");

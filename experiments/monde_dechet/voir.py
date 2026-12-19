@@ -606,6 +606,8 @@ def main():
         "summer": monde.summer,
         "winter": monde.winter,
         "hiver_vide": monde.hiver_vide,
+        "premier_ete": monde.premier_ete if monde.extra_summer else 0,
+        "hiver_rampe": monde.hiver_rampe,
         "forcage": corps.forced_ticks,
         "replicate": args.replicate,
         "seed": args.seed,
