@@ -20,6 +20,8 @@ VARIANTS = {
     "conservation, diffusion, cadavres": replace(
         SMALL, conservation=True, diffusion=0.2, accident=0.005, cadavres=True
     ),
+    "pourriture": replace(SMALL, pourriture=0.1),
+    "pourriture, conservation": replace(SMALL, pourriture=0.1, conservation=True),
     "neutre": replace(SMALL, neutral=True),
 }
 
@@ -146,3 +148,18 @@ def test_impossible_combinations_are_refused():
         Monde(cadavres=True)
     with pytest.raises(ValueError):
         Monde(diffusion=1.5)
+
+
+def test_food_rots_at_the_given_rate_and_fully_with_rate_one():
+    monde = Monde(height=10, width=10, inflow=0.0, tox=np.inf, food_cap=10**6, pourriture=0.25)
+    vie = Vie(handmade()[None], monde, np.random.default_rng(30))
+    vie.brain[:] = 0
+    vie.food[:] = 1000
+    vie.step()
+    assert abs(vie.food.sum() / 100_000 - 0.75) < 0.01
+    lost = 100_000 - int(vie.food.sum())
+    assert vie.bilan["sortie"] == monde.gain * lost + 1  # la nourriture pourrie, et l'entretien
+    full = Vie(handmade()[None], replace(monde, pourriture=1.0), np.random.default_rng(31))
+    full.brain[:] = 0
+    full.step()
+    assert full.food.sum() == 0

@@ -159,9 +159,12 @@ class Monde:
     diffusion: float = 0.0  # probabilité par pas qu'une unité de nourriture passe à côté
     accident: float = 0.0  # probabilité par pas qu'un agent meure, quelle que soit son énergie
     cadavres: bool = False  # un mort par accident laisse son énergie en nourriture sur sa case
+    # Nourriture périssable (19 décembre) : chaque unité pourrit et disparaît avec cette
+    # probabilité à chaque pas, toute l'année. Sans effet en régime neutre.
+    pourriture: float = 0.0
 
     def __post_init__(self):
-        for name in ("recyclage", "diffusion", "accident"):
+        for name in ("recyclage", "diffusion", "accident", "pourriture"):
             if not 0.0 <= getattr(self, name) <= 1.0:
                 raise ValueError(f"{name} doit être entre 0 et 1")
         variants = self.recyclage or self.conservation or self.diffusion or self.accident
@@ -321,7 +324,8 @@ class Vie:
         # Les trois premiers sont ventilés selon la valeur du capteur (0 ou 1) à laquelle
         # l'action a pu réagir : celui du pas d'avant, ou d'il y a deux pas avec retard.
         # Les trois suivants selon la saison (0 : hiver, 1 : été).
-        names = ("agents", "eat", "move", "agents_season", "eat_season", "move_season")
+        names = ("agents", "eat", "move", "agents_season", "eat_season", "move_season",
+                 "served_season", "poisoned_season")  # fmt: skip
         self.counts = {key: np.zeros(2) for key in names}
         self.counts |= dict.fromkeys(
             (
@@ -369,6 +373,14 @@ class Vie:
                 "bouger_ete": move[1],
                 "economie_hiver": eat[1] - eat[0],
             }
+            asked = c["eat_season"]  # tentatives par saison (0 : hiver, 1 : été)
+            served, poisoned = c["served_season"] / asked, c["poisoned_season"] / asked
+            out |= {
+                "servies_hiver": served[0],
+                "servies_ete": served[1],
+                "empoisonnees_hiver": poisoned[0],
+                "empoisonnees_ete": poisoned[1],
+            }
         self._reset_counts()
         return {key: float(value) for key, value in out.items()}
 
@@ -408,6 +420,10 @@ class Vie:
 
         # 1. Le milieu : arrivée de nourriture, disparition de déchet.
         if not w.neutral:
+            if w.pourriture:  # la nourriture déjà posée pourrit avant les arrivées du pas
+                kept = rng.binomial(self.food, 1 - w.pourriture)
+                self._lose(w.gain * int((self.food - kept).sum()))
+                self.food = kept
             if w.diffusion:
                 self._diffuse()
             if w.conservation:  # la réserve revient en nourriture, sur des cases au hasard
@@ -467,6 +483,8 @@ class Vie:
             cost = w.upkeep + w.eat_cost * eat + w.move_cost * moves + w.poison * poisoned
         self.counts["served"] += int(units.sum())
         self.counts["poisoned"] += int(poisoned.sum())
+        self.counts["served_season"][int(summer)] += int(units.sum())
+        self.counts["poisoned_season"][int(summer)] += int(poisoned.sum())
 
         # 4. Énergie, capteur, puis cerveau et moteurs. Un moteur retardé lit le cerveau
         #    d'avant la mise à jour, comme tout nœud d'un SBN synchrone.

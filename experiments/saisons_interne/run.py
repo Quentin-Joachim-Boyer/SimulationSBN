@@ -33,21 +33,39 @@ ci = mp.ci  # capteur interne : corps, borne, loi uniforme
 
 SUMMER, WINTER = 80, 20
 YEAR = SUMMER + WINTER
-SANS = ci.TEMOIN  # Monde(divide_at=40)
-SAISONS = replace(SANS, summer=SUMMER, winter=WINTER)
-REGIMES = {  # nom : (monde, couleur)
-    "saisons": (SAISONS, ORANGE),
-    "sans saisons": (SANS, BLUE),
-    "neutre à saisons": (replace(SAISONS, neutral=True), MUTED),
-}
+
+
+def build(pourriture: float = 0.0) -> dict:
+    """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux."""
+    sans = replace(ci.TEMOIN, pourriture=pourriture)  # Monde(divide_at=40)
+    saisons = replace(sans, summer=SUMMER, winter=WINTER)
+    return {  # nom : (monde, couleur)
+        "saisons": (saisons, ORANGE),
+        "sans saisons": (sans, BLUE),
+        "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0), MUTED),
+    }
+
+
+REGIMES = build()
+SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des sorties
+
+
+def configure(pourriture: float) -> None:
+    """Nourriture périssable (journal/2026-12-19_nourriture-perissable.md) : autres régimes,
+    autre flux de nombres aléatoires, autres fichiers de sortie."""
+    global REGIMES, SEED_ID, STEM
+    if pourriture:
+        REGIMES, SEED_ID, STEM = build(pourriture), 14, "saisons_perissable"
+
+
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
          "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
          "dependance", "persistance", "imagination", "generation", "mutations",
-         *CERVEAU_KINDS]  # fmt: skip
+         "gain_ete", "gain_hiver", *CERVEAU_KINDS]  # fmt: skip
 POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
           "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
           *CERVEAU_KINDS}  # fmt: skip
-TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "dependance",
+TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
           "persistance", "imagination", *CERVEAU_KINDS]  # fmt: skip
 PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
     ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
@@ -62,7 +80,7 @@ _classify = CerveauClassifier()
 
 def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
     """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
-    rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), 13])
+    rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), SEED_ID])
     population = ci.CORPS.arch.random(rng, pop, ci.BOUND)
     return Vie(population, REGIMES[regime][0], rng, mp.RATE, ci.BOUND, ci.CORPS, par_poids=True)
 
@@ -87,9 +105,15 @@ def one_population(task):
             st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
             st["persistance"], ci.imagination(vie.population), vie.generation.mean(),
-            vie.mutations.mean(), *_classify(vie.population),
+            vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), *_classify(vie.population),
         ]  # fmt: skip
     return regime, r, series, len(vie)
+
+
+def gain(st: dict, season: str) -> float:
+    """Gain net moyen d'une tentative de manger dans la saison : 4 × servie − 1 − 4 × poison."""
+    w = ci.TEMOIN
+    return w.gain * st[f"servies_{season}"] - w.eat_cost - w.poison * st[f"empoisonnees_{season}"]
 
 
 def scale(name):
@@ -141,7 +165,9 @@ def main():
     parser.add_argument("--rep", type=int, default=24)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--pourriture", type=float, default=0.0, help="nourriture périssable")
     args = parser.parse_args()
+    configure(args.pourriture)
 
     out = HERE / "out"
     out.mkdir(exist_ok=True)
@@ -198,7 +224,7 @@ def main():
                 ps.append("n.d." if np.isnan(b).all() else format_p(permutation_test(a, b, rng)))
             print(f"      {name:24}{ps[0]:>12}{ps[1]:>12}")
 
-    with open(out / "saisons_interne.csv", "w", newline="") as handle:
+    with open(out / f"{STEM}.csv", "w", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["regime", "replicate", "year_end", *NAMES])
         for g, series in results.items():
@@ -209,8 +235,12 @@ def main():
         f"Saisons cachées, capteur dans le cerveau, mutation par poids — {args.rep} populations "
         "par régime : moyenne par année, et bande entre quartiles"
     )
-    figure(results, null, out / "saisons_interne.png", suptitle)
-    print(f"\nfigure : {out / 'saisons_interne.png'}")
+    if args.pourriture:
+        suptitle = suptitle.replace(
+            "Saisons cachées", f"Saisons, nourriture périssable ({args.pourriture:g})"
+        )
+    figure(results, null, out / f"{STEM}.png", suptitle)
+    print(f"\nfigure : {out / f'{STEM}.png'}")
 
 
 if __name__ == "__main__":

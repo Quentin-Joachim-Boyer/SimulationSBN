@@ -1,0 +1,69 @@
+# Nourriture périssable et saisons
+
+Écrit avant toute mesure ; « Choix de ρ » et « Résultat » sont remplis après.
+
+## Pourquoi
+
+Au résultat 20, la saison est ignorée pour la quatrième fois. Quentin : si les agents
+mangent tout le temps, été comme hiver, c'est peut-être que manger n'est pas assez coûteux ;
+il faudrait que ce soit rentable en moyenne en été, pas en hiver. Une mesure (4 populations
+du régime saisons, pas 5 000 à 15 000) montre que manger reste rentable **tout l'hiver** :
+gain net moyen d'une tentative +1,7 à +1,9 en été, +1,3 en début d'hiver, +0,9 en fin
+d'hiver, parce que le stock accumulé sur les cases en été (2,6 unités par case à l'entrée
+de l'hiver, encore 1,6 à la fin) nourrit l'hiver. Les quatre essais de saisons étaient donc
+mal posés : rien ne rendait payant un comportement d'hiver.
+
+Quentin préfère une nourriture qui pourrit **toute l'année** (moins d'hypothèses qu'un
+pourrissement à l'entrée de l'hiver ou qu'un coût de tentative relevé).
+
+## Règle
+
+Chaque unité de nourriture posée sur une case pourrit et disparaît avec la probabilité ρ à
+chaque pas, avant les arrivées du pas (`Monde(pourriture=ρ)`), comme le déchet disparaît
+déjà à 5 % par pas. L'énergie perdue est comptée dans le bilan (test : bilan exact à chaque
+pas, avec et sans conservation). Une seule valeur ρ pour toute l'année et pour les deux
+régimes spatiaux ; sans effet en régime neutre. Pas de transformation en déchet (hypothèse
+de plus, gardée pour plus tard).
+
+## Choix de ρ (critère fixé ici, avant de mesurer)
+
+Candidats : 0,05 (le taux du déchet), 0,1 et 0,2 (durées de vie moyennes de 20, 10 et 5
+pas). Pour chacun : 4 populations du régime saisons (agent du résultat 20), 6 000 pas ;
+mesure sur les pas 3 000 à 6 000 du gain net moyen d'une tentative de manger
+(4 × servie − 1 − 4 × empoisonnée), en été et en seconde moitié d'hiver (pas 90 à 99 de
+l'année). **Retenu : le plus petit ρ tel que le gain est positif en été et négatif en
+seconde moitié d'hiver, sans extinction.** Si aucun ne convient, je le rapporte à Quentin
+avant d'aller plus loin. Ce critère porte sur l'économie du monde, pas sur les mesures de
+structure.
+
+## Protocole de l'expérience
+
+Comme au résultat 20 (`experiments/saisons_interne/run.py --pourriture ρ`) : régimes
+saisons et sans saisons, tous deux avec la nourriture périssable, et neutre à saisons ;
+24 populations, 200 années (20 000 pas), graine 0, nouveau flux de nombres aléatoires.
+Mesures du résultat 20, plus le gain net d'une tentative en été et en hiver (repas servis
+et empoisonnés comptés par saison). Comparaisons à génération égale et à pas égal.
+
+## Hypothèses (Claude)
+
+1. **Contrôle.** Aucune extinction ; neutre à la loi uniforme.
+2. **L'économie de l'hiver change.** Dans le régime saisons, le gain net d'une tentative est
+   négatif en hiver (sur toute la saison) et positif en été, à génération égale.
+3. **Une réponse à l'hiver apparaît** : économie d'hiver d'au moins 10 points, et plus que
+   dans le neutre (p < 0,01). Pour l'agent, l'hiver ne se voit que comme une suite d'échecs ;
+   s'arrêter de manger demande de reconnaître cette suite, donc un état interne. Peu
+   confiant (quatre échecs avant) ; réfutation : moins de 10 points.
+4. **Structure.** Je ne prédis pas d'enrichissement des parties contrôle contre le neutre
+   (p ≥ 0,01), comme dans tous les essais ; si l'hypothèse 3 tient, un enrichissement
+   deviendrait plausible, et je le rapporterai quel que soit le sens.
+5. **Le signal du résultat 20** (PC de 2 nœuds lue sur les poids, plus fréquente avec
+   saisons que sans) : s'il était réel, il devrait réapparaître ici (p < 0,01 contre sans
+   saisons). Réfutation : p ≥ 0,01.
+
+## Choix de ρ
+
+(à compléter après la mesure)
+
+## Résultat
+
+(à compléter après l'exécution)
