@@ -473,3 +473,24 @@ s'accompagne d'agents sur un cycle visible. En changeant k, la période observé
 L / pgcd(L, k) : période 2 à k = 3 et 5, jamais à k = 4 ; période 3 à k = 4 et 5, jamais à
 k = 3. À k = 4, 18 populations sur 24 s'éteignent (journaux `2026-12-19_attracteurs.md` et
 `2026-12-19_rythme-k.md`).
+
+## 18. Cerveau de n nœuds (20 décembre)
+
+Avec le capteur interne, `Corps(cerveau=n)` donne un cerveau de n nœuds (s, c1, …,
+c(n−1)) ; les cinq moteurs lisent les n nœuds ; le poids du stimulus vaut n × B + 1 (9 à 4
+nœuds, 11 à 5 nœuds avec B = 2), toujours plus que tout ce que le cerveau peut ajouter au
+capteur. La version de référence (n = 3) est inchangée : une empreinte d'une courte
+simulation, relevée avant la généralisation, est vérifiée par un test
+(`tests/test_cerveau_n.py`). Options : `run.py --cerveau n`, `rythme.py --cerveau n`,
+`voir.py --cerveau n` (la page dessine un cube par valeur de c3, et de c4).
+
+Choix de Claude pour les premières simulations (résultat 39), à rediscuter : B = 2 pour
+toutes les tailles (et non B_d du stage) ; taux de mutation par poids inchangé (1/96), donc
+0,375 mutation par génération à 4 nœuds et 0,52 à 5 nœuds.
+
+Mesures pour n ≥ 4 (`simsbn.structure.CerveauClassifierN`) : `controle_cerveau` (PTBN),
+`psbn_cerveau`, `pc_poids` (une partie contrôle quelconque lue sur les poids) et `pc{s}_poids`
+(une partie contrôle de s nœuds, s = 1 … n − 1). Lois uniformes estimées sur 200 000
+cerveaux (`sampled_brain_law`, `simsbn.attracteurs.sampled_law`,
+`experiments/attracteurs/loi_n.py`). Mesure ajoutée pour toutes les tailles :
+`multi_non_nul`, au moins deux attracteurs autres que l'état nul.

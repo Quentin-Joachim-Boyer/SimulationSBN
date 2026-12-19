@@ -55,7 +55,11 @@ SENSOR, EAT, MOVE, HIDDEN, BORN, FED, POISONED = (1 << k for k in range(7))
 
 
 def encode(values, dtype) -> str:
-    return base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
+    """Base64 coupé d'un point tous les 16 caractères (retiré par la page avant décodage) :
+    sans cela, une suite de données peut ressembler par hasard à une clé d'accès, et la
+    détection de secrets de GitHub refuse le fichier (20 décembre)."""
+    text = base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
+    return ".".join(text[i : i + 16] for i in range(0, len(text), 16))
 
 
 FAMILIES = 7  # au plus 7 familles colorées par scène (palette d'Okabe et Ito, sans le vert)

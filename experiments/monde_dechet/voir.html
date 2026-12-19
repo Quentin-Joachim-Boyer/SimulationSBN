@@ -294,7 +294,7 @@ const DATA = /*DONNEES*/null;
   const fr1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   function bytes(text) {
-    const bin = atob(text), out = new Uint8Array(bin.length);
+    const bin = atob(text.replace(/\./g, "")), out = new Uint8Array(bin.length);  // points : voir encode()
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
