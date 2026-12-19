@@ -32,9 +32,10 @@ parser.add_argument("pops", type=int, nargs="*")
 parser.add_argument("--impulsion", action="store_true")
 parser.add_argument("--manger", type=int, default=1)
 parser.add_argument("--bouger", type=int, default=1)
+parser.add_argument("--cap", type=int, default=5)
 ARGS = parser.parse_args()
 si.configure(winter=14, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
-             eat_cost=ARGS.manger, move_cost=ARGS.bouger)  # fmt: skip
+             eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap)  # fmt: skip
 LAST, MAX = 4000, 16
 
 

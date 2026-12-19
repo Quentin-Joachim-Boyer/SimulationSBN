@@ -37,13 +37,18 @@ YEAR = SUMMER + WINTER
 
 
 def build(
-    pourriture: float = 0.0, vide: bool = False, division: int = 40, eat: int = 1, move: int = 1
+    pourriture: float = 0.0,
+    vide: bool = False,
+    division: int = 40,
+    eat: int = 1,
+    move: int = 1,
+    cap: int = 5,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
     division, dans les trois régimes."""
     sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
-                   move_cost=move)  # référence : division à 40, coûts de 1  # fmt: skip
+                   move_cost=move, food_cap=cap)  # référence : 40, coûts 1, limite 5  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER)
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
@@ -65,6 +70,7 @@ def configure(
     forcage: int | None = None,
     eat_cost: int = 1,
     move_cost: int = 1,
+    cap: int = 5,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -72,7 +78,7 @@ def configure(
     global REGIMES, SEED_ID, STEM, WINTER, YEAR, CORPS
     WINTER, YEAR = winter, SUMMER + winter
     CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
-    REGIMES = build(pourriture, vide, division, eat_cost, move_cost)
+    REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap)
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -81,6 +87,8 @@ def configure(
         SEED_ID, STEM = 13, "saisons_interne"
     if forcage == 1:
         STEM += "_impulsion"
+    if cap != 5:  # limite de nourriture par case (journal 2026-12-19_limite-nourriture)
+        STEM += f"_cap{cap}"
     if eat_cost != 1:  # coûts relevés (journal 2026-12-19_couts)
         STEM += f"_manger{eat_cost}"
     if move_cost != 1:
@@ -202,9 +210,10 @@ def main():
     parser.add_argument("--impulsion", action="store_true", help="perception en impulsion")
     parser.add_argument("--manger", type=int, default=1, help="coût d'une tentative de manger")
     parser.add_argument("--bouger", type=int, default=1, help="coût d'un moteur de direction")
+    parser.add_argument("--cap", type=int, default=5, help="nourriture maximale d'une case")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
-              1 if args.impulsion else None, args.manger, args.bouger)  # fmt: skip
+              1 if args.impulsion else None, args.manger, args.bouger, args.cap)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)

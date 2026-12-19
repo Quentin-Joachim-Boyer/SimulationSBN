@@ -221,7 +221,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         ages["age_mort"].append(mean(age[~split]))
         ages["part_division"].append(mean(split.astype(float)))
         ages["age_vivants"].append(mean(vie.t - vie.born_at))
-        grid[f] = np.minimum(vie.food, 7) | (np.minimum(vie.waste, 31) << 3)
+        food = vie.food if monde.food_cap <= 7 else np.rint(7 * vie.food / monde.food_cap)
+        grid[f] = np.minimum(food, 7).astype(np.int64) | (np.minimum(vie.waste, 31) << 3)
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
             if ident not in local:
@@ -325,6 +326,7 @@ def main():
     parser.add_argument("--taux", type=int, default=1, help="impulsion : taux de mutation ×k")
     parser.add_argument("--manger", type=int, default=1, help="hiver-vide : coût de manger")
     parser.add_argument("--bouger", type=int, default=1, help="hiver-vide : coût de bouger")
+    parser.add_argument("--cap", type=int, default=5, help="hiver-vide : limite de nourriture")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -442,7 +444,7 @@ def main():
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
         module.configure(winter=14, vide=True, division=100, forcage=forcage,
-                         eat_cost=args.manger, move_cost=args.bouger)  # fmt: skip
+                         eat_cost=args.manger, move_cost=args.bouger, cap=args.cap)  # fmt: skip
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR
         vie = module.naissance("saisons", args.replicate, args.seed)
@@ -563,6 +565,7 @@ def main():
         "height": monde.height,
         "width": monde.width,
         "food_cap": monde.food_cap,
+        "food_scale": min(monde.food_cap, 7),  # la grille code la nourriture sur 0 à 7
         "tox": monde.tox,
         "divide_at": monde.divide_at,
         "costs": {
@@ -596,6 +599,8 @@ def main():
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
     if args.regime == "impulsion" and args.taux != 1:
         suffix += f"_taux{args.taux}"
+    if args.cap != 5:
+        suffix += f"_cap{args.cap}"
     if args.manger != 1:
         suffix += f"_manger{args.manger}"
     if args.bouger != 1:

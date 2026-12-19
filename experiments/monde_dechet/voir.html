@@ -179,7 +179,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         </div>
       </div>
       <ul class="legend" id="legend">
-        <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="none" stroke="var(--line)"/><rect x="4" y="11" width="11" height="3" fill="var(--food)"/></svg><span><b>Nourriture</b> de la case : barre, de 0 à 5 unités</span></li>
+        <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="none" stroke="var(--line)"/><rect x="4" y="11" width="11" height="3" fill="var(--food)"/></svg><span><b>Nourriture</b> de la case : barre, de 0 à <span class="food-cap">5</span> unités</span></li>
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="var(--waste)" opacity="0.6"/></svg><span><b>Déchet</b> : teinte, pleine à 12 unités ou plus</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--well)"/></svg><span><b>Va bien</b> : son énergie vient de monter</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--unwell)"/></svg><span><b>Va mal</b> : pas nourri, ou empoisonné</span></li>
@@ -245,7 +245,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
   </section>
 
   <footer class="rules">
-    <p><b>Le monde.</b> Grille torique de <span id="dims">32 × 32</span> cases. La nourriture arrive au hasard, partout au même rythme, jusqu'à 5 unités par case. Le déchet disparaît de 5 % par pas.</p>
+    <p><b>Le monde.</b> Grille torique de <span id="dims">32 × 32</span> cases. La nourriture arrive au hasard, partout au même rythme, jusqu'à <span class="food-cap">5</span> unités par case. Le déchet disparaît de 5 % par pas.</p>
     <p id="step-text"><b>Un pas.</b> L'agent se déplace d'une case au hasard si son nœud « bouger » est allumé, puis ingère si son nœud « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case.</p>
     <p id="energy-text"><b>L'énergie.</b> +4 par unité ingérée ; −1 par pas, par ingestion tentée et par déplacement ; −4 par empoisonnement. Mort à 0, division à <span id="divide">20</span>. Aucune cible, aucune note : seule la survie trie.</p>
     <p><b>Les scènes.</b> Trois moments de la même population : génotypes tirés au hasard au départ, puis 2 000 et 19 700 pas d'évolution plus tard.</p>
@@ -444,7 +444,7 @@ const DATA = /*DONNEES*/null;
       const food = sc.grid[g0 + c] & 7;
       if (!food) continue;
       const x = edge(c % W), y1 = edge(Math.floor(c / W) + 1);
-      ctx.fillRect(x + 2, y1 - barH - 1, Math.max(1, (cs - 4) * food / DATA.food_cap), barH);
+      ctx.fillRect(x + 2, y1 - barH - 1, Math.max(1, (cs - 4) * food / (DATA.food_scale || DATA.food_cap)), barH);
     }
     ctx.strokeStyle = C.line; ctx.lineWidth = 1;
     ctx.strokeRect(margin + 0.5, margin + 0.5, edge(W) - margin - 1, edge(H) - margin - 1);
@@ -806,6 +806,7 @@ const DATA = /*DONNEES*/null;
     }
     drawTrace(sc, f);
     drawTree(sc, f);
+    document.querySelectorAll(".food-cap").forEach((el) => { el.textContent = DATA.food_cap; });
     document.querySelectorAll(".family-cut").forEach((el) => { el.textContent = "pas " + fr.format(sc.raw.family_cut || 0); });
     const season = sc.raw.summer ? (sc.raw.summer[f] ? " · été" : " · hiver") : "";
     $("clock").innerHTML = `pas ${fr.format(sc.raw.start + f)} <span>/ ${fr.format(sc.raw.start + sc.F - 1)}${season}</span>`;
