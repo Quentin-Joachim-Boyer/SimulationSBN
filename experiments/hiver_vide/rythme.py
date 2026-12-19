@@ -34,11 +34,12 @@ parser.add_argument("--manger", type=int, default=1)
 parser.add_argument("--bouger", type=int, default=1)
 parser.add_argument("--cap", type=int, default=5)
 parser.add_argument("--apport", type=float, default=200.0)
+parser.add_argument("--hiver", type=int, default=14)
 ARGS = parser.parse_args()
-si.configure(winter=14, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
+si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
              inflow=ARGS.apport)  # fmt: skip
-LAST, MAX = 4000, 16
+LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 
 
 def one(r: int):
@@ -84,6 +85,8 @@ def main():
                 extra = (
                     f"   pas 1-4 {early:4.0f} ; 9-12 {late:4.0f} : {'compte' if counts else '—'}"
                 )
+                if ARGS.hiver >= 24:  # rapporté sans test (journal 2026-12-19_hiver-long)
+                    extra += f" ; 21-24 {share[21:25].mean():4.0f}"
             print(f"pop {r:2d} {label} {cells}{extra}")
     print("pas depuis le dernier stimulus : " + " ".join(f"{k:3d}" for k in range(MAX + 1)))
     print(f"« compte » (hiver, pas 9 à 12 au moins 10 points sous les pas 1 à 4) : "
