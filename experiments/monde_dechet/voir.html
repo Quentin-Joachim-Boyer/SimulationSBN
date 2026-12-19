@@ -705,7 +705,22 @@ const DATA = /*DONNEES*/null;
       return out || "–";
     };
     const what = DATA.interne ? "stimulus" : "capteur";
-    const caption = (v) => (DATA.interne ? (v ? "stimulus présent" : "stimulus absent") : `capteur à ${v}`);
+    const ticks = DATA.ticks || 1, forced = DATA.forcage || ticks, impulse = DATA.interne && forced < ticks;
+    const caption = (v) => (DATA.interne
+      ? (impulse ? (v ? "stimulus présent : 1er pas d'agent" : "stimulus absent, ou après l'impulsion") : (v ? "stimulus présent" : "stimulus absent"))
+      : `capteur à ${v}`);
+    // Trajet du pas affiché : au pas d'agent t, la face suivie est « stimulus présent » si le
+    // stimulus est là et t < forced (impulsion : le premier pas seulement), sinon « absent ».
+    const faces = [], states = [];
+    if (path) {
+      let x = path.from;
+      for (let t = 0; t < ticks; t++) {
+        const face = path.sensor && t < forced ? 1 : 0;
+        faces.push(face); states.push(x);
+        x = next(face, x);
+      }
+      states.push(x);
+    }
     const pos = (x) => [26 + 92 * bit(x, 0) + 46 * bit(x, 2), 124 - 80 * bit(x, 1) - 30 * bit(x, 2)];
     const css = getComputedStyle(document.documentElement);
     const figure = (sensor) => {
@@ -714,12 +729,10 @@ const DATA = /*DONNEES*/null;
       const onCycle = T.map((_, x) => { let y = T[x]; for (let k = 0; k < 8; k++) { if (y === x) return true; y = T[y]; } return false; });
       const ids = [...new Set(basin)].sort((a, b) => a - b);
       const color = (x) => css.getPropertyValue(CUBE_COLORS[ids.indexOf(basin[x]) % CUBE_COLORS.length]).trim();
-      const here = path && path.sensor === sensor, visited = [], taken = new Set();
-      if (here) {
-        let x = path.from;
-        visited.push(x);
-        for (let t = 0; t < (DATA.ticks || 1); t++) { taken.add(x); x = T[x]; visited.push(x); }
-      }
+      const steps = faces.map((f, t) => (f === sensor ? t : -1)).filter((t) => t >= 0);
+      const here = steps.length > 0, taken = new Set(steps.map((t) => states[t]));
+      const visited = here ? [states[steps[0]], ...steps.map((t) => states[t + 1])] : [];
+      const ends = here && steps[steps.length - 1] === ticks - 1;  // l'agent finit dans ce cube
       const dim = (x) => (here && !taken.has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
       let out = `<svg viewBox="0 0 192 150" role="img" aria-label="Transitions du cerveau, ${caption(sensor)}">`;
       for (let x = 0; x < 8; x++) for (let i = 0; i < 3; i++) if (!bit(x, i)) {
@@ -737,7 +750,7 @@ const DATA = /*DONNEES*/null;
         out += `<path d="M${ex + 3 * vx} ${ey + 3 * vy} L${ex - 5 * vx - 3.5 * vy} ${ey - 5 * vy + 3.5 * vx} L${ex - 5 * vx + 3.5 * vy} ${ey - 5 * vy - 3.5 * vx} Z" fill="${c}"/></g>`;
       }
       visited.forEach((x, i) => {
-        const [cx, cy] = pos(x), last = i === visited.length - 1;
+        const [cx, cy] = pos(x), last = ends && i === visited.length - 1;
         out += `<circle class="ring" cx="${cx}" cy="${cy}" r="${last ? 14 : 12.5}" stroke-width="${last ? 2.6 : 1.2}" ${last ? "" : 'stroke-dasharray="3 2"'}/>`;
       });
       for (let x = 0; x < 8; x++) {
@@ -750,14 +763,15 @@ const DATA = /*DONNEES*/null;
     $("cubes").innerHTML = figure(0) + figure(1);
     $("cubes-note").textContent = `Chaque état se lit ${DATA.interne ? "s c1 c2 (capteur, c1, c2)" : "c1 c2 c3"}. Une flèche par pas d'agent, une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle).`
       + (DATA.interne ? " Stimulus présent, le capteur s'allume quoi qu'il arrive ; stimulus absent, le cerveau est un SBN ordinaire de trois nœuds." : "")
+      + (impulse ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${ticks} pas d'agent. Un pas du milieu avec stimulus fait donc une flèche dans le cube « stimulus présent », puis ${ticks - 1} dans le cube « stimulus absent » ; sans stimulus, toutes dans le cube « stimulus absent ».` : "")
       + (nc > n ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger." : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
-      + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, dans le cube du ${what} qu'il vient de recevoir ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
+      + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
   }
 
   function start(saved) {
     $("rep").textContent = DATA.replicate;
-    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin", "mutation-poids": "capteur dans le cerveau, mutation par poids, témoin", "saisons-interne": "saisons cachées, capteur dans le cerveau, mutation par poids" }[DATA.regime] || "espace";
+    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin", "mutation-poids": "capteur dans le cerveau, mutation par poids, témoin", "saisons-interne": "saisons cachées, capteur dans le cerveau, mutation par poids", "hiver-vide": "hiver vide, capteur dans le cerveau, mutation par poids", impulsion: "capteur dans le cerveau, mutation par poids, perception en impulsion, témoin" }[DATA.regime] || "espace";
     $("divide").textContent = DATA.divide_at;
     if (DATA.ncols > 3) {
       $("intro-text").textContent = "Chaque point est un agent à capteur d'un bit et à cerveau de trois nœuds sans étiquette, lus par cinq moteurs : ingérer, et quatre directions absolues dont les effets s'additionnent. Il laisse un déchet toxique là où il mange, et ne perçoit qu'une chose : son énergie vient-elle de monter ? Les cerveaux réagissent en deux pas d'agent par pas du milieu.";
