@@ -116,6 +116,36 @@ du début d'été. Je m'attends à ce que 80 passe pour W = 10 seulement, et 100
 15. Peu confiant : la sélection a pu produire en été des agents qui ne gardent pas leur
 réserve.
 
+Résultat (`choix.py --division 80 100`, 11 s ; pas 3 000 à 6 000) :
+
+| seuil | W = 10 | W = 15 | W = 20 à 35 |
+|---|---|---|---|
+| 40 | 4 éteintes | 4 éteintes | 4 éteintes |
+| 80 | **4 vivantes** (28 à 48 agents) | 4 éteintes (pas 383 à 1 424) | 4 éteintes |
+| 100 | **4 vivantes** (45 à 71 agents) | 3 éteintes (pas 2 571 à 3 431), 1 vivante (35 agents) | 4 éteintes |
+
+Comportement des populations vivantes :
+
+| seuil, W | mangent : été | hiver | bougent : été | hiver | perte d'hiver |
+|---|---|---|---|---|---|
+| 80, 10 | 99,1 % | 96,6 % | 94,9 % | 92,5 % | 1,3 % |
+| 100, 10 | 98,7 % | 95,2 % | 90,4 % | 94,4 % | 0,8 % |
+| 100, 15 (1 pop.) | 96,2 % | **57,4 %** | 98,7 % | 93,7 % | 0,9 % |
+
+Selon la règle fixée d'avance : **seuil 80, hiver de 10 pas**. Attente confirmée pour 80
+(W = 10 seulement), à moitié pour 100 (W = 15 ne passe pas : 3 sur 4 éteintes).
+
+**Mais le critère était mal posé** (erreur de Claude) : il ne demandait que la survie, pas
+que l'hiver pèse. À (80, 10), l'hiver ne coûte presque rien : 1,3 % de perte, et 96,6 % des
+agents essaient encore de manger. La réserve suffit à passer 10 pas en continuant de
+chercher, donc rien ne pousse à reconnaître l'hiver ; l'hypothèse 2 serait très
+probablement réfutée. Entre 10 et 15 pas, on passe d'un hiver sans effet à l'extinction.
+
+Le seul signe d'un hiver reconnu, dans tous les essais de saisons : la population qui
+survit à (100, 15) ne mange plus qu'à 57 % en hiver contre 96 % en été (39 points
+d'économie d'hiver). Une seule population, au bord de l'extinction, qui a survécu peut-être
+justement parce qu'elle a appris. Arrêt avant l'expérience, pour décider avec Quentin.
+
 ## Résultat
 
 (à compléter après l'exécution)
