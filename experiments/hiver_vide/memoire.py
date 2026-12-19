@@ -2,10 +2,12 @@
 stimulus à 1, dans les populations survivantes de l'hiver vide (journal/2026-12-19_hiver-vide.md).
 
     python experiments/hiver_vide/memoire.py
+    python experiments/hiver_vide/memoire.py --years 1064    # simulation prolongée
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import importlib.util
 from multiprocessing import Pool
@@ -25,9 +27,9 @@ LAST = 2000
 BINS = [(0, 0, "0"), (1, 2, "1 à 2"), (3, 5, "3 à 5"), (6, 10, "6 à 10"), (11, 10**9, "> 10")]
 
 
-def one(r: int):
+def one(task):
+    r, steps = task
     vie = si.naissance("saisons", r)
-    steps = round(20_000 / si.YEAR) * si.YEAR
     eat_j = vie.corps.motors.index("ingérer")
     run: dict[int, int] = {}  # agent -> pas depuis son dernier stimulus à 1
     tally = np.zeros((2, len(BINS), 2))  # (toutes saisons, hiver seul) × classe × (agents, mangent)
@@ -49,13 +51,16 @@ def one(r: int):
 
 
 def main():
-    rows = list(csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{si.STEM}.csv")))
-    steps = round(20_000 / si.YEAR) * si.YEAR
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--years", type=int, default=round(20_000 / si.YEAR))
+    steps = parser.parse_args().years * si.YEAR
+    stem = si.STEM + (f"_{steps}pas" if steps != round(20_000 / si.YEAR) * si.YEAR else "")
+    rows = list(csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{stem}.csv")))
     final = {int(x["replicate"]): x for x in rows
              if x["regime"] == "saisons" and x["year_end"] == str(steps)}  # fmt: skip
     alive = [r for r, x in sorted(final.items()) if x["effectif_hiver"] not in ("", "nan")]
     with Pool(2) as pool:
-        results = pool.map(one, alive)
+        results = pool.map(one, [(r, steps) for r in alive])
     for season in (0, 1):
         show(results, final, season)
 

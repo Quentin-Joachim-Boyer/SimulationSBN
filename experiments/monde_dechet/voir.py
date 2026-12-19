@@ -304,7 +304,9 @@ def main():
         args.mu = module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
-        series = SAISONS_INT.parent / "out" / f"{module.STEM}.csv"
+        default = round(20_000 / module.YEAR) * module.YEAR
+        stem = module.STEM + (f"_{args.steps}pas" if args.steps != default else "")
+        series = SAISONS_INT.parent / "out" / f"{stem}.csv"
         if series.exists():
             with open(series) as handle:
                 for row in csv.DictReader(handle):

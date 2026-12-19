@@ -183,8 +183,11 @@ def main():
     parser.add_argument("--division", type=int, default=40, help="seuil de division")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division)
+    global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
+    elif args.vide and args.years != round(20_000 / YEAR):  # simulation prolongée
+        STEM += f"_{args.years * YEAR}pas"
 
     out = HERE / "out"
     out.mkdir(exist_ok=True)
