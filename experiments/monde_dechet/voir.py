@@ -323,6 +323,8 @@ def main():
     parser.add_argument("--steps", type=int, help="durée de l'expérience rejouée (20 000 pas)")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--taux", type=int, default=1, help="impulsion : taux de mutation ×k")
+    parser.add_argument("--manger", type=int, default=1, help="hiver-vide : coût de manger")
+    parser.add_argument("--bouger", type=int, default=1, help="hiver-vide : coût de bouger")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -439,7 +441,8 @@ def main():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
-        module.configure(winter=14, vide=True, division=100, forcage=forcage)  # hiver-vide
+        module.configure(winter=14, vide=True, division=100, forcage=forcage,
+                         eat_cost=args.manger, move_cost=args.bouger)  # fmt: skip
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR
         vie = module.naissance("saisons", args.replicate, args.seed)
@@ -562,6 +565,13 @@ def main():
         "food_cap": monde.food_cap,
         "tox": monde.tox,
         "divide_at": monde.divide_at,
+        "costs": {
+            "gain": monde.gain,
+            "upkeep": monde.upkeep,
+            "eat": monde.eat_cost,
+            "move": monde.move_cost,
+            "poison": monde.poison,
+        },  # fmt: skip
         "summer": monde.summer,
         "winter": monde.winter,
         "hiver_vide": monde.hiver_vide,
@@ -586,6 +596,10 @@ def main():
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
     if args.regime == "impulsion" and args.taux != 1:
         suffix += f"_taux{args.taux}"
+    if args.manger != 1:
+        suffix += f"_manger{args.manger}"
+    if args.bouger != 1:
+        suffix += f"_bouger{args.bouger}"
     if explicit and args.steps != 20_000:
         suffix += f"_{args.steps}pas"
     path = out / f"monde_2d_{args.regime}{suffix}_pop{args.replicate}.html"  # un fichier par cas

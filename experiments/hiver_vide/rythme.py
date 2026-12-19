@@ -1,17 +1,40 @@
 """Part des agents qui mangent selon le nombre exact de pas depuis leur dernier stimulus à 1,
-en été et en hiver (analyse décidée après coup, journal 2026-12-19_hiver-impulsion.md).
+en été et en hiver, populations vivantes de l'hiver vide (journaux 2026-12-19_hiver-impulsion
+et 2026-12-19_couts).
 
-    python experiments/hiver_vide/rythme.py --impulsion 18 4 0
+    python experiments/hiver_vide/rythme.py --impulsion [--manger 2] [--bouger 2] [pop ...]
+
+Sans liste de populations : toutes les populations vivantes à la fin. Lecture fixée d'avance
+(journal des coûts), sur des fenêtres de longueur paire pour ne pas dépendre de la parité :
+« compte » si la part qui mange en hiver aux pas 9 à 12 est inférieure d'au moins 10 points
+à celle des pas 1 à 4.
 """
 
 from __future__ import annotations
 
-import sys
+import argparse
+import csv
+import importlib.util
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
-from memoire import si  # configuré par --impulsion
 
+HERE = Path(__file__).parent
+_spec = importlib.util.spec_from_file_location(
+    "saisons_interne_run", HERE.parent / "saisons_interne" / "run.py"
+)
+si = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(si)
+
+parser = argparse.ArgumentParser()
+parser.add_argument("pops", type=int, nargs="*")
+parser.add_argument("--impulsion", action="store_true")
+parser.add_argument("--manger", type=int, default=1)
+parser.add_argument("--bouger", type=int, default=1)
+ARGS = parser.parse_args()
+si.configure(winter=14, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
+             eat_cost=ARGS.manger, move_cost=ARGS.bouger)  # fmt: skip
 LAST, MAX = 4000, 16
 
 
@@ -35,17 +58,33 @@ def one(r: int):
 
 
 def main():
-    pops = [int(a) for a in sys.argv[1:] if a.isdigit()]
+    pops = ARGS.pops
+    if not pops:
+        steps = round(20_000 / si.YEAR) * si.YEAR
+        rows = csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{si.STEM}.csv"))
+        pops = [int(x["replicate"]) for x in rows if x["regime"] == "saisons"
+                and x["year_end"] == str(steps) and x["effectif_hiver"] not in ("", "nan")
+                and float(x["effectif_hiver"]) > 0]  # fmt: skip
     with Pool(2) as pool:
         results = pool.map(one, pops)
+    counting = 0
     for r, tally in results:
         for s, label in ((1, "hiver"), (0, "été  ")):
             n, e = tally[s, :, 0], tally[s, :, 1]
-            cells = " ".join(
-                f"{100 * e[k] / n[k]:3.0f}" if n[k] > 30 else "  ." for k in range(MAX + 1)
-            )
-            print(f"pop {r:2d} {label} {cells}")
+            share = 100 * e / np.maximum(n, 1)
+            cells = " ".join(f"{share[k]:3.0f}" if n[k] > 30 else "  ." for k in range(MAX + 1))
+            extra = ""
+            if s == 1:
+                early, late = share[1:5].mean(), share[9:13].mean()
+                counts = late <= early - 10
+                counting += counts
+                extra = (
+                    f"   pas 1-4 {early:4.0f} ; 9-12 {late:4.0f} : {'compte' if counts else '—'}"
+                )
+            print(f"pop {r:2d} {label} {cells}{extra}")
     print("pas depuis le dernier stimulus : " + " ".join(f"{k:3d}" for k in range(MAX + 1)))
+    print(f"« compte » (hiver, pas 9 à 12 au moins 10 points sous les pas 1 à 4) : "
+          f"{counting} populations sur {len(results)}")  # fmt: skip
 
 
 if __name__ == "__main__":

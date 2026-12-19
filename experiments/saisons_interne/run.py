@@ -36,11 +36,14 @@ SUMMER, WINTER = 80, 20
 YEAR = SUMMER + WINTER
 
 
-def build(pourriture: float = 0.0, vide: bool = False, division: int = 40) -> dict:
+def build(
+    pourriture: float = 0.0, vide: bool = False, division: int = 40, eat: int = 1, move: int = 1
+) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
     division, dans les trois régimes."""
-    sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division)  # référence : 40
+    sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
+                   move_cost=move)  # référence : division à 40, coûts de 1  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER)
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
@@ -60,6 +63,8 @@ def configure(
     vide: bool = False,
     division: int = 40,
     forcage: int | None = None,
+    eat_cost: int = 1,
+    move_cost: int = 1,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -67,7 +72,7 @@ def configure(
     global REGIMES, SEED_ID, STEM, WINTER, YEAR, CORPS
     WINTER, YEAR = winter, SUMMER + winter
     CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
-    REGIMES = build(pourriture, vide, division)
+    REGIMES = build(pourriture, vide, division, eat_cost, move_cost)
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -76,6 +81,10 @@ def configure(
         SEED_ID, STEM = 13, "saisons_interne"
     if forcage == 1:
         STEM += "_impulsion"
+    if eat_cost != 1:  # coûts relevés (journal 2026-12-19_couts)
+        STEM += f"_manger{eat_cost}"
+    if move_cost != 1:
+        STEM += f"_bouger{move_cost}"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
@@ -133,7 +142,7 @@ def one_population(task):
 
 def gain(st: dict, season: str) -> float:
     """Gain net moyen d'une tentative de manger dans la saison : 4 × servie − 1 − 4 × poison."""
-    w = ci.TEMOIN
+    w = REGIMES["saisons"][0]  # le coût de manger peut être relevé
     return w.gain * st[f"servies_{season}"] - w.eat_cost - w.poison * st[f"empoisonnees_{season}"]
 
 
@@ -191,8 +200,11 @@ def main():
     parser.add_argument("--hiver", type=int, default=WINTER, help="durée de l'hiver, en pas")
     parser.add_argument("--division", type=int, default=40, help="seuil de division")
     parser.add_argument("--impulsion", action="store_true", help="perception en impulsion")
+    parser.add_argument("--manger", type=int, default=1, help="coût d'une tentative de manger")
+    parser.add_argument("--bouger", type=int, default=1, help="coût d'un moteur de direction")
     args = parser.parse_args()
-    configure(args.pourriture, args.hiver, args.vide, args.division, 1 if args.impulsion else None)
+    configure(args.pourriture, args.hiver, args.vide, args.division,
+              1 if args.impulsion else None, args.manger, args.bouger)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
