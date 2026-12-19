@@ -240,6 +240,13 @@ const DATA = /*DONNEES*/null;
     pc1_po2_poids: "PC de 1 nœud, lue sur les poids",
     pc2_po1_poids: "PC de 2 nœuds, lue sur les poids",
   };
+  if (DATA.interne) Object.assign(KIND_LABELS, {
+    controle_cerveau: "PTBN : nœud de contrôle (stimulus absent)",
+    psbn_cerveau: "PSBN (stimulus absent)",
+    pc1_po2: "PC de 1 nœud, lue sur la dynamique",
+    pc2_po1: "PC de 2 nœuds, lue sur la dynamique",
+    imagination: "Le cerveau peut allumer le capteur",
+  });
   const $ = (id) => document.getElementById(id);
   const W = DATA.width, H = DATA.height, CELLS = W * H;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -520,10 +527,11 @@ const DATA = /*DONNEES*/null;
       ].join("");
     }
     const g = raw.genotype[a], weights = raw.weights[g], n = DATA.brain, nc = DATA.ncols || n;
+    const shift = DATA.interne ? 0 : 1;  // capteur interne : lignes s, c1, c2 et colonnes depuis s
     let html = "<thead><tr><td></td>";
-    for (let j = 1; j <= nc; j++) html += `<th scope="col">${DATA.nodes[j]}</th>`;
+    for (let j = 0; j < nc; j++) html += `<th scope="col">${DATA.nodes[j + shift]}</th>`;
     html += "</tr></thead><tbody>";
-    for (let i = 0; i <= n; i++) {
+    for (let i = 0; i < n + shift; i++) {
       html += `<tr><th scope="row">${DATA.nodes[i]}</th>`;
       for (let j = 0; j < nc; j++) {
         const v = weights[i * nc + j];
@@ -533,7 +541,9 @@ const DATA = /*DONNEES*/null;
     }
     $("brain").innerHTML = html + "</tbody>";
     const m = raw.motifs && raw.motifs[g], word = (s) => (s === "variable" ? "selon l'état de départ" : s);
-    if (!m) $("motif").textContent = "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
+    if (!m) $("motif").textContent = DATA.interne
+      ? `Le capteur est un nœud du cerveau : le stimulus y entre avec un poids de ${DATA.strength}, plus que tout ce que le cerveau peut y ajouter ; sans stimulus, c'est le cerveau qui l'allume ou non. Les cinq moteurs lisent les trois nœuds, capteur compris.`
+      : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
     else $("motif").innerHTML = `Nœud « bouger », ingestion allumée : <b>${word(m[0])}</b> quand le capteur vaut 0, <b>${word(m[1])}</b> quand il vaut 1.`;
     renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & 8) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, from: sc.pre[k] & 7 } : null);
     $("flags").innerHTML = DATA.kinds.map((kind, i) => `<li><span>${KIND_LABELS[kind] || kind}</span><b>${raw.flags[g][i] ? "oui" : "non"}</b></li>`).join("");
@@ -606,12 +616,14 @@ const DATA = /*DONNEES*/null;
   const MOTOR_LETTERS = { "ingérer": "I", "bouger": "B", nord: "N", sud: "S", est: "E", ouest: "O" };
   function renderCubes(weights, path) {
     const n = DATA.brain, nc = DATA.ncols || n, w = (i, j) => weights[i * nc + j];
+    const shift = DATA.interne ? 0 : 1, wb = (i, j) => w(i + shift, j);  // ligne du nœud i du cerveau
     const bit = (x, i) => (x >> i) & 1;
     const next = (sensor, x) => {
       let y = 0;
       for (let j = 0; j < n; j++) {
-        let sum = sensor * w(0, j);
-        for (let i = 0; i < n; i++) sum += bit(x, i) * w(i + 1, j);
+        // capteur d'entrée : il pèse sur chaque nœud ; capteur interne : le stimulus pèse sur le capteur
+        let sum = DATA.interne ? (j === 0 ? sensor * DATA.strength : 0) : sensor * w(0, j);
+        for (let i = 0; i < n; i++) sum += bit(x, i) * wb(i, j);
         if (sum > 0) y |= 1 << j;
       }
       return y;
@@ -620,11 +632,13 @@ const DATA = /*DONNEES*/null;
       let out = "";
       for (let j = n; j < nc; j++) {
         let sum = 0;
-        for (let i = 0; i < n; i++) sum += bit(x, i) * w(i + 1, j);
-        if (sum > 0) out += MOTOR_LETTERS[DATA.nodes[j + 1]] || "?";
+        for (let i = 0; i < n; i++) sum += bit(x, i) * wb(i, j);
+        if (sum > 0) out += MOTOR_LETTERS[DATA.nodes[j + shift]] || "?";
       }
       return out || "–";
     };
+    const what = DATA.interne ? "stimulus" : "capteur";
+    const caption = (v) => (DATA.interne ? (v ? "stimulus présent" : "stimulus absent") : `capteur à ${v}`);
     const pos = (x) => [26 + 92 * bit(x, 0) + 46 * bit(x, 2), 124 - 80 * bit(x, 1) - 30 * bit(x, 2)];
     const css = getComputedStyle(document.documentElement);
     const figure = (sensor) => {
@@ -640,7 +654,7 @@ const DATA = /*DONNEES*/null;
         for (let t = 0; t < (DATA.ticks || 1); t++) { taken.add(x); x = T[x]; visited.push(x); }
       }
       const dim = (x) => (here && !taken.has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
-      let out = `<svg viewBox="0 0 192 150" role="img" aria-label="Transitions du cerveau, capteur à ${sensor}">`;
+      let out = `<svg viewBox="0 0 192 150" role="img" aria-label="Transitions du cerveau, ${caption(sensor)}">`;
       for (let x = 0; x < 8; x++) for (let i = 0; i < 3; i++) if (!bit(x, i)) {
         const [x1, y1] = pos(x), [x2, y2] = pos(x | (1 << i));
         out += `<line class="skel" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
@@ -664,25 +678,30 @@ const DATA = /*DONNEES*/null;
         out += `<g class="${onCycle[x] ? "on" : ""}"><circle class="node" cx="${cx}" cy="${cy}" r="10" stroke="${c}" ${onCycle[x] ? `style="fill:${c}"` : ""}/><text x="${cx}" y="${cy + 3.3}">${label}</text></g>`;
         if (nc > n) out += `<text class="act" x="${cx}" y="${cy + 19}">${lit(x)}</text>`;
       }
-      return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>capteur à ${sensor}</figcaption></figure>`;
+      return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>${caption(sensor)}</figcaption></figure>`;
     };
     $("cubes").innerHTML = figure(0) + figure(1);
-    $("cubes-note").textContent = "Chaque état se lit c1 c2 c3. Une flèche par pas d'agent, une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle)."
+    $("cubes-note").textContent = `Chaque état se lit ${DATA.interne ? "s c1 c2 (capteur, c1, c2)" : "c1 c2 c3"}. Une flèche par pas d'agent, une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle).`
+      + (DATA.interne ? " Stimulus présent, le capteur s'allume quoi qu'il arrive ; stimulus absent, le cerveau est un SBN ordinaire de trois nœuds." : "")
       + (nc > n ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger." : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
-      + (DATA.scenes[0].pre ? " En gras : les transitions faites par l'agent pendant le pas affiché, dans le cube du capteur qu'il vient de recevoir ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive." : "");
+      + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, dans le cube du ${what} qu'il vient de recevoir ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
   }
 
   function start(saved) {
     $("rep").textContent = DATA.replicate;
-    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues" }[DATA.regime] || "espace";
+    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin" }[DATA.regime] || "espace";
     $("divide").textContent = DATA.divide_at;
     if (DATA.ncols > 3) {
       $("intro-text").textContent = "Chaque point est un agent à capteur d'un bit et à cerveau de trois nœuds sans étiquette, lus par cinq moteurs : ingérer, et quatre directions absolues dont les effets s'additionnent. Il laisse un déchet toxique là où il mange, et ne perçoit qu'une chose : son énergie vient-elle de monter ? Les cerveaux réagissent en deux pas d'agent par pas du milieu.";
-      $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent se déplace de la somme des directions allumées (nord et sud s'annulent), puis ingère si le moteur « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case. Pendant ce temps, le cerveau et les moteurs se mettent à jour deux fois.";
+      $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent se déplace de la somme des directions allumées (nord et sud s'annulent), puis ingère si le moteur « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case. Pendant ce temps, le cerveau et les moteurs se mettent à jour " + ["", "une fois", "deux fois", "trois fois", "quatre fois"][DATA.ticks] + ".";
       $("energy-text").innerHTML = `<b>L'énergie.</b> +4 par unité ingérée ; −1 par pas, par ingestion tentée et par moteur de direction allumé (même si les directions s'annulent) ; −4 par empoisonnement. Mort à 0, division à <span id="divide">${DATA.divide_at}</span>. Aucune cible, aucune note : seule la survie trie.`;
       document.querySelector("#strip-labels li:nth-child(3)").textContent = "Se déplace (net)";
       document.querySelector("#strip-labels li:nth-child(4)").textContent = "Direction allumée";
+    }
+    if (DATA.interne) {
+      $("intro-text").textContent = "Chaque point est un agent dont le cerveau a trois nœuds : un capteur et deux nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. Trois pas d'agent par pas du milieu.";
+      document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). En mode « Lignée », une couleur par clone du pas 0. `;
     if (DATA.summer) $("season-note").textContent = `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;

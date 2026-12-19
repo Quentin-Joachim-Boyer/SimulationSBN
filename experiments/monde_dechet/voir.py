@@ -24,14 +24,15 @@ from commun import ESPACE, naissance
 from motifs import motif
 
 from simsbn.milieu import ARCH, step_brains
-from simsbn.monde import Vie
-from simsbn.structure import KINDS, Classifier
+from simsbn.monde import Vie, step_brains_interne
+from simsbn.structure import CERVEAU_KINDS, KINDS, CerveauClassifier, Classifier
 
 HERE = Path(__file__).parent
 RESERVE = HERE.parent / "saisons_reserve" / "run.py"
 DIRECTIONS = HERE.parent / "directions" / "run.py"
 FONDATEUR = HERE.parent / "fondateur"
 SAISONS_DIR = HERE.parent / "saisons_directions" / "run.py"
+INTERNE = HERE.parent / "capteur_interne" / "run.py"
 RATES = (0.0, 0.1, 0.3, 1.0)  # ceux de experiments/fondateur/run.py
 SCENES = [("Départ", 0), ("Pas 2 000", 2_000), ("Fin", 19_700)]  # (nom, pas de départ)
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
@@ -42,9 +43,14 @@ def encode(values, dtype) -> str:
     return base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
 
 
-def record(vie, frames: int, classify: Classifier) -> dict:
-    """Avance ``vie`` de ``frames`` pas et renvoie la scène, prête pour le JSON."""
+def record(vie, frames: int, classify) -> dict:
+    """Avance ``vie`` de ``frames`` pas et renvoie la scène, prête pour le JSON.
+
+    Avec le capteur interne, le génotype affiché est ``(3, d)`` (lignes s, c1, c2, toutes
+    les colonnes) et une colonne « imagination » s'ajoute aux mesures de structure.
+    """
     monde = vie.monde
+    interne = vie.corps.capteur_interne
     grid = np.zeros((frames, monde.cells), dtype=np.uint8)
     counts, index, cell, state, energy = [], [], [], [], []
     local: dict[int, int] = {}  # numéro d'agent -> rang dans la scène
@@ -68,7 +74,12 @@ def record(vie, frames: int, classify: Classifier) -> dict:
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
             if ident not in local:
-                key = tuple(vie.population[k][: ARCH.d, 1:].ravel().tolist())
+                block = (
+                    vie.population[k][: ARCH.n_brain]
+                    if interne
+                    else vie.population[k][: ARCH.d, 1:]
+                )
+                key = tuple(block.ravel().tolist())
                 if key not in genotypes:
                     genotypes[key] = len(genotypes)
                     matrices.append(vie.population[k])
@@ -92,11 +103,19 @@ def record(vie, frames: int, classify: Classifier) -> dict:
         old = np.flatnonzero([i in before and i in acted for i in vie.ident.tolist()])
         x = np.array([before[i] for i in vie.ident[old].tolist()]).reshape(-1, ARCH.n_brain)
         for _ in range(vie.corps.ticks):
-            x = step_brains(vie.population[old], vie.sensor[old], x)
+            if interne:
+                x = step_brains_interne(vie.population[old], vie.sensor[old], x, vie.strength)
+            else:
+                x = step_brains(vie.population[old], vie.sensor[old], x)
         assert np.array_equal(x, vie.brain[old]), "trajet du cerveau incohérent"
         cell.extend(vie.cell.tolist())
         energy.extend(vie.energy.tolist())
     matrices = np.array(matrices)
+    if interne:
+        imagination = (matrices[:, 1:3, 0] > 0).any(axis=1)[:, None]
+        flags = np.concatenate([classify.flags(matrices), imagination], axis=1)
+    else:
+        flags = classify.flags(matrices[:, : ARCH.d, : ARCH.d])
     return {
         "frames": frames,
         "grid": encode(grid, np.uint8),
@@ -111,7 +130,7 @@ def record(vie, frames: int, classify: Classifier) -> dict:
         "lineage": [a[1] for a in agents],
         "genotype": [a[2] for a in agents],
         "weights": [list(key) for key in genotypes],
-        "flags": classify.flags(matrices[:, : ARCH.d, : ARCH.d]).astype(int).tolist(),
+        "flags": flags.astype(int).tolist(),
         "motifs": None if motors else [[motif(W, 0), motif(W, 1)] for W in matrices],
     }
 
@@ -120,10 +139,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument(
         "--regime",
-        choices=("espace", "saisons", "directions", "fondateur", "saisons-directions"),
+        choices=(
+            "espace",
+            "saisons",
+            "directions",
+            "fondateur",
+            "saisons-directions",
+            "capteur-interne",
+        ),
         default="espace",
         help="espace : monde à déchet ; saisons : saisons cachées ; directions : cinq moteurs ; "
-        "fondateur : cinq moteurs, 300 clones au départ",
+        "fondateur : cinq moteurs, 300 clones au départ ; capteur-interne : le capteur est "
+        "un nœud du cerveau (SIMULATION.md, section 15)",
     )
     parser.add_argument("--mu", type=float, default=0.3, choices=RATES,
                         help="mutations par naissance (régime fondateur)")  # fmt: skip
@@ -172,6 +199,24 @@ def main():
                     if (row["regime"], int(row["replicate"]), row["year"]) == (
                         "saisons", args.replicate, str(args.steps // 100 - 1)):  # fmt: skip
                         expected = int(float(row["effectif_hiver"]))
+    elif args.regime == "capteur-interne":
+        spec = importlib.util.spec_from_file_location("capteur_interne_run", INTERNE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        monde, corps = module.TEMOIN, module.CORPS
+        rng = np.random.default_rng([args.seed, args.replicate, 0, 10])  # régime « témoin »
+        args.mu = 0.5
+        pop = corps.arch.random(rng, 300, module.BOUND)
+        vie = Vie(pop, monde, rng, args.mu, module.BOUND, corps)
+        measured_path = INTERNE.parent / "out" / "absent.npz"
+        nodes = ["capteur", "c1", "c2", *corps.motors]
+        series = INTERNE.parent / "out" / "capteur_interne.csv"
+        if series.exists():
+            with open(series) as handle:
+                for row in csv.DictReader(handle):
+                    if (row["regime"], int(row["replicate"]), row["window_end"]) == (
+                        "témoin", args.replicate, str(args.steps)):  # fmt: skip
+                        expected = int(float(row["effectif"]))
     elif args.regime == "directions":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
         directions = importlib.util.module_from_spec(spec)
@@ -202,7 +247,8 @@ def main():
         vie = naissance("espace", args.replicate, args.seed)
         measured_path = HERE / "out" / "populations_finales.npz"
         measured_key = f"espace_{args.replicate}"
-    classify = Classifier()
+    interne = vie.corps.capteur_interne
+    classify = CerveauClassifier() if interne else Classifier()
     scenes = []
     scenes_plan = list(SCENES)
     if args.steps > 20_000:  # simulation prolongée : le milieu et la fin en plus
@@ -242,8 +288,10 @@ def main():
         "replicate": args.replicate,
         "seed": args.seed,
         "nodes": nodes,
-        "ncols": len(nodes) - 1,
-        "kinds": KINDS,
+        "ncols": len(nodes) if interne else len(nodes) - 1,
+        "interne": interne,
+        "strength": vie.strength,
+        "kinds": [*CERVEAU_KINDS, "imagination"] if interne else KINDS,
         "brain": ARCH.n_brain,
         "ticks": vie.corps.ticks,
         "scenes": scenes,
