@@ -757,7 +757,7 @@ const DATA = /*DONNEES*/null;
 
   function start(saved) {
     $("rep").textContent = DATA.replicate;
-    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin", "mutation-poids": "capteur dans le cerveau, mutation par poids, témoin" }[DATA.regime] || "espace";
+    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin", "mutation-poids": "capteur dans le cerveau, mutation par poids, témoin", "saisons-interne": "saisons cachées, capteur dans le cerveau, mutation par poids" }[DATA.regime] || "espace";
     $("divide").textContent = DATA.divide_at;
     if (DATA.ncols > 3) {
       $("intro-text").textContent = "Chaque point est un agent à capteur d'un bit et à cerveau de trois nœuds sans étiquette, lus par cinq moteurs : ingérer, et quatre directions absolues dont les effets s'additionnent. Il laisse un déchet toxique là où il mange, et ne perçoit qu'une chose : son énergie vient-elle de monter ? Les cerveaux réagissent en deux pas d'agent par pas du milieu.";
@@ -770,9 +770,9 @@ const DATA = /*DONNEES*/null;
       $("intro-text").textContent = "Chaque point est un agent dont le cerveau a trois nœuds : un capteur et deux nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. Trois pas d'agent par pas du milieu.";
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
-    if (DATA.regime === "mutation-poids") $("season-note").textContent = "Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité 1/96. ";
+    if (DATA.regime === "mutation-poids" || DATA.regime === "saisons-interne") $("season-note").textContent = "Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité 1/96. ";
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). En mode « Lignée », une couleur par clone du pas 0. `;
-    if (DATA.summer) $("season-note").textContent = `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
+    if (DATA.summer) $("season-note").textContent += `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
     $("dims").textContent = `${H} × ${W}`;
     $("scenes").innerHTML = DATA.scenes.map((s, i) =>
       `<button type="button" data-scene="${i}" aria-pressed="false">${s.name}<small>${fr.format(s.start)}–${fr.format(s.start + s.frames - 1)}</small></button>`).join("");

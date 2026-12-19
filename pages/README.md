@@ -14,3 +14,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_saisons-directions_100000pas_pop0.html` | la même, prolongée à 100 000 pas (cinq scènes) | `journal/2026-11-15_saisons-directions.md` |
 | `monde_2d_capteur-interne_pop0.html` | capteur dans le cerveau (3 nœuds dont le capteur, B = 2, k = 3), témoin, mutation 0,5 | `journal/2026-12-19_capteur-interne.md` |
 | `monde_2d_mutation-poids_pop0.html` | capteur dans le cerveau, mutation par poids (deux copies, 1/96), témoin | `journal/2026-12-19_mutation-par-poids.md` |
+| `monde_2d_saisons-interne_pop0.html` | saisons, capteur dans le cerveau, mutation par poids | `journal/2026-12-19_saisons-interne.md` |

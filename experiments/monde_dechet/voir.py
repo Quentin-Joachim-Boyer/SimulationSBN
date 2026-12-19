@@ -34,6 +34,7 @@ FONDATEUR = HERE.parent / "fondateur"
 SAISONS_DIR = HERE.parent / "saisons_directions" / "run.py"
 INTERNE = HERE.parent / "capteur_interne" / "run.py"
 MUTATION = HERE.parent / "mutation_poids" / "run.py"
+SAISONS_INT = HERE.parent / "saisons_interne" / "run.py"
 RATES = (0.0, 0.1, 0.3, 1.0)  # ceux de experiments/fondateur/run.py
 SCENES = [("Départ", 0), ("Pas 2 000", 2_000), ("Fin", 19_700)]  # (nom, pas de départ)
 LIFE_WINDOW = 100  # pas sur lesquels la longévité moyenne est calculée
@@ -182,12 +183,13 @@ def main():
             "saisons-directions",
             "capteur-interne",
             "mutation-poids",
+            "saisons-interne",
         ),
         default="espace",
         help="espace : monde à déchet ; saisons : saisons cachées ; directions : cinq moteurs ; "
         "fondateur : cinq moteurs, 300 clones au départ ; capteur-interne : le capteur est "
         "un nœud du cerveau (SIMULATION.md, section 15) ; mutation-poids : le même, avec la "
-        "mutation par poids",
+        "mutation par poids ; saisons-interne : le même, avec les saisons",
     )
     parser.add_argument("--mu", type=float, default=0.3, choices=RATES,
                         help="mutations par naissance (régime fondateur)")  # fmt: skip
@@ -270,6 +272,22 @@ def main():
                     if (row["regime"], int(row["replicate"]), row["window_end"]) == (
                         "témoin", args.replicate, str(args.steps)):  # fmt: skip
                         expected = int(float(row["effectif"]))
+    elif args.regime == "saisons-interne":
+        spec = importlib.util.spec_from_file_location("saisons_interne_run", SAISONS_INT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        vie = module.naissance("saisons", args.replicate, args.seed)
+        monde, corps = vie.monde, vie.corps
+        args.mu = module.mp.RATE
+        measured_path = SAISONS_INT.parent / "out" / "absent.npz"
+        nodes = ["capteur", "c1", "c2", *corps.motors]
+        series = SAISONS_INT.parent / "out" / "saisons_interne.csv"
+        if series.exists():
+            with open(series) as handle:
+                for row in csv.DictReader(handle):
+                    if (row["regime"], int(row["replicate"]), row["year_end"]) == (
+                        "saisons", args.replicate, str(args.steps)):  # fmt: skip
+                        expected = int(float(row["effectif_hiver"]))
     elif args.regime == "directions":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
         directions = importlib.util.module_from_spec(spec)
