@@ -261,13 +261,14 @@ les résultats :
 | `experiments/energie/run.py` | le protocole complet le plus récent (témoin = référence) |
 | `experiments/monde_dechet/voir.py` | la page qui rejoue une population |
 
-## 15. Version proposée : le capteur dans le cerveau (pas encore codée)
+## 15. Nouvelle version : le capteur dans le cerveau
 
 Décidée avec Quentin le 19 décembre, à partir de son idée : le cerveau peut créer des
 sensations, mais un stimulus extérieur l'emporte de loin sur ce que le cerveau produit
-seul (« on peut imaginer une image, mais la voir est bien plus fort »). Cette section
-décrit la règle ; les sections 1 à 14 décrivent la version actuelle, qui reste celle du
-code tant que celle-ci n'est pas implémentée.
+seul (« on peut imaginer une image, mais la voir est bien plus fort »). Elle est codée
+comme une option (`Corps(..., ticks=3, capteur_interne=True)`, poids dans [−2, 2]) ;
+les sections 1 à 14 décrivent l'ancienne version, toujours disponible et inchangée.
+Premier témoin : `journal/2026-12-19_capteur-interne.md`.
 
 **Pourquoi.** Dans la version actuelle, le capteur ne lit rien du cerveau, par
 construction : dans le réseau complet, chaque agent a donc une partie contrôle (le
@@ -323,17 +324,24 @@ soit 6,00 % avec B = 3 et 11,53 % avec B = 2 ; PTBN et PSBN de la face « stimul
 8,49 % et 2,49 % avec B = 3, 9,30 % et 2,99 % avec B = 2 (lois exactes déjà calculées pour
 un cerveau de 3 nœuds).
 
-**Deux points à trancher avant de coder** (propositions de Claude) :
+**Deux choix tranchés par Quentin le 19 décembre :**
 
-1. **La borne des poids.** [−3, 3] venait de B₄ (réseau capteur + cerveau de 4 nœuds).
-   Le réseau a maintenant 3 nœuds : la borne du stage est B₃ = 2, qui réalise déjà toutes
-   les fonctions à seuil de 3 entrées. Proposition : B = 2 (donc E = 7). L'espace des
-   génotypes passe de 7²⁴ à 5²⁴, et les poids nuls deviennent plus fréquents.
-2. **Le nombre de pas d'agent.** Le capteur étant un vrai nœud, le stimulus met un pas
-   d'agent à l'allumer, puis un autre à atteindre c1 et c2. Avec k = 2, l'agent ne peut
-   réagir au pas suivant que par un réflexe capteur → moteur ; passer par c1 ou c2 demande
-   k = 3. Proposition : k = 3, pour garder le principe qui avait fixé k = 2 (le plus petit k
-   qui laisse le cerveau traiter le stimulus avant le pas suivant).
+1. **Borne des poids B = 2** (donc E = 7). [−3, 3] venait de B₄ (réseau capteur + cerveau
+   de 4 nœuds) ; le réseau a maintenant 3 nœuds, et B₃ = 2 réalise déjà toutes les
+   fonctions à seuil de 3 entrées. L'espace des génotypes passe de 7²⁴ à 5²⁴, et les poids
+   nuls deviennent plus fréquents.
+2. **k = 3 pas d'agent par pas du monde.** Le capteur étant un vrai nœud, le stimulus met
+   un pas d'agent à l'allumer, puis un autre à atteindre c1 et c2 ; avec k = 2, l'agent ne
+   pourrait réagir au pas suivant que par un réflexe capteur → moteur. Quentin note qu'un
+   temps de réponse court pourrait donner un sens à une notion de réflexe, à explorer plus
+   tard.
+
+**Imagination** (mesure ajoutée) : part des agents dont c1 ou c2 a un poids positif vers le
+capteur, c'est-à-dire dont le cerveau peut allumer le capteur sans stimulus. Loi uniforme
+(B = 2) : 1 − (3/5)² = 64 %.
+
+**Contexte des mesures de comportement** : le stimulus (ce que le monde donne), pas l'état
+du capteur.
 
 **Conséquences.** Les résultats passés ne sont plus directement comparables : le témoin
 de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à

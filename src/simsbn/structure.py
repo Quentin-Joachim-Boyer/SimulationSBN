@@ -92,6 +92,46 @@ class Classifier:
         return self.flags(population).mean(axis=0)
 
 
+CERVEAU_KINDS = [
+    "controle_cerveau",
+    "psbn_cerveau",
+    "pc1_po2",
+    "pc2_po1",
+    "pc1_po2_poids",
+    "pc2_po1_poids",
+]
+
+
+class CerveauClassifier:
+    """Mesures de structure de cerveaux de 3 nœuds dont le capteur (capteur interne).
+
+    ``population`` est ``(N, d, d)``, le cerveau aux nœuds 0 à 2. Le stimulus est hors du
+    réseau : la dynamique mesurée est celle du coin cerveau → cerveau, c'est-à-dire la
+    face « stimulus absent », un SBN ordinaire de dimension 3. Mesures, dans l'ordre de
+    ``CERVEAU_KINDS`` : nœud de contrôle (PTBN), PSBN, PC de 1 et de 2 nœuds lues sur la
+    dynamique, puis lues sur les poids (la définition). Toutes les parties contrôle
+    comptent, qu'elles contiennent le capteur ou non.
+    """
+
+    def __init__(self):
+        self.kinds: dict[tuple[int, ...], tuple[bool, ...]] = {}
+
+    def flags(self, population) -> np.ndarray:
+        brains = np.asarray(population)[:, : ARCH.n_brain, : ARCH.n_brain]
+        out = []
+        for f in map(tuple, batch_dynamics(brains).tolist()):
+            if f not in self.kinds:
+                control, psbn, _, _, pc1, pc2, _ = brain_kinds(f)
+                self.kinds[f] = (control, psbn, pc1, pc2)
+            out.append(self.kinds[f])
+        dynamic = np.array(out, dtype=bool).reshape(len(out), 4)
+        return np.concatenate([dynamic, structural_parts(population, first=0)], axis=1)
+
+    def __call__(self, population) -> np.ndarray:
+        """Part de la population qui a chaque propriété."""
+        return self.flags(population).mean(axis=0)
+
+
 def reads(table: int, i: int, d: int) -> bool:
     """Vrai si la fonction de table ``table`` (dimension ``d``) dépend du nœud ``i``."""
     return any(((table >> s) & 1) != ((table >> (s ^ (1 << i))) & 1) for s in range(1 << d))
@@ -110,15 +150,17 @@ def control_parts(f) -> list[tuple[int, ...]]:
     ]
 
 
-def structural_parts(population) -> np.ndarray:
+def structural_parts(population, first: int = ARCH.n_in) -> np.ndarray:
     """Décompositions 1/2 et 2/1 lues sur les poids du cerveau : tableau ``(N, 2)``.
 
-    ``population`` est ``(N, d, d)`` avec le capteur en tête ; seule la matrice
+    ``population`` est ``(N, d, d)`` dont le cerveau commence au nœud ``first`` (1 avec
+    un capteur d'entrée en tête, 0 avec le capteur interne) ; seule la matrice
     cerveau → cerveau compte. Un nœud forme une partie contrôle de 1 nœud si ses deux
     poids entrants venant des autres nœuds sont nuls ; il est la partie opérative d'une
     décomposition 2/1 si ses deux poids sortants vers les autres nœuds sont nuls.
     """
-    W = np.asarray(population)[:, ARCH.n_in : ARCH.d, ARCH.n_in : ARCH.d]
+    last = first + ARCH.n_brain
+    W = np.asarray(population)[:, first:last, first:last]
     off = ~np.eye(ARCH.n_brain, dtype=bool)
     nonzero = (W != 0) & off
     reads_nobody = ~nonzero.any(axis=1)  # [n, i] : i ne lit aucun autre nœud

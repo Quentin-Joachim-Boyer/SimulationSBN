@@ -51,22 +51,32 @@ class Corps:
     pendant ces pas, le cerveau et les moteurs se mettent à jour ``ticks`` fois, et
     l'action est lue à la fin. Avec ``ticks=1``, rien ne change. Ces pas ne coûtent
     rien de plus : le coût d'un rythme rapide est une question laissée ouverte.
+
+    ``capteur_interne=True`` (décision du 19 décembre, ``SIMULATION.md`` section 15) : le
+    capteur est le premier des trois nœuds du cerveau. Le stimulus extérieur y entre avec
+    un poids supérieur à tout ce que le cerveau peut lui ajouter : présent, il allume le
+    capteur ; absent, le capteur est un nœud ordinaire, que le cerveau peut allumer. Les
+    moteurs lisent les trois nœuds, capteur compris. Il n'y a plus de nœud d'entrée.
     """
 
     motors: tuple[str, ...] = ()
     delay: bool = True
     ticks: int = 1
+    capteur_interne: bool = False
 
     def __post_init__(self):
         if self.ticks < 1:
             raise ValueError(f"ticks doit valoir au moins 1, pas {self.ticks}")
+        if self.capteur_interne and not self.motors:
+            raise ValueError("le capteur interne demande des moteurs pour porter les actions")
         unknown = set(self.motors) - set(ROLES)
         if unknown or len(set(self.motors)) != len(self.motors):
             raise ValueError(f"moteurs inconnus ou répétés : {self.motors}")
 
     @property
     def arch(self) -> Architecture:
-        return Architecture(ARCH.n_in, ARCH.n_brain, len(self.motors))
+        n_in = 0 if self.capteur_interne else ARCH.n_in
+        return Architecture(n_in, ARCH.n_brain, len(self.motors))
 
     @property
     def lagged(self) -> bool:
@@ -89,10 +99,32 @@ class Corps:
         return W
 
 
-def read_motors(population, brain) -> np.ndarray:
-    """Valeur des moteurs ``(N, k)`` lue sur des cerveaux ``(N, 3)``."""
-    weights = population[:, ARCH.n_in : ARCH.d, ARCH.d :]
+def read_motors(population, brain, first: int = ARCH.n_in) -> np.ndarray:
+    """Valeur des moteurs ``(N, k)`` lue sur des cerveaux ``(N, 3)``.
+
+    ``first`` est l'indice du premier nœud du cerveau dans la matrice (1 avec un capteur
+    d'entrée, 0 avec le capteur interne) ; les moteurs suivent le cerveau.
+    """
+    last = first + ARCH.n_brain
+    weights = population[:, first:last, last:]
     return (np.einsum("ni,nij->nj", brain, weights) > 0).astype(np.int64)
+
+
+def stimulus_strength(bound: int) -> int:
+    """Poids du stimulus dans le capteur interne : plus que trois poids de ``bound``."""
+    return ARCH.n_brain * bound + 1
+
+
+def step_brains_interne(population, stimulus, brain, strength: int) -> np.ndarray:
+    """État suivant de cerveaux ``(N, 3)`` dont le premier nœud est le capteur.
+
+    Le stimulus ``(N,)`` (0 ou 1) entre dans le capteur avec le poids ``strength``. Le
+    cerveau ne lit que lui-même : la matrice cerveau → cerveau est le coin ``3 × 3``.
+    """
+    weights = population[:, : ARCH.n_brain, : ARCH.n_brain]
+    sums = np.einsum("ni,nij->nj", brain, weights)
+    sums[:, 0] += strength * np.asarray(stimulus)
+    return (sums > 0).astype(np.int64)
 
 
 @dataclass(frozen=True)
@@ -187,7 +219,13 @@ class Vie:
         if self.population.shape[1:] != (d, d):
             raise ValueError(f"génotypes de forme {self.population.shape[1:]}, attendu {(d, d)}")
         self.brain = rng.integers(0, 2, size=(n, ARCH.n_brain))
-        self.sensor = np.ones(n, dtype=np.int64)
+        self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
+        self.strength = stimulus_strength(bound)
+        if self.corps.capteur_interne:
+            self.brain[:, 0] = 1  # le capteur part allumé, comme le stimulus
+            incoming = np.abs(self.population[:, : ARCH.n_brain, 0]).sum(axis=1)
+            if len(incoming) and incoming.max() >= self.strength:
+                raise ValueError("poids vers le capteur hors borne : le stimulus ne domine plus")
         self.energy = np.full(n, monde.divide_at // 2, dtype=np.int64)
         self.cell = rng.integers(0, monde.cells, size=n)
         self.ident = np.arange(n)
@@ -200,7 +238,7 @@ class Vie:
         if self.corps.lagged:  # un nœud ordinaire part d'un état quelconque
             self.motor = rng.integers(0, 2, size=(n, len(self.corps.motors)))
         else:
-            self.motor = read_motors(self.population, self.brain)
+            self.motor = read_motors(self.population, self.brain, self.corps.arch.n_in)
         self.food = np.full(monde.cells, monde.food_cap, dtype=np.int64)
         self.waste = np.zeros(monde.cells, dtype=np.int64)
         # Énergie perdue en attente de retour au milieu (conservation seulement), et bilan
@@ -419,10 +457,17 @@ class Vie:
         self.sensor = (energy > self.energy).astype(np.int64)
         self.energy = energy
         self.fed, self.poisoned = units > 0, poisoned
+        first = self.corps.arch.n_in
         for _ in range(self.corps.ticks):
             previous = self.brain
-            self.brain = step_brains(self.population, self.sensor, previous)
-            self.motor = read_motors(self.population, previous if self.corps.delay else self.brain)
+            if self.corps.capteur_interne:
+                self.brain = step_brains_interne(
+                    self.population, self.sensor, previous, self.strength
+                )
+            else:
+                self.brain = step_brains(self.population, self.sensor, previous)
+            read = previous if self.corps.delay else self.brain
+            self.motor = read_motors(self.population, read, first)
 
         # 5. Morts, puis divisions sur la case du parent.
         alive = self.energy > 0
