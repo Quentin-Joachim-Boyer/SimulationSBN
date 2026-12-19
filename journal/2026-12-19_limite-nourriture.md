@@ -53,6 +53,39 @@ deux 2 » ; sinon de « manger 2 », puis « bouger 2 », puis « coûts de 1 »
    vivantes de « manger 2 » ou « les deux 2 ». Peu confiant.
 7. **Structure.** Pas de prédiction de sens.
 
-## Résultat
+## Résultat (résultat 27, négatif)
 
-(à compléter après l'exécution)
+Exécution : 6 minutes pour les quatre variantes.
+
+| variante | saisons : extinctions | quand (médiane, max de la dernière année vivante) | sans saisons | neutre |
+|---|---|---|---|---|
+| limite 5, coûts de 1 (résultat 25) | 10 sur 24 | | 0 | 0 |
+| **limite 20, coûts de 1** | **12 sur 24** | 5 452 ; 19 646 | 0 | 0 |
+| limite 20, manger 2 | 24 sur 24 | 94 ; 188 (comme à limite 5) | 9 sur 24 (11 à limite 5) | 0 |
+| limite 20, bouger 2 | 24 sur 24 | 376 ; 3 572 | 7 sur 24 (10) | 0 |
+| limite 20, les deux 2 | 24 sur 24 | 0 ; 94 | 24 sur 24 | 0 |
+
+Limite 20 contre limite 5, coûts de 1, populations vivantes, pas égal (`compare_limite.py`) :
+effectif 30,1 contre 30,1 (p = 1,0) ; économie d'hiver 33,0 contre 36,0 (p = 0,49) ; part
+qui bouge en été 86 contre 91 % (p = 0,11) ; aucune mesure de comportement ni de structure
+ne diffère (p ≥ 0,08).
+
+Hypothèses :
+1. **Contrôle : confirmée** (aucune extinction au neutre).
+2. **Limite seule : réfutée** (12 extinctions contre 10, mêmes effectifs, pas moins de
+   déplacement).
+3. **Survie avec coûts doublés : réfutée** (24 sur 24 dans les trois variantes, aux mêmes
+   moments qu'avec la limite 5).
+4 à 6. Non testables (aucune population vivante avec des coûts doublés).
+7. **Structure** : rien.
+
+Lecture : la nourriture d'été n'est pas ce qui limite. Avec une trentaine d'agents pour
+1 024 cases, les cases restent riches tout l'été, que la limite soit 5 ou 20 ; le stock
+initial plus grand ne sert à rien, puisque le premier hiver (pas 80) vide les cases. Ce qui
+tue, c'est l'hiver et la disette qui suit (les cases repartent de zéro, 0,2 unité par pas),
+sur lesquels la limite n'agit pas. Avec des coûts doublés, des agents encore aléatoires ne
+passent pas le premier hiver.
+
+Visualisation (règle fixée d'avance, aucune population vivante avec coûts doublés) : la
+population 0 de « limite 20, coûts de 1 » (effectif final vérifié : 70) ; la barre de
+nourriture des cases est mise à l'échelle de la limite.
