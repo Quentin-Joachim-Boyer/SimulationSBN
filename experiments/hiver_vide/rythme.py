@@ -35,10 +35,11 @@ parser.add_argument("--bouger", type=int, default=1)
 parser.add_argument("--cap", type=int, default=5)
 parser.add_argument("--apport", type=float, default=200.0)
 parser.add_argument("--hiver", type=int, default=14)
+parser.add_argument("--ete", type=int, default=80)
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
-             inflow=ARGS.apport)  # fmt: skip
+             inflow=ARGS.apport, summer=ARGS.ete)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 
 
@@ -71,7 +72,7 @@ def main():
                 and float(x["effectif_hiver"]) > 0]  # fmt: skip
     with Pool(2) as pool:
         results = pool.map(one, pops)
-    counting = 0
+    counting, counting_late, rhythm = 0, 0, []
     for r, tally in results:
         for s, label in ((1, "hiver"), (0, "été  ")):
             n, e = tally[s, :, 0], tally[s, :, 1]
@@ -85,12 +86,23 @@ def main():
                 extra = (
                     f"   pas 1-4 {early:4.0f} ; 9-12 {late:4.0f} : {'compte' if counts else '—'}"
                 )
-                if ARGS.hiver >= 24:  # rapporté sans test (journal 2026-12-19_hiver-long)
-                    extra += f" ; 21-24 {share[21:25].mean():4.0f}"
+                if ARGS.hiver >= 24:  # « compte tard » (journal 2026-12-19_ete-long)
+                    tard = share[21:25].mean()
+                    late_counts = tard <= early - 10
+                    counting_late += late_counts
+                    extra += f" ; 21-24 {tard:4.0f} : {'compte tard' if late_counts else '—'}"
+                amplitude = abs(share[2:9:2].mean() - share[1:9:2].mean())  # pairs - impairs
+                rhythm.append(amplitude)
+                extra += f" ; amplitude {amplitude:3.0f}"
             print(f"pop {r:2d} {label} {cells}{extra}")
     print("pas depuis le dernier stimulus : " + " ".join(f"{k:3d}" for k in range(MAX + 1)))
     print(f"« compte » (hiver, pas 9 à 12 au moins 10 points sous les pas 1 à 4) : "
           f"{counting} populations sur {len(results)}")  # fmt: skip
+    if ARGS.hiver >= 24:
+        print(f"« compte tard » (pas 21 à 24 au moins 10 points sous les pas 1 à 4) : "
+              f"{counting_late} sur {len(results)}")  # fmt: skip
+    print(f"amplitude du rythme (pas 1 à 8, pairs moins impairs) inférieure à 30 points : "
+          f"{sum(a < 30 for a in rhythm)} sur {len(results)}")  # fmt: skip
 
 
 if __name__ == "__main__":

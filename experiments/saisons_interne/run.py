@@ -73,12 +73,13 @@ def configure(
     move_cost: int = 1,
     cap: int = 5,
     inflow: float = 200.0,
+    summer: int = 80,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
-    global REGIMES, SEED_ID, STEM, WINTER, YEAR, CORPS
-    WINTER, YEAR = winter, SUMMER + winter
+    global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS
+    SUMMER, WINTER, YEAR = summer, winter, summer + winter
     CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow)
     if vide:
@@ -87,6 +88,8 @@ def configure(
         SEED_ID, STEM = 14, "saisons_perissable"
     else:
         SEED_ID, STEM = 13, "saisons_interne"
+    if summer != 80:  # été long (journal 2026-12-19_ete-long)
+        STEM += f"_ete{summer}"
     if forcage == 1:
         STEM += "_impulsion"
     if inflow != 200:  # été plus faste (journal 2026-12-19_ete-faste)
@@ -216,10 +219,11 @@ def main():
     parser.add_argument("--bouger", type=int, default=1, help="coût d'un moteur de direction")
     parser.add_argument("--cap", type=int, default=5, help="nourriture maximale d'une case")
     parser.add_argument("--apport", type=float, default=200.0, help="unités par pas (été)")
+    parser.add_argument("--ete", type=int, default=SUMMER, help="durée de l'été, en pas")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
-              args.apport)  # fmt: skip
+              args.apport, args.ete)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
