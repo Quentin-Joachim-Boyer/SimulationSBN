@@ -448,15 +448,15 @@ def main():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
-        season = (
-            (args.ete + args.hiver, args.ete, module.EXTRA)
-            if args.regime == "hiver-vide-impulsion"
-            else None
-        )
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete, taux=args.taux,
                          premier=args.premier_ete)  # fmt: skip
+        season = (
+            (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
+            if args.regime == "hiver-vide-impulsion"
+            else None
+        )
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR + module.EXTRA
         vie = module.naissance("saisons", args.replicate, args.seed)
