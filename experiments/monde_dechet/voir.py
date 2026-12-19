@@ -333,6 +333,7 @@ def main():
     parser.add_argument("--premier-ete", type=int, default=0, help="hiver-vide : premier été")
     parser.add_argument("--rampe", type=int, default=0, help="hiver-vide : hivers progressifs")
     parser.add_argument("--depart", type=int, default=0, help="hiver-vide : premier hiver")
+    parser.add_argument("--ticks", type=int, default=3, help="hiver-vide : pas internes (k)")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -454,7 +455,7 @@ def main():
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete, taux=args.taux,
                          premier=args.premier_ete, rampe=args.rampe,
-                         depart=args.depart)  # fmt: skip
+                         depart=args.depart, ticks=args.ticks)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
@@ -640,6 +641,8 @@ def main():
         suffix += f"_rampe{args.rampe}"
     if args.depart:
         suffix += f"_depart{args.depart}"
+    if args.ticks != 3:
+        suffix += f"_k{args.ticks}"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from simsbn import attracteurs as att
 from simsbn.monde import Vie
 from simsbn.stats import format_p, permutation_test
 from simsbn.structure import CERVEAU_KINDS, CerveauClassifier
@@ -96,6 +97,7 @@ def configure(
     premier: int = 0,
     rampe: int = 0,
     depart: int = 0,
+    ticks: int = 3,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -104,7 +106,8 @@ def configure(
     TAUX, RAMPE, DEPART = taux, rampe, depart
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
-    CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
+    # mêmes flux : mêmes populations au départ ; ticks = k (journal 2026-12-19_rythme-k)
+    CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks)
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart)  # fmt: skip
     if vide:
@@ -133,17 +136,21 @@ def configure(
         STEM += f"_rampe{rampe}"
     if depart:  # rampe lente (journal 2026-12-19_rampe-lente)
         STEM += f"_depart{depart}"
+    if ticks != ci.CORPS.ticks:  # autre rythme interne (journal 2026-12-19_rythme-k)
+        STEM += f"_k{ticks}"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
          "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
          "dependance", "persistance", "imagination", "generation", "mutations",
-         "gain_ete", "gain_hiver", "boucles", "diversite", *CERVEAU_KINDS]  # fmt: skip
+         "gain_ete", "gain_hiver", "boucles", "diversite", *CERVEAU_KINDS,
+         *att.KINDS]  # fmt: skip
 POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
           "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination", "boucles",
-          "diversite", *CERVEAU_KINDS}  # fmt: skip
+          "diversite", *CERVEAU_KINDS, *att.KINDS}  # fmt: skip
 TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
-          "persistance", "imagination", "boucles", "diversite", *CERVEAU_KINDS]  # fmt: skip
+          "persistance", "imagination", "boucles", "diversite", *CERVEAU_KINDS,
+          *att.KINDS]  # fmt: skip
 PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
     ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
     ("economie_hiver", "Économie d'hiver (manger)", "points", None),
@@ -185,6 +192,7 @@ def one_population(task):
             vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), ci.boucles(vie.population),
             len(np.unique(vie.population.reshape(len(vie), -1), axis=0)) / len(vie),
             *_classify(vie.population),
+            *att.measures(vie.population, vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
         ]  # fmt: skip
     return regime, r, series, len(vie)
 
@@ -258,11 +266,12 @@ def main():
     parser.add_argument("--premier-ete", type=int, default=0, help="durée du premier été")
     parser.add_argument("--rampe", type=int, default=0, help="hivers progressifs : +n pas par an")
     parser.add_argument("--depart", type=int, default=0, help="durée du premier hiver de la rampe")
+    parser.add_argument("--ticks", type=int, default=3, help="pas internes par pas du milieu (k)")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
-              args.depart)  # fmt: skip
+              args.depart, args.ticks)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)

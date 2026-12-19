@@ -411,3 +411,58 @@ Réglage retenu par une règle fixée d'avance (`journal/2026-12-19_hiver-vide.m
 80 pas, hiver vide de 14 pas, seuil de division 100**, dans les trois régimes (saisons,
 sans saisons, neutre à saisons). C'est la limite : avec un hiver plus long, ou un seuil de
 80, des populations s'éteignent.
+
+Options ajoutées ensuite, toutes nulles par défaut (résultats 26 à 35) : coûts de manger et
+de bouger (`eat_cost`, `move_cost`), limite de nourriture par case (`food_cap`), apport
+d'été (`inflow`), durée de l'été et de l'hiver, premier été plus long (`premier_ete`),
+hivers progressifs (`hiver_rampe` : l'hiver de l'année k dure min(hiver, départ +
+hiver_rampe × k), avec `hiver_depart` pour le départ, égal à `hiver_rampe` par défaut).
+Réglage le plus récent (résultat 35) : été 300, hiver vide de 20 pas la première année puis
++1 par an jusqu'à 25, apport 800, seuil de division 100, perception en impulsion.
+
+## 17. Temps interne et attracteurs : ce qu'un cerveau peut faire sans stimulus
+
+Analyse du 19 décembre (idée de Quentin, précisée par Claude ;
+`journal/2026-12-19_attracteurs.md`). Elle vaut pour le capteur interne (section 15), cerveau
+de 3 nœuds, et pour toute période où le stimulus reste éteint, comme l'hiver vide.
+
+**Le cerveau tourne seul.** Sans stimulus, le cerveau suit sa face « stimulus absent », un
+SBN ordinaire de dimension 3 (le nœud de perception est éteint ; les moteurs lisent le
+cerveau sans rien lui renvoyer ; l'énergie n'y entre pas). Les moteurs lisent le cerveau
+avec un pas interne de retard, et l'action est lue à la fin des k pas internes : l'agent
+voit donc la trajectoire de cette face **échantillonnée tous les k pas internes**.
+
+**Conséquences** (vraies pour tout cerveau de 3 nœuds) :
+
+1. *Transitoire borné.* Depuis n'importe quel état, la face atteint un attracteur en au plus
+   2³ − 1 = 7 pas internes, soit au plus ⌈7 / k⌉ pas du milieu. Ensuite, tant que le
+   stimulus reste éteint, le comportement est périodique et ne dépend que de l'attracteur
+   atteint. Une oscillation qui dure demande un cycle.
+2. *Repliement.* Un cycle de L pas internes se répète tous les L / pgcd(L, k) pas du milieu.
+   S'il est de longueur divisant k, l'agent ne voit rien osciller ; on dit qu'un cycle est
+   *visible* au rythme k si cette période vaut au moins 2.
+3. *Comptage borné.* Cesser de manger après N échecs est un transitoire suivi d'un point
+   fixe : N ne peut pas dépasser ⌈7 / k⌉. À k = 3, aucun cerveau de 3 nœuds ne peut cesser
+   de manger après 4 échecs. Une baisse plus tardive de la part qui mange, dans une
+   population, ne peut venir que de sa composition (morts, mélange de génotypes). Pour
+   compter plus loin : un k plus petit, ou un cerveau plus grand (avec 4 nœuds, le
+   transitoire peut aller jusqu'à 15 pas internes).
+4. *Mémoire par plusieurs attracteurs.* Un comportement qui dépend du passé peut aussi venir
+   de plusieurs points fixes, entre lesquels le stimulus fait passer le cerveau. L'état nul
+   est toujours un point fixe d'un SBN.
+
+**Loi exacte** (`simsbn.attracteurs.null_law`, sur les 5⁹ = 1 953 125 cerveaux de poids
+dans [−2, 2]) : plus long transitoire 7 pas internes, au plus 3 pour 94 % des cerveaux ;
+plus long cycle 1 (72,4 %), 2 (24,3 %), 3 (2,5 %), 4 (0,7 %), 5 (0,1 %), 6 (0,01 %),
+jamais 7 ni 8 ; au moins un cycle 27,6 % ; au moins deux attracteurs 78,4 %. Part des
+cerveaux ayant un cycle visible : 27,6 % à k = 1 ; 3,3 % à k = 2 ; 25,2 % à k = 3 ; 2,6 % à
+k = 4 ; 27,5 % à k = 5. À k = 4, un rythme de période 2 en pas du milieu est impossible (il
+faudrait un cycle de 8).
+
+**Mesures** (`simsbn.attracteurs`, relevées chaque année à la fin de l'hiver par
+`experiments/saisons_interne/run.py`) : `cycle_absent` (la face a un cycle),
+`cycle_visible` (un cycle visible au k de l'expérience), `multi_attracteurs` (au moins deux
+attracteurs), et `oscille` (l'état actuel du cerveau mène à un cycle visible : l'agent
+oscille tant que le stimulus reste éteint). Elles ne tirent aucun nombre au hasard. Elles
+répondent en partie au point ouvert « quelle mesure capterait un comportement point fixe
+ici, cycle là » : les attracteurs de chaque face.
