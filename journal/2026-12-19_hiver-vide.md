@@ -161,6 +161,29 @@ Attente (Claude) : seuil 100 jusqu'à W = 12 ou 13, seuil 80 jusqu'à 11 ou 12 ;
 retenu, une économie d'hiver de quelques points seulement (la pression monte vite près de
 la limite, mais 6 000 pas laissent peu de temps).
 
+Résultat (`choix.py --division 80 100 --hiver 11 12 13 14`, 17 s) :
+
+| W | seuil 80 : extinctions | seuil 100 : extinctions | seuil 100 : effectif final | mangent été / hiver (seuil 100) |
+|---|---|---|---|---|
+| 11 | 2 sur 4 | 0 | 16 à 107 | 97,7 % / 91,3 % |
+| 12 | 3 sur 4 | 0 | 9 à 68 | 98,1 % / 88,7 % |
+| 13 | 3 sur 4 | 0 | 5 à 7 | 99,0 % / 93,5 % |
+| 14 | 2 sur 4 | 0 | 1 à 29 | 96,8 % / **74,7 %** |
+
+Au seuil 80, les populations qui survivent réduisent déjà leur repas d'hiver (de 97 % à
+89 % pour W = 11, de 95 % à 54 % pour W = 13), mais la moitié ou plus s'éteignent.
+**Retenu selon la règle : seuil 100, hiver de 14 pas.** Garde-fou : 74,7 % des agents
+mangent en hiver (moins de 90 %), donc l'expérience est lancée. Attente à moitié
+confirmée : le seuil 100 va plus loin que prévu (W = 14), le seuil 80 moins loin (rien
+au-delà de 10).
+
+Avertissement, écrit avant l'expérience : à ce couple, les populations sont minuscules (1 à
+29 agents au pas 6 000). Je m'attends à des extinctions dans le régime saisons ; si plus de
+la moitié des 24 populations s'éteignent, les comparaisons ne porteront que sur les
+survivantes, avec le biais dit plus haut, et je le rapporterai en tête du résultat. Les
+générations sont plus lentes qu'au seuil 40 ; les comparaisons à génération égale en
+tiennent compte.
+
 ## Résultat
 
 (à compléter après l'exécution)
