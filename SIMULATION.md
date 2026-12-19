@@ -349,6 +349,13 @@ capteur, c'est-à-dire dont le cerveau peut allumer le capteur sans stimulus. Lo
 **Contexte des mesures de comportement** : le stimulus (ce que le monde donne), pas l'état
 du capteur.
 
+**Mutation par poids** (décisions de Quentin, 19 décembre ; `Vie(..., par_poids=True)`) :
+une division crée deux enfants, le parent et l'enfant. Chacun mute poids par poids : chaque
+poids qui évolue change avec la probabilité 1/96 et prend alors une autre valeur de la borne,
+tirée au hasard. Avec 24 poids, cela fait 0,25 mutation par génération le long d'une
+lignée, comme l'ancienne règle (« avec la probabilité 0,5, l'enfant seul mute d'un poids »),
+qui reste celle par défaut. Premier témoin : `journal/2026-12-19_mutation-par-poids.md`.
+
 **Conséquences.** Les résultats passés ne sont plus directement comparables : le témoin
 de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à
 partie contrôle) sera défini sur ces nouvelles mesures.

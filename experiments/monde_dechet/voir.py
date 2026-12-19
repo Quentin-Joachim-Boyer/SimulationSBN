@@ -33,6 +33,7 @@ DIRECTIONS = HERE.parent / "directions" / "run.py"
 FONDATEUR = HERE.parent / "fondateur"
 SAISONS_DIR = HERE.parent / "saisons_directions" / "run.py"
 INTERNE = HERE.parent / "capteur_interne" / "run.py"
+MUTATION = HERE.parent / "mutation_poids" / "run.py"
 RATES = (0.0, 0.1, 0.3, 1.0)  # ceux de experiments/fondateur/run.py
 SCENES = [("Départ", 0), ("Pas 2 000", 2_000), ("Fin", 19_700)]  # (nom, pas de départ)
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
@@ -56,9 +57,21 @@ def record(vie, frames: int, classify) -> dict:
     generation, mutations = [], []  # par agent et par pas : divisions et mutations de la lignée
     local: dict[int, int] = {}  # numéro d'agent -> rang dans la scène
     agents, genotypes, matrices = [], {}, []
-    summer, pre = [], []
+    summer, pre, geno = [], [], []  # geno : génotype de l'agent pendant le pas, par ligne
+
+    def genotype_index(W) -> int:
+        block = W[: ARCH.n_brain] if interne else W[: ARCH.d, 1:]
+        key = tuple(block.ravel().tolist())
+        if key not in genotypes:
+            genotypes[key] = len(genotypes)
+            matrices.append(W.copy())
+        return genotypes[key]
+
     for f in range(frames):
         before = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
+        # génotype de chacun avant le pas : avec la mutation par poids, un parent peut muter
+        # en se divisant ; le pas, lui, s'est joué avec son génotype d'avant
+        used = {ident: vie.population[k].copy() for k, ident in enumerate(vie.ident.tolist())}
         summer.append(int(monde.is_summer(vie.t)))
         motors = vie.corps.motors
         if motors:  # actions portées par les moteurs : ce qu'ils valaient au début du pas
@@ -75,17 +88,9 @@ def record(vie, frames: int, classify) -> dict:
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
             if ident not in local:
-                block = (
-                    vie.population[k][: ARCH.n_brain]
-                    if interne
-                    else vie.population[k][: ARCH.d, 1:]
-                )
-                key = tuple(block.ravel().tolist())
-                if key not in genotypes:
-                    genotypes[key] = len(genotypes)
-                    matrices.append(vie.population[k])
                 local[ident] = len(agents)
-                agents.append((ident, int(vie.lineage[k]), genotypes[key]))
+                agents.append((ident, int(vie.lineage[k]), genotype_index(vie.population[k])))
+            geno.append(genotype_index(used[ident] if ident in used else vie.population[k]))
             bits = SENSOR * int(vie.sensor[k])
             if ident in acted:
                 e, m, h = acted[ident]
@@ -103,11 +108,14 @@ def record(vie, frames: int, classify) -> dict:
         # contrôle : rejouer les pas d'agent depuis l'état d'avant redonne l'état d'après
         old = np.flatnonzero([i in before and i in acted for i in vie.ident.tolist()])
         x = np.array([before[i] for i in vie.ident[old].tolist()]).reshape(-1, ARCH.n_brain)
+        during = np.array([used[i] for i in vie.ident[old].tolist()]).reshape(
+            -1, *vie.population.shape[1:]
+        )
         for _ in range(vie.corps.ticks):
             if interne:
-                x = step_brains_interne(vie.population[old], vie.sensor[old], x, vie.strength)
+                x = step_brains_interne(during, vie.sensor[old], x, vie.strength)
             else:
-                x = step_brains(vie.population[old], vie.sensor[old], x)
+                x = step_brains(during, vie.sensor[old], x)
         assert np.array_equal(x, vie.brain[old]), "trajet du cerveau incohérent"
         cell.extend(vie.cell.tolist())
         energy.extend(vie.energy.tolist())
@@ -129,6 +137,7 @@ def record(vie, frames: int, classify) -> dict:
         "state": encode(state, np.uint8),
         "energy": encode(energy, np.uint8),
         "pre": encode(pre, np.uint8),
+        "geno": encode(geno, "<u2"),
         "gen": encode(generation, "<u2"),
         "mut": encode(mutations, "<u2"),
         "ident": [a[0] for a in agents],
@@ -151,11 +160,13 @@ def main():
             "fondateur",
             "saisons-directions",
             "capteur-interne",
+            "mutation-poids",
         ),
         default="espace",
         help="espace : monde à déchet ; saisons : saisons cachées ; directions : cinq moteurs ; "
         "fondateur : cinq moteurs, 300 clones au départ ; capteur-interne : le capteur est "
-        "un nœud du cerveau (SIMULATION.md, section 15)",
+        "un nœud du cerveau (SIMULATION.md, section 15) ; mutation-poids : le même, avec la "
+        "mutation par poids",
     )
     parser.add_argument("--mu", type=float, default=0.3, choices=RATES,
                         help="mutations par naissance (régime fondateur)")  # fmt: skip
@@ -216,6 +227,22 @@ def main():
         measured_path = INTERNE.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
         series = INTERNE.parent / "out" / "capteur_interne.csv"
+        if series.exists():
+            with open(series) as handle:
+                for row in csv.DictReader(handle):
+                    if (row["regime"], int(row["replicate"]), row["window_end"]) == (
+                        "témoin", args.replicate, str(args.steps)):  # fmt: skip
+                        expected = int(float(row["effectif"]))
+    elif args.regime == "mutation-poids":
+        spec = importlib.util.spec_from_file_location("mutation_poids_run", MUTATION)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        vie = module.naissance("témoin", args.replicate, args.seed)
+        monde, corps = vie.monde, vie.corps
+        args.mu = module.RATE
+        measured_path = MUTATION.parent / "out" / "absent.npz"
+        nodes = ["capteur", "c1", "c2", *corps.motors]
+        series = MUTATION.parent / "out" / "mutation_poids.csv"
         if series.exists():
             with open(series) as handle:
                 for row in csv.DictReader(handle):

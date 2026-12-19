@@ -273,7 +273,7 @@ const DATA = /*DONNEES*/null;
     const sc = {
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
       state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
-      gen: raw.gen ? words(raw.gen) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
+      geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null, mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
       pop: new Float32Array(F), well: new Float32Array(F), move: new Float32Array(F), waste: new Float32Array(F),
@@ -533,7 +533,8 @@ const DATA = /*DONNEES*/null;
         bits & BIT.POISONED ? chip("Empoisonné", "poison") : "",
       ].join("");
     }
-    const g = raw.genotype[a], weights = raw.weights[g], n = DATA.brain, nc = DATA.ncols || n;
+    // génotype pendant le pas affiché (il peut changer quand l'agent mute en se divisant)
+    const g = k >= 0 && sc.geno ? sc.geno[k] : raw.genotype[a], weights = raw.weights[g], n = DATA.brain, nc = DATA.ncols || n;
     const shift = DATA.interne ? 0 : 1;  // capteur interne : lignes s, c1, c2 et colonnes depuis s
     let html = "<thead><tr><td></td>";
     for (let j = 0; j < nc; j++) html += `<th scope="col">${DATA.nodes[j + shift]}</th>`;
@@ -702,7 +703,7 @@ const DATA = /*DONNEES*/null;
 
   function start(saved) {
     $("rep").textContent = DATA.replicate;
-    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin" }[DATA.regime] || "espace";
+    $("regime").textContent = { saisons: "saisons cachées", directions: "directions absolues", fondateur: "directions absolues, fondateur unique", "saisons-directions": "saisons cachées, directions absolues", "capteur-interne": "capteur dans le cerveau, témoin", "mutation-poids": "capteur dans le cerveau, mutation par poids, témoin" }[DATA.regime] || "espace";
     $("divide").textContent = DATA.divide_at;
     if (DATA.ncols > 3) {
       $("intro-text").textContent = "Chaque point est un agent à capteur d'un bit et à cerveau de trois nœuds sans étiquette, lus par cinq moteurs : ingérer, et quatre directions absolues dont les effets s'additionnent. Il laisse un déchet toxique là où il mange, et ne perçoit qu'une chose : son énergie vient-elle de monter ? Les cerveaux réagissent en deux pas d'agent par pas du milieu.";
@@ -715,6 +716,7 @@ const DATA = /*DONNEES*/null;
       $("intro-text").textContent = "Chaque point est un agent dont le cerveau a trois nœuds : un capteur et deux nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. Trois pas d'agent par pas du milieu.";
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
+    if (DATA.regime === "mutation-poids") $("season-note").textContent = "Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité 1/96. ";
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). En mode « Lignée », une couleur par clone du pas 0. `;
     if (DATA.summer) $("season-note").textContent = `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
     $("dims").textContent = `${H} × ${W}`;
