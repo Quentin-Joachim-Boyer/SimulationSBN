@@ -88,7 +88,30 @@ valeur qui remplisse le critère ; le gain de fin d'hiver baisse avec ρ (+0,79 
 reste positif tant que la population survit, parce que la densité baisse avec lui.
 Réfutation : un ρ qui survit avec un gain négatif en fin d'hiver.
 
-(résultat ci-dessous)
+Résultat (`choix.py --rho 0.06 0.07 0.08 0.09`) :
+
+| ρ | extinctions | pas d'extinction (phase dans l'année de 100 pas) |
+|---|---|---|
+| 0,05 | 0 sur 4 | |
+| 0,06 | 3 sur 4 | 501, 604, 1302 (phases 1, 4, 2) |
+| 0,07 | 4 sur 4 | 205, 207, 607, 703 (5, 7, 7, 3) |
+| 0,08 | 4 sur 4 | 115, 402, 412, 594 (15, 2, 12, 94) |
+| 0,09 | 4 sur 4 | 192, 197, 209, 298 (92, 97, 9, 98) |
+| 0,1 | 4 sur 4 | 199, 199, 203, 298 (99, 99, 3, 98) |
+| 0,2 | 4 sur 4 | 84, 88, 89, 90 (première fin d'hiver) |
+
+La seule population qui survit à 0,06 (24 agents) mange encore avec profit en fin d'hiver :
+gain net +2,32 en été, +1,77 en début d'hiver, **+0,70** en fin d'hiver. **Attente
+confirmée** : aucune valeur ne remplit le critère ; on passe de « rentable en fin d'hiver »
+à « extinction » entre 0,05 et 0,06.
+
+Ce qui n'était pas prévu : **toutes les extinctions tombent en fin d'hiver ou dans les
+quinze pas qui suivent**, et dans les premières années (avant le pas 1 302), donc sur une
+population encore proche de la population initiale aléatoire. Deux lectures, que cette
+mesure ne départage pas : la population meurt parce qu'elle n'a pas eu le temps de
+s'adapter (problème de démarrage), ou parce qu'une population qui ne mange pas en hiver ne
+peut pas tenir (problème de structure du monde). Rappel : l'apport d'été est celui du monde
+sans saisons (200 par pas), l'hiver n'apporte rien.
 
 ## Résultat
 
