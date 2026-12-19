@@ -184,20 +184,24 @@ def main():
             "capteur-interne",
             "mutation-poids",
             "saisons-interne",
+            "hiver-vide",
         ),
         default="espace",
         help="espace : monde à déchet ; saisons : saisons cachées ; directions : cinq moteurs ; "
         "fondateur : cinq moteurs, 300 clones au départ ; capteur-interne : le capteur est "
         "un nœud du cerveau (SIMULATION.md, section 15) ; mutation-poids : le même, avec la "
-        "mutation par poids ; saisons-interne : le même, avec les saisons",
+        "mutation par poids ; saisons-interne : le même, avec les saisons ; hiver-vide : le "
+        "même, l'hiver vidant les cases (14 pas, division à 100)",
     )
     parser.add_argument("--mu", type=float, default=0.3, choices=RATES,
                         help="mutations par naissance (régime fondateur)")  # fmt: skip
     parser.add_argument("--replicate", type=int, default=0, help="population du régime choisi")
     parser.add_argument("--frames", type=int, default=300, help="pas enregistrés par scène")
-    parser.add_argument("--steps", type=int, default=20_000, help="durée de l'expérience rejouée")
+    parser.add_argument("--steps", type=int, help="durée de l'expérience rejouée (20 000 pas)")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
+    explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
+    args.steps = args.steps or 20_000
 
     nodes = ["capteur", "ingérer", "bouger", "caché"]
     expected = None  # effectif final relevé par l'expérience, quand la population n'est pas gardée
@@ -288,6 +292,25 @@ def main():
                     if (row["regime"], int(row["replicate"]), row["year_end"]) == (
                         "saisons", args.replicate, str(args.steps)):  # fmt: skip
                         expected = int(float(row["effectif_hiver"]))
+    elif args.regime == "hiver-vide":
+        spec = importlib.util.spec_from_file_location("saisons_interne_run", SAISONS_INT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.configure(winter=14, vide=True, division=100)  # journal/2026-12-19_hiver-vide.md
+        if not explicit:  # l'expérience compte des années entières de 94 pas
+            args.steps = round(20_000 / module.YEAR) * module.YEAR
+        vie = module.naissance("saisons", args.replicate, args.seed)
+        monde, corps = vie.monde, vie.corps
+        args.mu = module.mp.RATE
+        measured_path = SAISONS_INT.parent / "out" / "absent.npz"
+        nodes = ["capteur", "c1", "c2", *corps.motors]
+        series = SAISONS_INT.parent / "out" / f"{module.STEM}.csv"
+        if series.exists():
+            with open(series) as handle:
+                for row in csv.DictReader(handle):
+                    if (row["regime"], int(row["replicate"]), row["year_end"]) == (
+                        "saisons", args.replicate, str(args.steps)):  # fmt: skip
+                        expected = int(float(row["effectif_hiver"]))
     elif args.regime == "directions":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
         directions = importlib.util.module_from_spec(spec)
@@ -322,7 +345,8 @@ def main():
     classify = CerveauClassifier() if interne else Classifier()
     scenes = []
     scenes_plan = list(SCENES)
-    if args.steps > 20_000:  # simulation prolongée : le milieu et la fin en plus
+    scenes_plan[-1] = ("Fin", args.steps - 300)
+    if explicit and args.steps > 20_000:  # simulation prolongée : le milieu et la fin en plus
         half = args.steps // 2
         scenes_plan[-1] = ("Pas 19 700", 19_700)
         scenes_plan += [(f"Pas {half:,}".replace(",", " "), half), ("Fin", args.steps - 300)]
@@ -334,6 +358,8 @@ def main():
         scene = record(vie, args.frames, classify, history)
         scenes.append({"name": name, "start": start + 1, **scene})
         print(f"scène « {name} » : pas {start + 1} à {vie.t}, {len(scene['ident'])} agents")
+    while vie.t < args.steps and len(vie):  # jusqu'à la fin de l'expérience, pour la vérifier
+        vie.step()
 
     out = HERE / "out"
     out.mkdir(exist_ok=True)
@@ -358,6 +384,7 @@ def main():
         "divide_at": monde.divide_at,
         "summer": monde.summer,
         "winter": monde.winter,
+        "hiver_vide": monde.hiver_vide,
         "replicate": args.replicate,
         "seed": args.seed,
         "nodes": nodes,
@@ -373,7 +400,7 @@ def main():
     marker = "/*DONNEES*/null"
     assert page.count(marker) == 1
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
-    if args.steps != 20_000:
+    if explicit and args.steps != 20_000:
         suffix += f"_{args.steps}pas"
     path = out / f"monde_2d_{args.regime}{suffix}_pop{args.replicate}.html"  # un fichier par cas
     path.write_text(page.replace(marker, json.dumps(data, separators=(",", ":"))), encoding="utf-8")

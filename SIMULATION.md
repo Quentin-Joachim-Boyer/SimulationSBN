@@ -367,3 +367,25 @@ relevé.
 de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à
 partie contrôle) sera défini sur ces nouvelles mesures.
 
+
+## 16. Saisons : nourriture périssable, hiver vide, seuil de division
+
+Trois options du monde, ajoutées le 19 décembre pour que manger cesse d'être rentable en
+hiver (aux résultats 4, 13 et 20, le stock d'été nourrissait l'hiver).
+
+- **Nourriture périssable** (`Monde(pourriture=ρ)`) : chaque unité posée disparaît avec la
+  probabilité ρ à chaque pas, toute l'année. Piste abandonnée : à ρ = 0,05 l'hiver reste
+  rentable, au-delà la population s'éteint (`journal/2026-12-19_nourriture-perissable.md`).
+- **Hiver vide** (`Monde(hiver_vide=True)`, décision de Quentin) : à chaque pas d'hiver,
+  avant les arrivées, la nourriture des cases disparaît (perdue, comptée dans le bilan).
+  Une tentative de manger en hiver coûte 1, plus le risque de poison, et ne rapporte rien.
+  Sans effet en régime neutre (l'hiver n'y apporte déjà rien).
+- **Seuil de division** (`divide_at`, 40 dans la référence) : avec un hiver vide et un
+  seuil de 40, toute population s'éteint au premier hiver, même de 10 pas (réserve de 20 en
+  moyenne, dépense de 3 par pas pour un agent actif). Le seuil plafonne la réserve ; un
+  nouveau-né, comme un agent du départ, a la moitié du seuil.
+
+Réglage retenu par une règle fixée d'avance (`journal/2026-12-19_hiver-vide.md`) : **été de
+80 pas, hiver vide de 14 pas, seuil de division 100**, dans les trois régimes (saisons,
+sans saisons, neutre à saisons). C'est la limite : avec un hiver plus long, ou un seuil de
+80, des populations s'éteignent.
