@@ -62,7 +62,20 @@ et empoisonnés comptés par saison). Comparaisons à génération égale et à 
 
 ## Choix de ρ
 
-(à compléter après la mesure)
+`experiments/nourriture_perissable/choix.py` (4 populations du régime saisons par valeur,
+6 000 pas, mesure sur les pas 3 000 à 6 000) :
+
+| ρ | effectif final | gain net d'une tentative : été | hiver, 1re moitié | hiver, 2e moitié |
+|---|---|---|---|---|
+| 0,05 | 31 à 52 | +2,32 | +1,75 | +0,79 |
+| 0,1 | éteintes (4 sur 4) | | | |
+| 0,2 | éteintes (4 sur 4) | | | |
+
+**Aucune valeur ne remplit le critère** : à ρ = 0,05, manger reste rentable en fin d'hiver ;
+à 0,1 et 0,2, la population s'éteint. Lecture : la pourriture fait chuter l'effectif (31 à
+52 agents contre environ 175 sans pourriture), donc la concurrence ; chaque agent trouve
+encore à manger en hiver. La densité compense la pourriture jusqu'à ce que la population ne
+puisse plus se maintenir. Arrêt ici, comme prévu, pour décider avec Quentin.
 
 ## Résultat
 
