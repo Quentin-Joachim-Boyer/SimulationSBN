@@ -22,14 +22,15 @@ from simsbn import attracteurs as att
 from simsbn.stats import format_p, permutation_test
 
 STEM = "hiver_vide_25_division_100_ete300_impulsion_apport800_rampe1_depart20"
-KS = {3: STEM, 1: f"{STEM}_k1", 4: f"{STEM}_k4", 5: f"{STEM}_k5"}
+KS = {3: STEM, 1: f"{STEM}_k1", 2: f"{STEM}_k2", 4: f"{STEM}_k4", 5: f"{STEM}_k5"}
 PERCENT = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
            "manger_hiver", "dependance", "diversite", "boucles", "controle_cerveau",
-           "psbn_cerveau", "pc1_po2_poids", "pc2_po1_poids", *att.KINDS}  # fmt: skip
+           "psbn_cerveau", "pc1_po2_poids", "pc2_po1_poids", *att.KINDS, *att.ACTION_KINDS,
+           "bouger_ete", "bouger_hiver"}  # fmt: skip
 SHOWN = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver", "manger_ete",
          "manger_hiver", "bouger_hiver_moins_ete", "dependance", "diversite", "boucles",
          "controle_cerveau", "psbn_cerveau", "pc1_po2_poids", "pc2_po1_poids",
-         *att.KINDS]  # fmt: skip
+         *att.KINDS, *att.ACTION_KINDS, "bouger_ete", "bouger_hiver"]  # fmt: skip
 
 
 def v(x, name):
