@@ -113,6 +113,38 @@ s'adapter (problème de démarrage), ou parce qu'une population qui ne mange pas
 peut pas tenir (problème de structure du monde). Rappel : l'apport d'été est celui du monde
 sans saisons (200 par pas), l'hiver n'apporte rien.
 
+### Diagnostic : rodage sans saisons (décision de Quentin : « fais le test »)
+
+Écrit avant la mesure. Question : les extinctions viennent-elles d'une population pas
+encore adaptée (démarrage) ou du monde lui-même (structure) ?
+
+Protocole (`experiments/nourriture_perissable/rodage.py`) : ρ = 0,1 ; 4 populations par
+régime, flux de nombres aléatoires à part.
+- **rodage puis saisons** : 3 000 pas sans saisons (nourriture périssable), puis on allume
+  les saisons (le pas 3 000 est le début d'un été) pour 6 000 pas, soit 60 années ;
+- **contrôle sans saisons** : 9 000 pas sans saisons, même ρ.
+Mesures : extinctions (pas et phase dans l'année), effectif à la fin du rodage et à la fin,
+gain net d'une tentative de manger sur les pas 6 000 à 9 000 (été, 1re et 2e moitié
+d'hiver ; contrôle : sur tous les pas).
+
+Lecture fixée d'avance :
+- contrôle éteint : la pourriture à 0,1 est trop forte même sans hiver ; le diagnostic ne
+  conclut pas ;
+- **démarrage** : contrôle vivant, au moins 3 populations sur 4 survivent aux 60 années de
+  saisons, gain positif en été et négatif en 2e moitié d'hiver. Je proposerai alors à
+  Quentin de garder ρ = 0,1 avec ce rodage pour l'expérience des saisons ;
+- **la densité compense encore** : survie, mais gain positif en fin d'hiver ;
+- **structure** : au moins 2 populations sur 4 éteintes après le rodage ; on passe à
+  l'option 2 (été plus abondant), à décider avec Quentin.
+
+Attente (Claude), peu confiante : le contrôle survit ; après le rodage, la population
+s'éteint quand même dans les premiers hivers (lecture « structure »). Un rodage sans
+saisons sélectionne des agents qui mangent sans arrêt, ce qui est le pire comportement
+quand l'hiver arrive ; et un agent qui vient de se diviser n'a que 20 d'énergie, juste de
+quoi tenir 20 pas d'hiver sans rien faire.
+
+(résultat ci-dessous)
+
 ## Résultat
 
 (à compléter après l'exécution)
