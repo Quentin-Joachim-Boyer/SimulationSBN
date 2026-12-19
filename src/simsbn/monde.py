@@ -242,6 +242,9 @@ class Vie:
         self.generation = np.zeros(n, dtype=np.int64)
         self.mutations = np.zeros(n, dtype=np.int64)
         self.next_ident = n
+        self.divided = np.zeros(
+            0, dtype=np.int64
+        )  # numéros des agents finis par division au dernier pas
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
@@ -364,6 +367,7 @@ class Vie:
 
     def step(self) -> None:
         w, rng = self.monde, self.rng
+        self.divided = np.zeros(0, dtype=np.int64)
         n = len(self)
         # Actions du pas : ingérer, bouger au hasard, et poussées des moteurs de direction.
         wander = np.zeros(n, dtype=bool)
@@ -520,6 +524,13 @@ class Vie:
             self.mutations = np.concatenate([self.mutations, before + child_hits])
             idents = self.next_ident + np.arange(len(parents))
             self.next_ident += len(parents)
+            if self.par_poids:
+                # Une division crée deux filles : l'agent qui se divise s'arrête, et la copie
+                # restée à sa place reçoit, elle aussi, un nouveau numéro (19 décembre).
+                self.divided = self.ident[parents].copy()
+                self.ident[parents] = self.next_ident + np.arange(len(parents))
+                self.next_ident += len(parents)
+                self.fed[parents] = self.poisoned[parents] = False
             self.population = np.concatenate([self.population, children])
             self.energy = np.concatenate([self.energy, share])
             self.ident = np.concatenate([self.ident, idents])

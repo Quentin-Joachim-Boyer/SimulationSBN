@@ -42,6 +42,11 @@ def test_both_copies_mutate_at_a_division():
         assert (vie.population[k] != W[0]).sum() == MASK.sum() == 24
     assert vie.mutations.tolist() == [24, 24]
     assert not np.array_equal(vie.population[0], vie.population[1])
+    # l'agent qui s'est divisé s'arrête : deux filles aux numéros nouveaux
+    assert vie.divided.tolist() == [0] and sorted(vie.ident.tolist()) == [1, 2]
+    assert vie.lineage.tolist() == [0, 0]  # même famille
+    vie.step()
+    assert vie.divided.tolist() == []  # remis à zéro au pas suivant
 
 
 def test_lineage_counters_bound_the_distance_to_the_ancestor():
@@ -63,3 +68,4 @@ def test_the_former_rule_is_unchanged_by_default():
     vie.energy[:] = 30
     vie.step()
     assert vie.mutations.tolist() == [0, 1]  # seul l'enfant, un seul poids
+    assert vie.ident.tolist() == [0, 1] and vie.divided.tolist() == []  # le parent continue

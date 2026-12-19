@@ -515,10 +515,11 @@ const DATA = /*DONNEES*/null;
     }
     const k = sc.slot[f * sc.A + a], step = (i) => fr.format(raw.start + i);
     let life = `vu du pas ${step(sc.first[a])} au pas ${step(sc.last[a])}`;
-    if (sc.last[a] < sc.F - 1) life += " (mort ensuite)";
+    const split = raw.divided && raw.divided[a];  // fini par division : deux filles le remplacent
+    if (sc.last[a] < sc.F - 1) life += split ? ` (divisé au pas ${step(sc.last[a] + 1)})` : " (mort ensuite)";
     $("who").innerHTML = `<b>Agent n° ${fr.format(raw.ident[a])}</b> · lignée ${raw.lineage[a]} · ${life}`;
     if (k < 0) {
-      $("chips").innerHTML = chip(f < sc.first[a] ? "Pas encore né" : "Mort");
+      $("chips").innerHTML = chip(f < sc.first[a] ? "Pas encore né" : split ? `S'est divisé au pas ${step(sc.last[a] + 1)} : deux filles le remplacent` : "Mort");
     } else {
       const bits = sc.state[k];
       $("chips").innerHTML = [

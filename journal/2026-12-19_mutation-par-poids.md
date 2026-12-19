@@ -116,3 +116,12 @@ le génotype qui a servi pendant ce pas.
 
 Une graine ; comparaison avec le résultat 18 descriptive ; rien n'est stationnaire ;
 tests non corrigés.
+
+## Après coup : la division est la fin de l'agent
+
+Quentin fait remarquer qu'avec cette règle, la division représente la fin de l'agent. Dans
+le code, le parent gardait son numéro ; désormais, les deux filles reçoivent un nouveau
+numéro, et la page de visualisation arrête le suivi d'un agent quand il se divise (choix de
+Quentin : « s'est divisé au pas X : deux filles le remplacent »). La lignée, numéro de
+l'ancêtre du pas 0, garde son sens. Aucun nombre aléatoire en plus : la population rejouée
+redonne le même effectif final (169).

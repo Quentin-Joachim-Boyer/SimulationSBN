@@ -58,6 +58,7 @@ def record(vie, frames: int, classify) -> dict:
     local: dict[int, int] = {}  # numéro d'agent -> rang dans la scène
     agents, genotypes, matrices = [], {}, []
     summer, pre, geno = [], [], []  # geno : génotype de l'agent pendant le pas, par ligne
+    divided: set[int] = set()  # agents de la scène finis par division (mutation par poids)
 
     def genotype_index(W) -> int:
         block = W[: ARCH.n_brain] if interne else W[: ARCH.d, 1:]
@@ -84,6 +85,7 @@ def record(vie, frames: int, classify) -> dict:
         else:
             acted = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
         vie.step()
+        divided |= {local[i] for i in vie.divided.tolist() if i in local}
         grid[f] = np.minimum(vie.food, 7) | (np.minimum(vie.waste, 31) << 3)
         counts.append(len(vie))
         for k, ident in enumerate(vie.ident.tolist()):
@@ -142,6 +144,7 @@ def record(vie, frames: int, classify) -> dict:
         "mut": encode(mutations, "<u2"),
         "ident": [a[0] for a in agents],
         "lineage": [a[1] for a in agents],
+        "divided": [int(a in divided) for a in range(len(agents))],
         "genotype": [a[2] for a in agents],
         "weights": [list(key) for key in genotypes],
         "flags": flags.astype(int).tolist(),

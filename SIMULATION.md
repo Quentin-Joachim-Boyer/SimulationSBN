@@ -355,6 +355,10 @@ poids qui évolue change avec la probabilité 1/96 et prend alors une autre vale
 tirée au hasard. Avec 24 poids, cela fait 0,25 mutation par génération le long d'une
 lignée, comme l'ancienne règle (« avec la probabilité 0,5, l'enfant seul mute d'un poids »),
 qui reste celle par défaut. Premier témoin : `journal/2026-12-19_mutation-par-poids.md`.
+Avec cette règle, **une division est la fin de l'agent** : les deux filles reçoivent un
+nouveau numéro (`Vie.divided` donne les numéros des agents qui se sont divisés au dernier
+pas) ; la lignée (numéro de l'ancêtre du pas 0) est inchangée. Ce n'est qu'une étiquette :
+la simulation reste identique.
 
 **Conséquences.** Les résultats passés ne sont plus directement comparables : le témoin
 de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à
