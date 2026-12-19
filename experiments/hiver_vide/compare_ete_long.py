@@ -25,6 +25,7 @@ VARIANTS = {
     "été 80, hiver 20": "hiver_vide_20_division_100_impulsion_apport800",
     "été 80, hiver 30": "hiver_vide_30_division_100_impulsion_apport800",
     "été 400, hiver 30": "hiver_vide_30_division_100_ete400_impulsion_apport800",
+    "été 300, hiver 25": "hiver_vide_25_division_100_ete300_impulsion_apport800",
 }
 SHOWN = ["effectif_ete", "effectif_hiver", "croissance_ete", "perte_hiver", "economie_hiver",
          "manger_ete", "manger_hiver", "bouger_hiver_moins_ete", "gain_ete", "dependance",
