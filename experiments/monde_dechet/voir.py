@@ -452,12 +452,12 @@ def main():
         )
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
-                         inflow=args.apport, summer=args.ete)  # fmt: skip
+                         inflow=args.apport, summer=args.ete, taux=args.taux)  # fmt: skip
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR
         vie = module.naissance("saisons", args.replicate, args.seed)
         monde, corps = vie.monde, vie.corps
-        args.mu = module.mp.RATE
+        args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
         default = round(20_000 / module.YEAR) * module.YEAR
@@ -616,7 +616,7 @@ def main():
     marker = "/*DONNEES*/null"
     assert page.count(marker) == 1
     suffix = f"_mu{args.mu:g}" if args.regime == "fondateur" else ""
-    if args.regime == "impulsion" and args.taux != 1:
+    if args.taux != 1:
         suffix += f"_taux{args.taux}"
     if args.ete != 80:
         suffix += f"_ete{args.ete}"

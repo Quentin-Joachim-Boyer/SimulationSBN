@@ -61,6 +61,7 @@ def build(
 REGIMES = build()
 SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des sorties
 CORPS = ci.CORPS  # perception en contrôle ; configure(forcage=1) : en impulsion
+TAUX = 1  # multiplie le taux de mutation (journal 2026-12-19_mutation-famine)
 
 
 def configure(
@@ -74,11 +75,13 @@ def configure(
     cap: int = 5,
     inflow: float = 200.0,
     summer: int = 80,
+    taux: int = 1,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
-    global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS
+    global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX
+    TAUX = taux
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
     CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow)
@@ -100,17 +103,19 @@ def configure(
         STEM += f"_manger{eat_cost}"
     if move_cost != 1:
         STEM += f"_bouger{move_cost}"
+    if taux != 1:
+        STEM += f"_taux{taux}"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
          "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
          "dependance", "persistance", "imagination", "generation", "mutations",
-         "gain_ete", "gain_hiver", "boucles", *CERVEAU_KINDS]  # fmt: skip
+         "gain_ete", "gain_hiver", "boucles", "diversite", *CERVEAU_KINDS]  # fmt: skip
 POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
           "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination", "boucles",
-          *CERVEAU_KINDS}  # fmt: skip
+          "diversite", *CERVEAU_KINDS}  # fmt: skip
 TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
-          "persistance", "imagination", "boucles", *CERVEAU_KINDS]  # fmt: skip
+          "persistance", "imagination", "boucles", "diversite", *CERVEAU_KINDS]  # fmt: skip
 PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
     ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
     ("economie_hiver", "Économie d'hiver (manger)", "points", None),
@@ -126,7 +131,7 @@ def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
     """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
     rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), SEED_ID])
     population = CORPS.arch.random(rng, pop, ci.BOUND)
-    return Vie(population, REGIMES[regime][0], rng, mp.RATE, ci.BOUND, CORPS, par_poids=True)
+    return Vie(population, REGIMES[regime][0], rng, TAUX * mp.RATE, ci.BOUND, CORPS, par_poids=True)
 
 
 def one_population(task):
@@ -150,6 +155,7 @@ def one_population(task):
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
             st["persistance"], ci.imagination(vie.population), vie.generation.mean(),
             vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), ci.boucles(vie.population),
+            len(np.unique(vie.population.reshape(len(vie), -1), axis=0)) / len(vie),
             *_classify(vie.population),
         ]  # fmt: skip
     return regime, r, series, len(vie)
@@ -220,10 +226,11 @@ def main():
     parser.add_argument("--cap", type=int, default=5, help="nourriture maximale d'une case")
     parser.add_argument("--apport", type=float, default=200.0, help="unités par pas (été)")
     parser.add_argument("--ete", type=int, default=SUMMER, help="durée de l'été, en pas")
+    parser.add_argument("--taux", type=int, default=1, help="multiplie le taux de mutation")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
-              args.apport, args.ete)  # fmt: skip
+              args.apport, args.ete, args.taux)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
