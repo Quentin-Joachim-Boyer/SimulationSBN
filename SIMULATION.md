@@ -136,7 +136,7 @@ capteur à 1. Toutes les cases ont 5 unités de nourriture, aucune n'a de déche
 | Entretien, tentative de manger, moteur de direction | 1, 1, 1 | valeurs de départ (14 novembre) |
 | Poison | 4 | valeur de départ (14 novembre) |
 | Seuil de division | 40 | doublé le 15 novembre pour les saisons (réserve d'hiver), gardé depuis |
-| Poids | entiers dans [−3, 3] | borne B₃ du stage |
+| Poids | entiers dans [−3, 3] | borne B₄ = 3 du stage : le réseau capteur + cerveau a 4 nœuds |
 | Cerveau | 3 nœuds, sans étiquette | décision de Quentin (15 novembre) |
 | Moteurs | 5 (ingérer, nord, sud, est, ouest), lecture retardée | décisions de Quentin (15 novembre) |
 | Pas d'agent par pas du monde | k = 2 | décision de Quentin (15 novembre) ; k = 2 est le plus petit qui permet de réagir au pas suivant |
@@ -260,3 +260,82 @@ les résultats :
 | `src/simsbn/stats.py` | test de permutation |
 | `experiments/energie/run.py` | le protocole complet le plus récent (témoin = référence) |
 | `experiments/monde_dechet/voir.py` | la page qui rejoue une population |
+
+## 15. Version proposée : le capteur dans le cerveau (pas encore codée)
+
+Décidée avec Quentin le 19 décembre, à partir de son idée : le cerveau peut créer des
+sensations, mais un stimulus extérieur l'emporte de loin sur ce que le cerveau produit
+seul (« on peut imaginer une image, mais la voir est bien plus fort »). Cette section
+décrit la règle ; les sections 1 à 14 décrivent la version actuelle, qui reste celle du
+code tant que celle-ci n'est pas implémentée.
+
+**Pourquoi.** Dans la version actuelle, le capteur ne lit rien du cerveau, par
+construction : dans le réseau complet, chaque agent a donc une partie contrôle (le
+capteur) et une partie opérative (le cerveau), que nous imposons. C'est pour cela que le
+capteur était sorti des mesures. Ici, cette séparation devient un trait qui évolue : si la
+sélection garde une perception que le cerveau ne perturbe pas, c'est une partie contrôle
+qui émerge au lieu d'être construite.
+
+**Configuration minimale.** Le cerveau a **3 nœuds, dont le capteur** : s (capteur),
+c1, c2. On commence petit (choix de Quentin) : un effet, même faible, dans une
+configuration minimale est déjà informatif, et l'on pourra agrandir le cerveau ensuite.
+Avantage : la face « stimulus absent » est un SBN ordinaire de dimension 3, celle du
+stage, dont les lois sont connues exactement.
+
+**Règle du capteur.** Avec e le stimulus extérieur (1 si l'énergie a monté au dernier pas
+du monde, 0 sinon) :
+
+    s ← [ E·e + w_ss·s + w_1s·c1 + w_2s·c2 > 0 ]
+
+où E dépasse tout ce que le cerveau peut ajouter (E = 3B + 1, B étant la borne des poids).
+
+- Stimulus présent (e = 1) : le capteur est allumé, quoi que fasse le cerveau.
+- Stimulus absent (e = 0) : le capteur est un nœud ordinaire, que le cerveau peut allumer
+  (imagination) ou entretenir par sa boucle (persistance).
+- La version actuelle est le cas particulier w_1s = w_2s = 0, w_ss ≤ 0.
+
+**Le reste de l'agent.**
+
+- c1 et c2 lisent s, c1 et c2 : `c ← [w_sc·s + w_1c·c1 + w_2c·c2 > 0]`.
+- Les cinq moteurs lisent les trois nœuds, **capteur compris** (« les moteurs voient tout
+  le cerveau » ; cela permet des réflexes capteur → moteur), avec un pas d'agent de
+  retard comme aujourd'hui.
+- Poids qui évoluent : cerveau → cerveau (9, boucle du capteur comprise) et cerveau →
+  moteurs (15), soit **24**. Le poids E du stimulus est fixe.
+- Le reste du monde, de l'énergie, de la démographie et de l'évolution est inchangé.
+
+**Mesures de structure.** Sur les trois nœuds du cerveau, capteur compris ; le stimulus
+extérieur est hors du réseau. **Toutes les parties contrôle** sont comptées, qu'elles
+contiennent le capteur ou non (distinguer les deux cas viendra plus tard).
+
+- Lues sur les **poids** (la définition, décision du 15 novembre) : PC de 1 nœud (un nœud
+  ne reçoit aucun poids non nul des deux autres) et PC de 2 nœuds (un nœud n'envoie aucun
+  poids non nul aux deux autres).
+- Lues sur la **dynamique**, à côté : PTBN et PSBN de la face « stimulus absent », qui est
+  un SBN de dimension 3 au sens du stage. Sur la face « stimulus présent », le capteur
+  est fixé à 1 : ses poids entrants n'y ont aucun effet.
+- La lecture sur les poids est aussi pertinente pour le capteur que pour les autres nœuds,
+  puisque le cerveau décide quand le stimulus est absent. Il reste la limite générale déjà
+  connue : un poids non nul peut être sans effet.
+
+**Lois nulles (poids uniformes)** : PC de 1 nœud et de 2 nœuds, chacune 1 − (1 − 1/(2B+1)²)³,
+soit 6,00 % avec B = 3 et 11,53 % avec B = 2 ; PTBN et PSBN de la face « stimulus absent »
+8,49 % et 2,49 % avec B = 3, 9,30 % et 2,99 % avec B = 2 (lois exactes déjà calculées pour
+un cerveau de 3 nœuds).
+
+**Deux points à trancher avant de coder** (propositions de Claude) :
+
+1. **La borne des poids.** [−3, 3] venait de B₄ (réseau capteur + cerveau de 4 nœuds).
+   Le réseau a maintenant 3 nœuds : la borne du stage est B₃ = 2, qui réalise déjà toutes
+   les fonctions à seuil de 3 entrées. Proposition : B = 2 (donc E = 7). L'espace des
+   génotypes passe de 7²⁴ à 5²⁴, et les poids nuls deviennent plus fréquents.
+2. **Le nombre de pas d'agent.** Le capteur étant un vrai nœud, le stimulus met un pas
+   d'agent à l'allumer, puis un autre à atteindre c1 et c2. Avec k = 2, l'agent ne peut
+   réagir au pas suivant que par un réflexe capteur → moteur ; passer par c1 ou c2 demande
+   k = 3. Proposition : k = 3, pour garder le principe qui avait fixé k = 2 (le plus petit k
+   qui laisse le cerveau traiter le stimulus avant le pas suivant).
+
+**Conséquences.** Les résultats passés ne sont plus directement comparables : le témoin
+de la nouvelle version sera à refaire. Le témoin artificiel (avantage donné aux agents à
+partie contrôle) sera défini sur ces nouvelles mesures.
+
