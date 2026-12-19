@@ -306,6 +306,7 @@ def main():
             "saisons-interne",
             "hiver-vide",
             "impulsion",
+            "hiver-vide-impulsion",
         ),
         default="espace",
         help="espace : monde à déchet ; saisons : saisons cachées ; directions : cinq moteurs ; "
@@ -433,11 +434,12 @@ def main():
                     if (row["regime"], int(row["replicate"]), row["year_end"]) == (
                         "saisons", args.replicate, str(args.steps)):  # fmt: skip
                         expected = int(float(row["effectif_hiver"]))
-    elif args.regime == "hiver-vide":
+    elif args.regime in ("hiver-vide", "hiver-vide-impulsion"):
         spec = importlib.util.spec_from_file_location("saisons_interne_run", SAISONS_INT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        module.configure(winter=14, vide=True, division=100)  # journal/2026-12-19_hiver-vide.md
+        forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
+        module.configure(winter=14, vide=True, division=100, forcage=forcage)  # hiver-vide
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = round(20_000 / module.YEAR) * module.YEAR
         vie = module.naissance("saisons", args.replicate, args.seed)
@@ -531,7 +533,9 @@ def main():
     spec = {"impulsion": ("témoin", "window_end", "neutre"),
             "mutation-poids": ("témoin", "window_end", "neutre"),
             "saisons-interne": ("saisons", "year_end", "neutre à saisons"),
-            "hiver-vide": ("saisons", "year_end", "neutre à saisons")}.get(args.regime)  # fmt: skip
+            "hiver-vide": ("saisons", "year_end", "neutre à saisons"),
+            "hiver-vide-impulsion": ("saisons", "year_end", "neutre à saisons"),
+            }.get(args.regime)  # fmt: skip
     if spec and series is not None and series.exists():
         regime, tcol, neutral = spec
         mine, others = {}, {}

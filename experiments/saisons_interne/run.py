@@ -51,16 +51,22 @@ def build(pourriture: float = 0.0, vide: bool = False, division: int = 40) -> di
 
 REGIMES = build()
 SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des sorties
+CORPS = ci.CORPS  # perception en contrôle ; configure(forcage=1) : en impulsion
 
 
 def configure(
-    pourriture: float = 0.0, winter: int = 20, vide: bool = False, division: int = 40
+    pourriture: float = 0.0,
+    winter: int = 20,
+    vide: bool = False,
+    division: int = 40,
+    forcage: int | None = None,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
-    global REGIMES, SEED_ID, STEM, WINTER, YEAR
+    global REGIMES, SEED_ID, STEM, WINTER, YEAR, CORPS
     WINTER, YEAR = winter, SUMMER + winter
+    CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
     REGIMES = build(pourriture, vide, division)
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
@@ -68,17 +74,19 @@ def configure(
         SEED_ID, STEM = 14, "saisons_perissable"
     else:
         SEED_ID, STEM = 13, "saisons_interne"
+    if forcage == 1:
+        STEM += "_impulsion"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
          "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
          "dependance", "persistance", "imagination", "generation", "mutations",
-         "gain_ete", "gain_hiver", *CERVEAU_KINDS]  # fmt: skip
+         "gain_ete", "gain_hiver", "boucles", *CERVEAU_KINDS]  # fmt: skip
 POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
-          "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
+          "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination", "boucles",
           *CERVEAU_KINDS}  # fmt: skip
 TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
-          "persistance", "imagination", *CERVEAU_KINDS]  # fmt: skip
+          "persistance", "imagination", "boucles", *CERVEAU_KINDS]  # fmt: skip
 PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
     ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
     ("economie_hiver", "Économie d'hiver (manger)", "points", None),
@@ -93,8 +101,8 @@ _classify = CerveauClassifier()
 def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
     """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
     rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), SEED_ID])
-    population = ci.CORPS.arch.random(rng, pop, ci.BOUND)
-    return Vie(population, REGIMES[regime][0], rng, mp.RATE, ci.BOUND, ci.CORPS, par_poids=True)
+    population = CORPS.arch.random(rng, pop, ci.BOUND)
+    return Vie(population, REGIMES[regime][0], rng, mp.RATE, ci.BOUND, CORPS, par_poids=True)
 
 
 def one_population(task):
@@ -117,7 +125,8 @@ def one_population(task):
             st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
             st["persistance"], ci.imagination(vie.population), vie.generation.mean(),
-            vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), *_classify(vie.population),
+            vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), ci.boucles(vie.population),
+            *_classify(vie.population),
         ]  # fmt: skip
     return regime, r, series, len(vie)
 
@@ -181,8 +190,9 @@ def main():
     parser.add_argument("--vide", action="store_true", help="l'hiver vide les cases")
     parser.add_argument("--hiver", type=int, default=WINTER, help="durée de l'hiver, en pas")
     parser.add_argument("--division", type=int, default=40, help="seuil de division")
+    parser.add_argument("--impulsion", action="store_true", help="perception en impulsion")
     args = parser.parse_args()
-    configure(args.pourriture, args.hiver, args.vide, args.division)
+    configure(args.pourriture, args.hiver, args.vide, args.division, 1 if args.impulsion else None)
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)

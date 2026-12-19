@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib.util
+import sys
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -22,6 +23,8 @@ _spec = importlib.util.spec_from_file_location(
 si = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(si)
 si.configure(winter=14, vide=True, division=100)
+if "--impulsion" in sys.argv:  # perception en impulsion (journal 2026-12-19_hiver-impulsion)
+    si.configure(winter=14, vide=True, division=100, forcage=1)
 
 LAST = 2000
 BINS = [(0, 0, "0"), (1, 2, "1 à 2"), (3, 5, "3 à 5"), (6, 10, "6 à 10"), (11, 10**9, "> 10")]
@@ -53,6 +56,7 @@ def one(task):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--years", type=int, default=round(20_000 / si.YEAR))
+    parser.add_argument("--impulsion", action="store_true", help="perception en impulsion")
     steps = parser.parse_args().years * si.YEAR
     stem = si.STEM + (f"_{steps}pas" if steps != round(20_000 / si.YEAR) * si.YEAR else "")
     rows = list(csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{stem}.csv")))
