@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from simsbn.agents import Architecture
-from simsbn.evolution import mutate
+from simsbn.evolution import mutate, mutate_weights
 from simsbn.milieu import ARCH, step_brains
 
 EAT, MOVE = 0, 1  # nœuds d'action, parmi les trois nœuds du cerveau
@@ -213,9 +213,15 @@ class Vie:
         mutation_rate: float = 0.1,
         bound: int = 3,
         corps: Corps | None = None,
+        par_poids: bool = False,
     ):
+        """``mutation_rate`` : avec ``par_poids=False`` (la règle d'avant le 19 décembre),
+        probabilité qu'un enfant porte une mutation d'un poids tiré au hasard ; avec
+        ``par_poids=True``, probabilité que **chaque** poids qui évolue mute, pour chacune
+        des deux copies (le parent et l'enfant) à chaque division."""
         self.monde, self.rng = monde, rng
         self.mutation_rate, self.bound = mutation_rate, bound
+        self.par_poids = par_poids
         self.corps = corps or Corps()
         self.population = np.array(population, dtype=np.int64)
         n, d = len(self.population), self.corps.arch.d
@@ -498,12 +504,20 @@ class Vie:
             self.energy[parents] -= share
             children = self.population[parents].copy()
             mask = self.corps.arch.mask()
-            mutated = rng.random(len(parents)) < self.mutation_rate
-            for k in np.flatnonzero(mutated):
-                children[k] = mutate(children[k], rng, self.bound, mask)
+            before = self.mutations[parents]
+            if self.par_poids:  # fission : les deux copies peuvent muter, poids par poids
+                kept = self.population[parents]  # copie (indexation par tableau)
+                parent_hits = mutate_weights(kept, rng, self.mutation_rate, self.bound, mask)
+                self.population[parents] = kept
+                child_hits = mutate_weights(children, rng, self.mutation_rate, self.bound, mask)
+                self.mutations[parents] = before + parent_hits
+            else:  # règle d'avant : au plus une mutation, sur l'enfant seul
+                child_hits = rng.random(len(parents)) < self.mutation_rate
+                for k in np.flatnonzero(child_hits):
+                    children[k] = mutate(children[k], rng, self.bound, mask)
             self.generation[parents] += 1  # fission : le parent aussi change de génération
             self.generation = np.concatenate([self.generation, self.generation[parents]])
-            self.mutations = np.concatenate([self.mutations, self.mutations[parents] + mutated])
+            self.mutations = np.concatenate([self.mutations, before + child_hits])
             idents = self.next_ident + np.arange(len(parents))
             self.next_ident += len(parents)
             self.population = np.concatenate([self.population, children])

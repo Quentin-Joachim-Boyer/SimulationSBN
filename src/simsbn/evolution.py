@@ -34,6 +34,28 @@ def mutate(
     return out
 
 
+def mutate_weights(
+    population: np.ndarray,
+    rng: np.random.Generator,
+    rate: float,
+    bound: int,
+    mask: np.ndarray,
+) -> np.ndarray:
+    """Mutation par poids, en place : chaque poids marqué de ``mask`` mute avec ``rate``.
+
+    Un poids qui mute prend une autre valeur de ``[-bound, bound]``, tirée au hasard,
+    comme dans :func:`mutate`. ``population`` est ``(N, d, d)`` ; renvoie le nombre de
+    poids changés pour chaque génotype.
+    """
+    where = np.argwhere(mask)  # (m, 2) : les poids qui évoluent
+    hits = rng.random((len(population), len(where))) < rate
+    rows, cols = np.nonzero(hits)
+    i, j = where[cols].T
+    new = rng.integers(-bound, bound, size=len(rows))  # 2B valeurs, décalées pour éviter l'actuelle
+    population[rows, i, j] = new + (new >= population[rows, i, j])
+    return hits.sum(axis=1)
+
+
 def wright_fisher(
     population: np.ndarray,
     generations: int,
