@@ -124,5 +124,6 @@ parcourir un cycle sans que le moteur « ingérer » change (il mange à chaque 
 ou avec une période plus longue que 2 (motifs de période 4 ou 5). Une mesure plus fine
 serait « l'action de manger change le long du cycle vu tous les k pas » (proposée, pas
 faite). Par ailleurs, les cycles sont la règle dans les deux régimes spatiaux, avec ou sans
-saisons : depuis le résultat 19 au moins, l'évolution produit des cerveaux qui oscillent
-quand le stimulus manque, ce que les mesures de structure (PTBN, PC) ne voyaient pas.
+saisons : dans ces trois expériences, l'évolution produit des cerveaux qui oscillent quand
+le stimulus manque, ce que les mesures de structure (PTBN, PC) ne voyaient pas. Les
+expériences plus anciennes n'ont pas été relevées.
