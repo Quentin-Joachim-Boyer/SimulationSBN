@@ -8,6 +8,14 @@ Sans liste de populations : toutes les populations vivantes à la fin. Lecture f
 (journal des coûts), sur des fenêtres de longueur paire pour ne pas dépendre de la parité :
 « compte » si la part qui mange en hiver aux pas 9 à 12 est inférieure d'au moins 10 points
 à celle des pas 1 à 4.
+
+Cohorte fixe (journal 2026-12-19_rythme-k-suite) : la lecture ci-dessus mélange des agents
+qui meurent en cours de route ; sa baisse peut venir de qui meurt, pas de ce que fait chaque
+agent. La lecture « cohorte » ne garde que les suites sans stimulus qui atteignent COHORT pas
+avec l'agent vivant (et commencées dans la fenêtre relevée) : chaque pas depuis le stimulus
+y compte les mêmes agents. Lecture : « baisse » si la part qui mange aux pas 17 à 20 est
+inférieure d'au moins 10 points à celle des pas 5 à 8 (les deux fenêtres après le plus long
+transitoire possible d'un cerveau de 3 nœuds à k ≥ 2).
 """
 
 from __future__ import annotations
@@ -48,6 +56,7 @@ si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impul
              premier=ARGS.premier_ete, rampe=ARGS.rampe, depart=ARGS.depart,
              ticks=ARGS.ticks)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
+COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 
 
 def one(r: int):
@@ -56,6 +65,8 @@ def one(r: int):
     eat_j = vie.corps.motors.index("ingérer")
     run: dict[int, int] = {}
     tally = np.zeros((2, MAX + 1, 2))  # (été, hiver) × pas depuis le stimulus × (agents, mangent)
+    cohort = np.zeros((COHORT + 1, 2))  # pas depuis le stimulus × (suites, mangent)
+    pending: dict[int, list[int]] = {}  # suite en cours de chaque agent, pas encore gardée
     while vie.t < steps:
         if vie.t >= steps - LAST:
             ids = vie.ident.tolist()
@@ -65,8 +76,19 @@ def one(r: int):
             s = 0 if vie.monde.is_summer(vie.t) else 1
             np.add.at(tally[s, :, 0], rr, 1)
             np.add.at(tally[s, :, 1], rr, vie.motor[:, eat_j])
+            alive = set(ids)
+            for i in [i for i in pending if i not in alive]:  # mort ou division : suite perdue
+                del pending[i]
+            for k, i in enumerate(ids):
+                if run[i] == 0:
+                    pending[i] = [int(vie.motor[k, eat_j])]
+                elif i in pending:
+                    pending[i].append(int(vie.motor[k, eat_j]))
+                    if run[i] == COHORT:  # la suite est gardée : mêmes agents à chaque pas
+                        cohort[:, 0] += 1
+                        cohort[:, 1] += pending.pop(i)
         vie.step()
-    return r, tally
+    return r, tally, cohort
 
 
 def main():
@@ -79,8 +101,8 @@ def main():
                 and float(x["effectif_hiver"]) > 0]  # fmt: skip
     with Pool(2) as pool:
         results = pool.map(one, pops)
-    counting, counting_late, rhythm = 0, 0, []
-    for r, tally in results:
+    counting, counting_late, rhythm, drops = 0, 0, [], 0
+    for r, tally, cohort in results:
         for s, label in ((1, "hiver"), (0, "été  ")):
             n, e = tally[s, :, 0], tally[s, :, 1]
             share = 100 * e / np.maximum(n, 1)
@@ -102,6 +124,20 @@ def main():
                 rhythm.append(amplitude)
                 extra += f" ; amplitude {amplitude:3.0f}"
             print(f"pop {r:2d} {label} {cells}{extra}")
+        n, e = cohort[:, 0], cohort[:, 1]
+        share = 100 * e / np.maximum(n, 1)
+        if n[0] >= 30:
+            early, late = share[5:9].mean(), share[17:21].mean()
+            drop = late <= early - 10
+            drops += drop
+            amp = abs(share[2:9:2].mean() - share[1:9:2].mean())
+            cells = " ".join(f"{v:3.0f}" for v in share)
+            print(
+                f"pop {r:2d} cohorte ({int(n[0])} suites) {cells}   pas 5-8 {early:4.0f} ; "
+                f"17-20 {late:4.0f} : {'baisse' if drop else '—'} ; amplitude {amp:3.0f}"
+            )
+        else:
+            print(f"pop {r:2d} cohorte : {int(n[0])} suites seulement")
     print("pas depuis le dernier stimulus : " + " ".join(f"{k:3d}" for k in range(MAX + 1)))
     print(f"« compte » (hiver, pas 9 à 12 au moins 10 points sous les pas 1 à 4) : "
           f"{counting} populations sur {len(results)}")  # fmt: skip
@@ -110,6 +146,8 @@ def main():
               f"{counting_late} sur {len(results)}")  # fmt: skip
     print(f"amplitude du rythme (pas 1 à 8, pairs moins impairs) inférieure à 30 points : "
           f"{sum(a < 30 for a in rhythm)} sur {len(results)}")  # fmt: skip
+    print(f"cohorte fixe : « baisse » (pas 17 à 20 au moins 10 points sous les pas 5 à 8) : "
+          f"{drops} sur {len(results)}")  # fmt: skip
 
 
 if __name__ == "__main__":

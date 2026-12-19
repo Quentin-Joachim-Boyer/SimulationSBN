@@ -144,10 +144,10 @@ NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
          "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
          "dependance", "persistance", "imagination", "generation", "mutations",
          "gain_ete", "gain_hiver", "boucles", "diversite", *CERVEAU_KINDS,
-         *att.KINDS]  # fmt: skip
+         *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
 POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
           "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination", "boucles",
-          "diversite", *CERVEAU_KINDS, *att.KINDS}  # fmt: skip
+          "diversite", *CERVEAU_KINDS, *att.KINDS, *att.ACTION_KINDS}  # fmt: skip
 TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
           "persistance", "imagination", "boucles", "diversite", *CERVEAU_KINDS,
           *att.KINDS]  # fmt: skip
@@ -193,8 +193,15 @@ def one_population(task):
             len(np.unique(vie.population.reshape(len(vie), -1), axis=0)) / len(vie),
             *_classify(vie.population),
             *att.measures(vie.population, vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
+            *att.action_measures(vie.population, vie.brain, CORPS.ticks, eat_column()),
         ]  # fmt: skip
-    return regime, r, series, len(vie)
+    final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
+    return regime, r, series, len(vie), final
+
+
+def eat_column() -> int:
+    """Colonne du moteur « ingérer » dans la matrice (capteur interne : le cerveau d'abord)."""
+    return CORPS.arch.n_in + CORPS.arch.n_brain + CORPS.motors.index("ingérer")
 
 
 def gain(st: dict, season: str) -> float:
@@ -283,10 +290,14 @@ def main():
     tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(args.rep)]
     results = {g: np.full((len(NAMES), args.rep, args.years), np.nan) for g in REGIMES}
     alive = {g: np.zeros(args.rep, dtype=bool) for g in REGIMES}
+    finals = {}  # génotypes et états des cerveaux à la fin, pour les analyses suivantes
     with Pool(args.jobs) as pool:
-        for regime, r, series, size in pool.imap_unordered(one_population, tasks):
+        for regime, r, series, size, final in pool.imap_unordered(one_population, tasks):
             results[regime][:, r] = series
             alive[regime][r] = size > 0
+            for key, value in final.items():
+                finals[f"{regime}|{r}|{key}"] = value
+    np.savez_compressed(out / f"{STEM}_final.npz", **finals)
     for g in REGIMES:
         print(f"extinctions, {g} : {(~alive[g]).sum()}/{args.rep}")
 

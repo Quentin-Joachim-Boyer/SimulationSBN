@@ -117,28 +117,30 @@ class Corps:
 
 
 def read_motors(population, brain, first: int = ARCH.n_in) -> np.ndarray:
-    """Valeur des moteurs ``(N, k)`` lue sur des cerveaux ``(N, 3)``.
+    """Valeur des moteurs ``(N, k)`` lue sur des cerveaux ``(N, n)`` (n = 3 dans la version
+    de référence).
 
     ``first`` est l'indice du premier nœud du cerveau dans la matrice (1 avec un capteur
     d'entrée, 0 avec le capteur interne) ; les moteurs suivent le cerveau.
     """
-    last = first + ARCH.n_brain
+    last = first + np.shape(brain)[1]
     weights = population[:, first:last, last:]
     return (np.einsum("ni,nij->nj", brain, weights) > 0).astype(np.int64)
 
 
-def stimulus_strength(bound: int) -> int:
-    """Poids du stimulus dans le capteur interne : plus que trois poids de ``bound``."""
-    return ARCH.n_brain * bound + 1
+def stimulus_strength(bound: int, n_brain: int = ARCH.n_brain) -> int:
+    """Poids du stimulus dans le capteur interne : plus que ``n_brain`` poids de ``bound``."""
+    return n_brain * bound + 1
 
 
 def step_brains_interne(population, stimulus, brain, strength: int) -> np.ndarray:
-    """État suivant de cerveaux ``(N, 3)`` dont le premier nœud est le capteur.
+    """État suivant de cerveaux ``(N, n)`` dont le premier nœud est le capteur.
 
     Le stimulus ``(N,)`` (0 ou 1) entre dans le capteur avec le poids ``strength``. Le
-    cerveau ne lit que lui-même : la matrice cerveau → cerveau est le coin ``3 × 3``.
+    cerveau ne lit que lui-même : la matrice cerveau → cerveau est le coin ``n × n``.
     """
-    weights = population[:, : ARCH.n_brain, : ARCH.n_brain]
+    n = np.shape(brain)[1]
+    weights = population[:, :n, :n]
     sums = np.einsum("ni,nij->nj", brain, weights)
     sums[:, 0] += strength * np.asarray(stimulus)
     return (sums > 0).astype(np.int64)
