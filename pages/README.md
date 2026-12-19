@@ -15,4 +15,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_capteur-interne_pop0.html` | capteur dans le cerveau (3 nœuds dont le capteur, B = 2, k = 3), témoin, mutation 0,5 | `journal/2026-12-19_capteur-interne.md` |
 | `monde_2d_mutation-poids_pop0.html` | capteur dans le cerveau, mutation par poids (deux copies, 1/96), témoin | `journal/2026-12-19_mutation-par-poids.md` |
 | `monde_2d_saisons-interne_pop0.html` | saisons, capteur dans le cerveau, mutation par poids | `journal/2026-12-19_saisons-interne.md` |
-| `monde_2d_hiver-vide_pop1.html` | hiver vide (80 pas d'été, 14 d'hiver, division à 100), capteur dans le cerveau, mutation par poids ; **population 1** (la 0 s'est éteinte) | `journal/2026-12-19_hiver-vide.md` |
+| `monde_2d_hiver-vide_pop1.html` | hiver vide (80 pas d'été, 14 d'hiver, division à 100), capteur dans le cerveau, mutation par poids ; **population 1** (la 0 s'est éteinte ; `--replicate 1`) | `journal/2026-12-19_hiver-vide.md` |
