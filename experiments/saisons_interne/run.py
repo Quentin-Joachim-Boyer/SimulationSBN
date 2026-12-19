@@ -36,10 +36,11 @@ SUMMER, WINTER = 80, 20
 YEAR = SUMMER + WINTER
 
 
-def build(pourriture: float = 0.0, vide: bool = False) -> dict:
+def build(pourriture: float = 0.0, vide: bool = False, division: int = 40) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
-    ``vide`` : l'hiver vide les cases (régime saisons seulement)."""
-    sans = replace(ci.TEMOIN, pourriture=pourriture)  # Monde(divide_at=40)
+    ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
+    division, dans les trois régimes."""
+    sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division)  # référence : 40
     saisons = replace(sans, summer=SUMMER, winter=WINTER)
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
@@ -52,15 +53,17 @@ REGIMES = build()
 SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des sorties
 
 
-def configure(pourriture: float = 0.0, winter: int = 20, vide: bool = False) -> None:
+def configure(
+    pourriture: float = 0.0, winter: int = 20, vide: bool = False, division: int = 40
+) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
     global REGIMES, SEED_ID, STEM, WINTER, YEAR
     WINTER, YEAR = winter, SUMMER + winter
-    REGIMES = build(pourriture, vide)
+    REGIMES = build(pourriture, vide, division)
     if vide:
-        SEED_ID, STEM = 17, f"hiver_vide_{winter}"
+        SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
         SEED_ID, STEM = 14, "saisons_perissable"
     else:
@@ -177,8 +180,9 @@ def main():
     parser.add_argument("--pourriture", type=float, default=0.0, help="nourriture périssable")
     parser.add_argument("--vide", action="store_true", help="l'hiver vide les cases")
     parser.add_argument("--hiver", type=int, default=WINTER, help="durée de l'hiver, en pas")
+    parser.add_argument("--division", type=int, default=40, help="seuil de division")
     args = parser.parse_args()
-    configure(args.pourriture, args.hiver, args.vide)
+    configure(args.pourriture, args.hiver, args.vide, args.division)
     if args.years is None:
         args.years = round(20_000 / YEAR)
 

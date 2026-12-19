@@ -99,6 +99,23 @@ Le premier hiver tombe sur une population qui n'en a jamais vu, et il ne laisse 
 survivant pour que la sélection agisse. Ce n'est pas un problème de durée : la réserve
 (au plus 40, 20 en moyenne) est trop petite devant la dépense d'un agent actif (3 par pas).
 
+### Seuil de division relevé (décision de Quentin : « teste la 1 »)
+
+Écrit avant la mesure. Idée : laisser les agents faire des réserves en été en relevant le
+seuil de division (un nouveau-né a la moitié du seuil, la population initiale aussi).
+Même critère de durée (le plus long W parmi 10 à 35 que 4 populations sur 4 supportent
+6 000 pas), mêmes populations initiales tirées au hasard (même flux), pour un seuil de 80
+puis de 100. **Retenu pour l'expérience : le plus petit seuil pour lequel une durée passe
+le critère, avec cette durée** (le moins de changement possible au monde de référence).
+Si aucun ne passe, arrêt et discussion avec Quentin. Le seuil s'applique aussi aux régimes
+sans saisons et neutre de l'expérience.
+
+Attente (Claude) : un agent actif dépense 3 par pas ; avec une réserve moyenne de 40 (seuil
+80) il tient environ 13 pas d'hiver, avec 50 (seuil 100) environ 17 ; s'y ajoute la disette
+du début d'été. Je m'attends à ce que 80 passe pour W = 10 seulement, et 100 pour W = 10 ou
+15. Peu confiant : la sélection a pu produire en été des agents qui ne gardent pas leur
+réserve.
+
 ## Résultat
 
 (à compléter après l'exécution)
