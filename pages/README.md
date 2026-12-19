@@ -22,3 +22,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_hiver-vide-impulsion_pop0.html` | hiver vide (14 pas, division à 100), perception en impulsion ; population 0, la première qui survit | `journal/2026-12-19_hiver-impulsion.md` |
 | `monde_2d_hiver-vide-impulsion_cap20_pop0.html` | hiver vide en impulsion, limite de 20 unités par case (`--cap 20`), coûts de 1 ; population 0 | `journal/2026-12-19_limite-nourriture.md` |
 | `monde_2d_hiver-vide-impulsion_apport800_pop0.html` | hiver vide en impulsion, été plus faste (`--apport 800`) ; population 0 | `journal/2026-12-19_ete-faste.md` |
+| `monde_2d_hiver-vide-impulsion_hiver20_apport800_pop0.html` | hiver vide de 20 pas, été faste (apport 800), impulsion (`--hiver 20 --apport 800`) ; population 0 | `journal/2026-12-19_hiver-long.md` |

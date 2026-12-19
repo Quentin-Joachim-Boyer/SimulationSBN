@@ -44,6 +44,53 @@ toutes sont éteintes, hiver de 20 pas.
    Peu confiant.
 7. **Structure.** Pas de prédiction de sens.
 
-## Résultat
+## Résultat (résultat 29)
 
-(à compléter après l'exécution)
+Exécution : 9 minutes pour les deux durées.
+
+| hiver | saisons : extinctions | quand (dernière année vivante, pas) | sans saisons | neutre |
+|---|---|---|---|---|
+| 14 pas (résultat 28) | 0 sur 24 | | 0 | 0 |
+| **20 pas** | **9 sur 24** | 600 à 5 200 | 0 | 0 |
+| **30 pas** | **24 sur 24** | 110 à 880 (dix dès le premier hiver) | 0 | 0 |
+
+Hiver de 20 pas contre 14 pas, 15 populations vivantes contre 24, pas égal (seconde moitié)
+(`compare_hiver_long.py`) :
+
+| mesure | 14 pas | 20 pas | p |
+|---|---|---|---|
+| effectif en fin d'été | 174 | 51 | < 0,0001 |
+| croissance d'été | 1,10 | 1,12 | 0,073 |
+| perte d'hiver | 8 % | 9 % | 0,82 |
+| économie d'hiver (points) | 3,7 | **33,8** | < 0,0001 |
+| manger en hiver (%) | 95 | 60 | < 0,0001 |
+| bouger, hiver − été (points) | −12 | **−44** | < 0,0001 |
+| dépendance au stimulus (points) | −18 | −55 | < 0,0001 |
+| boucles positives (%) | 40 | 26 | 0,025 (0,0010 à génération égale) |
+| PTBN, PSBN, PC par les poids | | aucune différence (p ≥ 0,10) | |
+
+Rythme pas à pas, hiver de 20 pas (`rythme.py --hiver 20`) : 11 des 15 populations vivantes
+mangent un pas sur deux après le dernier stimulus, souvent presque parfaitement (100, 0,
+100, 0 %) ; deux alternent sur quatre pas (pop. 7 : 93, 97, 16, 2 ; pop. 10 : 100, 1, 1,
+84), soit encore deux repas sur quatre ; trois mangent sans arrêt. **« Compte » : 0 sur
+15.**
+
+Hypothèses :
+1. **Contrôle : confirmée.**
+2. **Viabilité : réfutée** (9 extinctions avec 20 pas, prédit au plus 4 ; toutes avec 30
+   pas, prédit des survivantes).
+3 à 6. Non testables pour l'hiver de 30 pas (aucune population vivante). Pour l'hiver de 20
+   pas, rapporté sans prédiction : économie d'hiver 34 points et déplacement −44 points
+   (p < 0,0001 contre 14 pas), perte d'hiver inchangée, pas de comptage.
+7. **Structure** : rien, sauf moins de boucles positives.
+
+Lecture : avec un hiver de 20 pas, la population retrouve le rythme de période 2 (manger un
+pas sur deux après un échec) et cesse de bouger en hiver ; c'est la même solution qu'aux
+résultats 21, 22 et 25, plus nette. Elle suffit jusqu'à 20 pas ; à 30 pas, les populations
+meurent dans les premiers hivers, avant que la sélection n'agisse (problème de démarrage,
+comme aux résultats 26 et 27). Le comptage n'apparaît dans aucun réglage : soit il ne paie
+jamais assez avant que l'hiver ne tue tout, soit un cerveau de 3 nœuds dont un capteur ne
+peut pas facilement le produire.
+
+Visualisation (règle fixée d'avance ; aucune population vivante avec 30 pas) : la
+population 0 de l'hiver de 20 pas (effectif final vérifié : 37).
