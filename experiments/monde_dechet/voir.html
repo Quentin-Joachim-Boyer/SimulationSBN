@@ -106,6 +106,12 @@ input[type="range"] { flex: 1 1 90px; min-width: 90px; accent-color: var(--ink);
 .strip canvas { width: 100%; height: 90px; display: block; cursor: pointer; }
 table.brain { border-collapse: collapse; font: 400 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .cubes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 28px; }
+.trace { width: 100%; height: 140px; display: block; }
+.trace-key { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.trace-key span { display: inline-flex; align-items: center; gap: 6px; }
+details.how summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+details.how[open] summary { margin-bottom: 6px; }
 .cubes figure.idle { opacity: 0.38; }
 .cubes .dim { opacity: 0.3; }
 .cubes .ring { fill: none; stroke: var(--ink); }
@@ -117,10 +123,10 @@ table.brain { border-collapse: collapse; font: 400 13px/1 var(--mono); font-vari
 .cubes text { font: 500 9.5px/1 var(--mono, ui-monospace, monospace); fill: var(--ink); text-anchor: middle; }
 .cubes text.act { font-size: 8px; fill: var(--muted); }
 .cubes .on text { fill: var(--surface); }
-table.brain th { font: 500 11.5px/1.2 var(--body); color: var(--muted); padding: 5px 8px; text-align: center; }
+table.brain th { font: 500 11px/1.2 var(--body); color: var(--muted); padding: 5px 2px; text-align: center; }
 table.brain th[scope="row"] { text-align: right; padding-left: 0; }
-table.brain td { padding: 3px; }
-table.brain td span { display: block; min-width: 42px; padding: 7px 0; text-align: center; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+table.brain td { padding: 2px; }
+table.brain td span { display: block; min-width: 34px; padding: 6px 0; text-align: center; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
 table.brain td span.pos { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-style: dashed; }
 .note { font-size: 13px; color: var(--muted); }
@@ -181,11 +187,10 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M7 5l8 8M15 5l-8 8" stroke="var(--muted)" stroke-width="1.6"/></svg><span><b>Croix</b> : mort à ce pas</span></li>
         <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="3.6" fill="var(--well)"/><circle cx="11" cy="9" r="7" fill="none" stroke="var(--ink)" stroke-width="1"/></svg><span><b>Anneau fin</b> : né à ce pas, sur la case du parent</span></li>
       </ul>
-    </div>
 
-    <aside class="instruments">
       <section class="panel" aria-labelledby="h-read">
-        <h2 id="h-read">Au pas affiché</h2>
+        <h2 id="h-read">La population au pas affiché</h2>
+        <div class="readings">
         <div class="reading"><span class="name">Agents vivants</span><span class="value" id="v-pop">0</span><canvas id="s-pop"></canvas></div>
         <div class="reading"><span class="name">Agents qui vont bien</span><span class="value" id="v-well">0 %</span><canvas id="s-well"></canvas></div>
         <div class="reading"><span class="name">Agents qui se sont déplacés</span><span class="value" id="v-move">0 %</span><canvas id="s-move"></canvas></div>
@@ -195,7 +200,19 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <div class="reading" id="r-part_division" hidden><span class="name">Fins par division plutôt que par la mort</span><span class="value" id="v-part_division">0</span><canvas id="s-part_division"></canvas></div>
         <div class="reading" id="r-age_vivants" hidden><span class="name">Âge moyen des vivants</span><span class="value" id="v-age_vivants">0</span><canvas id="s-age_vivants"></canvas></div>
         <div class="reading" id="r-gen" hidden><span class="name">Génération moyenne</span><span class="value" id="v-gen">0</span><canvas id="s-gen"></canvas></div>
+        <div class="reading" id="r-ptbn" hidden><span class="name">Nœud de contrôle (PTBN), uniforme <span id="u-ptbn"></span></span><span class="value" id="v-ptbn">0</span><canvas id="s-ptbn"></canvas></div>
+        </div>
       </section>
+
+      <section class="panel" id="p-trace" aria-labelledby="h-trace" hidden>
+        <h2 id="h-trace">Nœud de contrôle sur toute l'expérience</h2>
+        <canvas id="trace" class="trace" aria-label="Part des cerveaux à nœud de contrôle (PTBN) dans cette population au fil de l'expérience, comparée au régime neutre et à la loi uniforme"></canvas>
+        <p class="note trace-key"><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--ink)" stroke-width="2"/></svg>cette population</span><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>régime neutre (moyenne des populations)</span><span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="1 3"/></svg>loi uniforme</span><span><svg width="14" height="10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" fill="var(--line)"/></svg>les trois scènes</span></p>
+        <p class="note">Relevés de l'expérience, une valeur par fenêtre ; la courbe du haut, elle, suit la scène affichée pas à pas.</p>
+      </section>
+    </div>
+
+    <aside class="instruments">
 
       <section class="panel" aria-labelledby="h-agent">
         <h2 id="h-agent">Agent suivi</h2>
@@ -203,7 +220,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         <div class="chips" id="chips"></div>
         <h3>Son graphe de transition</h3>
         <div class="cubes" id="cubes"></div>
-        <p class="note" id="cubes-note"></p>
+        <details class="how"><summary>Comment lire ce graphe</summary><p class="note" id="cubes-note"></p></details>
         <h3>Son activité pendant la scène</h3>
         <div class="strip">
           <ol aria-hidden="true" id="strip-labels"><li>Va bien</li><li>Ingère</li><li>Se déplace</li><li>Nœud caché</li><li>Nourri</li><li>Empoisonné</li></ol>
@@ -299,10 +316,12 @@ const DATA = /*DONNEES*/null;
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
       pop: new Float32Array(F), well: new Float32Array(F), move: new Float32Array(F), waste: new Float32Array(F),
+      ptbn: new Float32Array(F),
     };
+    const PTBN = DATA.kinds.indexOf("controle_cerveau");
     for (let f = 0; f < F; f++) sc.offset[f + 1] = sc.offset[f] + raw.counts[f];
     for (let f = 0; f < F; f++) {
-      let well = 0, moved = 0, waste = 0, gens = 0;
+      let well = 0, moved = 0, waste = 0, gens = 0, ptbn = 0;
       for (let k = sc.offset[f]; k < sc.offset[f + 1]; k++) {
         const a = sc.index[k];
         sc.slot[f * A + a] = k;
@@ -311,11 +330,13 @@ const DATA = /*DONNEES*/null;
         if (sc.state[k] & BIT.SENSOR) well++;
         if (sc.state[k] & BIT.MOVE) moved++;
         if (sc.gen) gens += sc.gen[k];
+        if (PTBN >= 0 && raw.flags[sc.geno ? sc.geno[k] : raw.genotype[a]][PTBN]) ptbn++;
       }
       for (let c = 0; c < CELLS; c++) waste += sc.grid[f * CELLS + c] >> 3;
       const n = Math.max(1, raw.counts[f]);
       sc.pop[f] = raw.counts[f]; sc.well[f] = well / n; sc.move[f] = moved / n; sc.waste[f] = waste / CELLS;
       sc.genMean[f] = gens / n;
+      sc.ptbn[f] = ptbn / n;
     }
     cache[i] = sc;
     return sc;
@@ -500,6 +521,44 @@ const DATA = /*DONNEES*/null;
     c.fillStyle = C.ink; c.beginPath(); c.arc(X(f), Y(series[f]), 3, 0, 6.2832); c.fill();
   }
 
+  // Part des cerveaux à nœud de contrôle sur toute l'expérience (relevés de run.py)
+  function drawTrace(sc, f) {
+    const T = DATA.trace;
+    if (!T || !T.t.length) return;
+    $("p-trace").hidden = false;
+    const [c, w, h] = prepCanvas($("trace"));
+    const left = 38, right = 8, top = 8, bottom = 18, tmax = DATA.steps;
+    const known = [...T.value, ...T.neutre.filter((v) => v !== null), DATA.ptbn_uniforme || 0];
+    const hi = Math.max(0.05, Math.ceil(Math.max(...known) * 1.15 * 20) / 20);
+    const X = (t) => left + (w - left - right) * t / tmax, Y = (v) => h - bottom - (h - top - bottom) * v / hi;
+    c.font = "11px " + getComputedStyle(document.body).fontFamily;
+    c.fillStyle = C.muted; c.textAlign = "right"; c.textBaseline = "middle";
+    for (const v of [0, hi / 2, hi]) {
+      c.strokeStyle = C.line; c.lineWidth = 1; c.beginPath(); c.moveTo(left, Y(v) + 0.5); c.lineTo(w - right, Y(v) + 0.5); c.stroke();
+      c.fillText(fr.format(Math.round(1000 * v) / 10) + " %", left - 6, Y(v));
+    }
+    c.textAlign = "left"; c.textBaseline = "alphabetic";
+    c.fillText("pas 0", left, h - 3);
+    c.textAlign = "right"; c.fillText("pas " + fr.format(tmax), w - right, h - 3);
+    DATA.scenes.forEach((raw, i) => {  // les scènes : une bande, plus foncée pour celle affichée
+      c.globalAlpha = raw === sc.raw ? 0.9 : 0.45; c.fillStyle = C.line;
+      const x0 = X(raw.start), x1 = Math.max(x0 + 3, X(raw.start + raw.frames));
+      c.fillRect(x0, top, x1 - x0, h - top - bottom);
+    });
+    c.globalAlpha = 1;
+    const line = (values, color, width, dash) => {
+      c.strokeStyle = color; c.lineWidth = width; c.setLineDash(dash); c.beginPath();
+      let on = false;
+      values.forEach((v, i) => { if (v === null) { on = false; return; } const x = X(T.t[i]), y = Y(v); if (on) c.lineTo(x, y); else c.moveTo(x, y); on = true; });
+      c.stroke(); c.setLineDash([]);
+    };
+    if (DATA.ptbn_uniforme) line(T.t.map(() => DATA.ptbn_uniforme), C.muted, 1.4, [1, 3]);
+    line(T.neutre, C.muted, 1.4, [4, 3]);
+    line(T.value, C.ink, 2, []);
+    const now = sc.raw.start + f;  // le pas affiché
+    c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X(now) + 0.5, top); c.lineTo(X(now) + 0.5, h - bottom); c.stroke();
+  }
+
   // ---------- Agent suivi ----------
   function drawStrip() {
     const sc = cur(), f = frame(), a = S.sel;
@@ -629,6 +688,13 @@ const DATA = /*DONNEES*/null;
       $("v-gen").textContent = fr1.format(sc.genMean[f]);
       spark("s-gen", sc.genMean, f, C.ink);
     }
+    if (DATA.interne && DATA.ptbn_uniforme !== null) {
+      $("r-ptbn").hidden = false;
+      $("u-ptbn").textContent = fr1.format(100 * DATA.ptbn_uniforme) + " %";
+      $("v-ptbn").textContent = fr1.format(100 * sc.ptbn[f]) + " %";
+      spark("s-ptbn", sc.ptbn, f, C.ink);
+    }
+    drawTrace(sc, f);
     const season = sc.raw.summer ? (sc.raw.summer[f] ? " · été" : " · hiver") : "";
     $("clock").innerHTML = `pas ${fr.format(sc.raw.start + f)} <span>/ ${fr.format(sc.raw.start + sc.F - 1)}${season}</span>`;
     $("seek").value = f;

@@ -25,7 +25,13 @@ from motifs import motif
 
 from simsbn.milieu import ARCH, step_brains
 from simsbn.monde import Vie, step_brains_interne
-from simsbn.structure import CERVEAU_KINDS, KINDS, CerveauClassifier, Classifier
+from simsbn.structure import (
+    CERVEAU_KINDS,
+    KINDS,
+    CerveauClassifier,
+    Classifier,
+    exact_brain_kinds,
+)
 
 HERE = Path(__file__).parent
 RESERVE = HERE.parent / "saisons_reserve" / "run.py"
@@ -210,6 +216,7 @@ def main():
 
     nodes = ["capteur", "ingérer", "bouger", "caché"]
     expected = None  # effectif final relevé par l'expérience, quand la population n'est pas gardée
+    series = None  # sorties de l'expérience (csv), quand elles existent
     if args.regime == "fondateur":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
         directions = importlib.util.module_from_spec(spec)
@@ -398,6 +405,31 @@ def main():
         if len(vie) != expected:
             raise SystemExit("la population rejouée n'est pas celle de l'expérience")
 
+    # Part des cerveaux à nœud de contrôle (PTBN) sur toute l'expérience, pour cette
+    # population et en moyenne dans le régime neutre (relevés de l'expérience)
+    trace = None
+    spec = {"impulsion": ("témoin", "window_end", "neutre"),
+            "mutation-poids": ("témoin", "window_end", "neutre"),
+            "saisons-interne": ("saisons", "year_end", "neutre à saisons"),
+            "hiver-vide": ("saisons", "year_end", "neutre à saisons")}.get(args.regime)  # fmt: skip
+    if spec and series is not None and series.exists():
+        regime, tcol, neutral = spec
+        mine, others = {}, {}
+        with open(series) as handle:
+            for row in csv.DictReader(handle):
+                t, v = int(row[tcol]), row["controle_cerveau"]
+                if v in ("", "nan") or t > args.steps:
+                    continue
+                if row["regime"] == regime and int(row["replicate"]) == args.replicate:
+                    mine[t] = float(v)
+                elif row["regime"] == neutral:
+                    others.setdefault(t, []).append(float(v))
+        times = sorted(mine)
+        trace = {
+            "t": times,
+            "value": [round(mine[t], 4) for t in times],
+            "neutre": [round(float(np.mean(others[t])), 4) if t in others else None for t in times],
+        }
     data = {
         "regime": args.regime,
         "mu": args.mu,
@@ -417,6 +449,9 @@ def main():
         "interne": interne,
         "strength": vie.strength,
         "kinds": [*CERVEAU_KINDS, "imagination"] if interne else KINDS,
+        "ptbn_uniforme": exact_brain_kinds(vie.bound)["controle_cerveau"] if interne else None,
+        "trace": trace,
+        "steps": args.steps,
         "brain": ARCH.n_brain,
         "ticks": vie.corps.ticks,
         "scenes": scenes,
