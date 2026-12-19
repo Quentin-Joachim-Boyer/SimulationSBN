@@ -57,4 +57,65 @@ qu'au résultat 17.
 
 ## Résultat
 
-(à compléter après l'exécution)
+Exécuté le 19 décembre (`experiments/generations/run.py`, 3 minutes). **Contrôle tenu** :
+les effectifs des 48 populations sont identiques à ceux du résultat 17, fenêtre par
+fenêtre ; les compteurs n'ont rien changé à la simulation. Figure :
+`experiments/generations/out/generations.png`.
+
+| | témoin | neutre |
+|---|---|---|
+| génération moyenne à 20 000 pas | 334 ± 34 (213 à 383) | 202 ± 6 (189 à 213) |
+| mutations par génération (à la fin) | 0,145 ± 0,027 | 0,253 ± 0,015 |
+| pas correspondant aux générations 95 à 189 | 5 800 à 11 500 | 9 500 à 18 800 |
+
+1. **Rythme : tenue pour le rapport, fausse pour les valeurs.** Le témoin fait 1,66 fois
+   plus de générations par pas que le neutre (dans [1,5 ; 2,5]). Mais j'avais prédit 190 et
+   100 générations, et il y en a 334 et 202 : mon calcul oubliait qu'une division fait
+   passer **deux** agents à la génération suivante (le parent et l'enfant), si bien que la
+   génération moyenne de la population avance de 2 × (naissances par agent et par pas).
+   Corrigé : 2 × 0,005 × 20 000 = 200 pour le neutre (202 observées) ; environ 380 pour le
+   témoin (334 observées, le départ étant plus lent).
+2. **Sélection purifiante : tenue.** Le neutre porte 0,253 mutation par génération, la
+   valeur attendue sans sélection (mu / 2 = 0,25). Le témoin n'en porte que 0,145
+   (p < 0,0001) : le long des lignées qui survivent, plus de 40 % des mutations ont été
+   éliminées. La sélection est donc forte, et la mutation de 0,5 en grande partie filtrée.
+3. **Structure à génération égale : en partie réfutée.** Comparés aux mêmes générations (95
+   à 189) :
+   - aucune partie contrôle n'est enrichie, mais la PC de 1 nœud lue sur les poids devient
+     **plus rare** que dans le neutre (4,9 % contre 11,3 %, p = 0,0006 ; elle ne différait
+     pas à pas égal, p = 0,27) ;
+   - les PC lues sur la dynamique restent plus rares (31 % contre 58 % et 17 % contre 35 %,
+     p < 0,0001) ;
+   - l'imagination devient **plus fréquente** que dans le neutre (81 % contre 64 %,
+     p = 0,0034 ; indistincte à pas égal, p = 0,49).
+
+   La raison est visible sur la figure : dans le témoin, l'imagination reste vers 85 %
+   jusqu'à la génération 170 environ, puis redescend au niveau du neutre vers la
+   génération 250. La comparaison à pas égal (seconde moitié, générations 170 à 334 pour le
+   témoin) attrapait la descente ; la comparaison à génération égale attrape le plateau.
+   Les deux sont exactes ; ce qu'elles montrent ensemble, c'est que rien n'est stationnaire
+   et que la conclusion dépend de la fenêtre.
+
+**Comportement en générations.** La dépendance au stimulus atteint environ 50 points vers
+la génération 100 (pas 6 000 dans le témoin) et reste vers 55 ensuite.
+
+## Ce qu'on en tire pour la suite
+
+- **Compter en générations change des conclusions.** Comparer à pas égal donne au témoin
+  1,7 fois plus de temps d'évolution que le neutre. À génération égale, l'appauvrissement en
+  parties contrôle est plus net, et l'imagination apparaît transitoirement favorisée.
+- **Proposition de protocole** : fixer la durée de chaque régime en générations (la
+  génération moyenne de la population) plutôt qu'en pas, et comparer les régimes à
+  génération égale.
+- **Coût** : c'est le neutre qui coûte le plus cher par génération (400 agents qui se
+  renouvellent deux fois moins vite : environ 3,6 fois plus de pas-agents par génération
+  que le témoin).
+- **Pour le témoin positif** : le comportement se met en place en une centaine de
+  générations ; on peut s'en servir comme repère de durée.
+
+## Limites
+
+Une graine ; la génération moyenne mélange des lignées de rythmes différents ; au-delà de la
+génération 200, les courbes du témoin reposent sur moins de populations ; la règle de G* a
+été fixée avant, mais le choix entre « génération égale » et « pas égal » change deux
+conclusions, ce qui invite à la prudence sur les deux ; tests non corrigés.

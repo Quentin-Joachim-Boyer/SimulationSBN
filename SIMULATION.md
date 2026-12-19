@@ -186,6 +186,12 @@ deux nœuds de contrôle, PC lues sur la dynamique).
   n'y coûtent rien).
 - **Loi uniforme** : la structure d'un cerveau aux poids tirés au hasard (tableau de la
   section 9), vers laquelle le neutre converge.
+- **Générations** (depuis le 19 décembre) : chaque agent porte le nombre de divisions de
+  sa lignée (`Vie.generation` ; une division fait passer le parent et l'enfant à la
+  génération suivante) et le nombre de mutations qu'elle porte (`Vie.mutations`). La
+  génération moyenne de la population avance de 2 × (naissances par agent et par pas).
+  Le témoin fait environ 1,7 fois plus de générations par pas que le neutre ; comparer à
+  pas égal lui donne donc plus de temps d'évolution (`journal/2026-12-19_generations.md`).
 - **Protocole** : 24 populations indépendantes par régime, graine 0 (chaque population a
   son propre flux de nombres aléatoires), 20 000 pas. Une valeur par population : la
   moyenne des fenêtres de la seconde moitié (pas 10 001 à 20 000). Deux régimes se
