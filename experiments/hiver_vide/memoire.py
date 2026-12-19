@@ -30,7 +30,7 @@ def one(r: int):
     steps = round(20_000 / si.YEAR) * si.YEAR
     eat_j = vie.corps.motors.index("ingérer")
     run: dict[int, int] = {}  # agent -> pas depuis son dernier stimulus à 1
-    tally = np.zeros((len(BINS), 2))  # (agents, mangent) par classe
+    tally = np.zeros((2, len(BINS), 2))  # (toutes saisons, hiver seul) × classe × (agents, mangent)
     while vie.t < steps:
         if vie.t >= steps - LAST:
             idents = vie.ident.tolist()
@@ -38,9 +38,12 @@ def one(r: int):
                 run[ident] = 0 if vie.sensor[k] else run.get(ident, 0) + 1
             runs = np.array([run[i] for i in idents])
             eats = vie.motor[:, eat_j]
+            winter = not vie.monde.is_summer(vie.t)
             for b, (lo, hi, _) in enumerate(BINS):
                 sel = (runs >= lo) & (runs <= hi)
-                tally[b] += [sel.sum(), eats[sel].sum()]
+                tally[0, b] += [sel.sum(), eats[sel].sum()]
+                if winter:  # mêmes agents d'une classe à l'autre (presque aucun mort)
+                    tally[1, b] += [sel.sum(), eats[sel].sum()]
         vie.step()
     return r, len(vie), tally
 
@@ -53,9 +56,16 @@ def main():
     alive = [r for r, x in sorted(final.items()) if x["effectif_hiver"] not in ("", "nan")]
     with Pool(2) as pool:
         results = pool.map(one, alive)
+    for season in (0, 1):
+        show(results, final, season)
+
+
+def show(results, final, season):
+    print("\n" + ("toutes saisons" if season == 0 else "hiver seulement (vérification après coup)"))
     print("pop  économie  effectif   part qui mange selon les pas depuis le dernier stimulus à 1")
     print(" " * 26 + "".join(f"{label:>10}" for *_, label in BINS) + "     lecture")
-    for r, size, tally in results:
+    for r, size, both in results:
+        tally = both[season]
         x = final[r]
         assert size == int(float(x["effectif_hiver"])), "population rejouée différente"
         economy = 100 * float(x["economie_hiver"])
@@ -67,8 +77,8 @@ def main():
         )
         print(f"{r:3d}  {economy:7.1f}  {size:7d}   {cells}     {reading} ({drop:+.0f})")
     print("(économie : dernière année ; nombres d'agents par classe en bas)")
-    for r, _, tally in results:
-        print(f"{r:3d}" + " " * 23 + "".join(f"{int(n):10d}" for n in tally[:, 0]))
+    for r, _, both in results:
+        print(f"{r:3d}" + " " * 23 + "".join(f"{int(n):10d}" for n in both[season][:, 0]))
 
 
 if __name__ == "__main__":

@@ -184,9 +184,63 @@ survivantes, avec le biais dit plus haut, et je le rapporterai en tête du résu
 générations sont plus lentes qu'au seuil 40 ; les comparaisons à génération égale en
 tiennent compte.
 
-## Résultat
+## Résultat (résultat 21)
 
-(à compléter ; l'analyse complémentaire ci-dessous est écrite avant d'être lancée)
+`experiments/saisons_interne/run.py --vide --hiver 14 --division 100` (24 populations par
+régime, 213 années de 94 pas = 20 022 pas ; sorties `out/hiver_vide_14_division_100.*`).
+
+**Extinctions : 10 populations sur 24 dans le régime saisons** (moins de la moitié : les
+comparaisons portent sur les 14 survivantes, avec le biais annoncé) ; aucune dans les
+régimes sans saisons et neutre. Les 10 éteintes l'ont été entre les pas 2 256 et 14 664
+(générations 6 à 49), sans avoir appris à économiser en hiver (économie ≈ 0 dans leurs
+20 dernières années).
+
+**Deux groupes nets parmi les survivantes** (économie d'hiver de la dernière année) :
+
+| groupe | populations | économie d'hiver | effectif final |
+|---|---|---|---|
+| économisent | 1, 4, 5, 7, 12, 13, 14, 20, 22 (et 11) | 18 à 42 points (11 : 9) | 51 à 100 |
+| n'économisent pas | 8, 15, 16, 17 | 0 à 3,5 points | 16 à 47 |
+
+Moyennes (saisons / sans saisons / neutre ; permutation saisons contre sans saisons, contre
+neutre). Génération égale : fenêtre [13,6 ; 27,3], courte et précoce parce que le neutre
+n'atteint que 29 générations au seuil 100 (sans saisons 95, survivantes du régime saisons
+45 à 104).
+
+| mesure | génération égale | p (neutre) | pas égal, 2e moitié | p (neutre) |
+|---|---|---|---|---|
+| économie d'hiver (points) | 13,4 ± 16,1 / — / 6,9 ± 3,3 | 0,064 | 20,1 ± 17,0 / — / 7,1 ± 3,4 | **0,0012** |
+| bouger, hiver − été (points) | −11,4 / — / −14,4 | 0,41 | −11,1 / — / −14,5 | 0,30 |
+| gain net d'une tentative en hiver | −1,07 / — / −1,00 | | −1,09 / — / −1,00 | |
+| PSBN (%) | 0,06 / 0,90 / 3,48 | < 0,0001 (sans : 0,0039) | 0,07 / 1,11 / 3,53 | < 0,0001 |
+| PC dynamique de 2 nœuds (%) | 17,4 / 14,0 / 34,5 | 0,012 | 14,5 / 20,3 / 34,7 | **0,0027** |
+| PC dynamique de 1 nœud (%) | 40,0 / 33,7 / 58,2 | 0,025 | 39,8 / 28,8 / 58,4 | 0,019 |
+| PTBN (%) | 12,1 / 7,7 / 8,7 | 0,51 | 12,3 / 5,2 / 8,8 | 0,57 |
+| PC de 2 nœuds, poids (%) | 8,5 / 8,0 / 11,2 | 0,55 (sans : 0,92) | 9,1 / 6,4 / 11,2 | 0,71 |
+
+Hypothèses :
+1. **Contrôle : confirmée.** Aucune extinction hors du régime saisons ; neutre à la loi
+   uniforme (écarts ≤ 1,8 point) ; gain d'hiver négatif.
+2. **L'hiver est reconnu : à moitié.** À génération égale (le critère écrit), 13,4 points
+   mais p = 0,064 : non confirmée. À pas égal, 20 points contre 7, p = 0,0012. L'économie
+   monte régulièrement avec les générations (figure) jusqu'à environ 22 points ; la fenêtre
+   à génération égale s'arrête avant. **Premier essai de saisons où une réponse à l'hiver
+   apparaît**, dans 10 populations sur 24, avec le biais de survie : les populations qui
+   n'apprennent pas meurent ou restent petites. L'économie du neutre (7 points) vient de ce
+   que le stimulus y est toujours à 0 en hiver, pas d'une sélection.
+3. **On bouge moins en hiver : réfutée** (−11 points, comme le neutre, p ≥ 0,30).
+4. **Structure.** Contre le neutre : PSBN et PC dynamiques appauvries (p < 0,01 pour la PSBN
+   et, à pas égal, pour la PC dynamique de 2 nœuds), comme dans le régime sans saisons et
+   comme au résultat 17 : un effet de la sélection en général, pas de l'hiver. Contre sans
+   saisons : seule la PSBN diffère (0,06 contre 0,90 %, p = 0,0039). Le PTBN est plus haut
+   avec l'hiver vide (12 % contre 5 à 9 %), mais avec une dispersion énorme (± 22 à 27) et
+   p ≥ 0,29. Aucune mesure de structure ne distingue les populations qui économisent.
+5. **Signal du résultat 20 : réfutée** (PC de 2 nœuds par les poids, 8,5 contre 8,0 %,
+   p = 0,92).
+
+Visualisation : population 1, la première qui survit (la population 0 s'est éteinte au pas
+3 760) ; c'est aussi l'une de celles qui économisent (38 points). Rejouée à l'identique
+(effectif final 70, comme mesuré).
 
 ### Analyse complémentaire : réflexe ou mémoire ?
 
@@ -208,3 +262,40 @@ Attente (Claude) : « compte » pour la plupart des 10 populations qui économis
 réflexe (« stimulus à 0 → ne pas manger ») arrêterait aussi de manger en été après chaque
 échec, et l'agent ne pourrait plus repartir. Pour les 4 qui n'économisent pas : courbe plate
 et haute.
+
+
+Résultat (`memoire.py`, 40 s ; 14 populations rejouées, effectifs finaux vérifiés) :
+
+| pop. | économie | 0 | 1 à 2 | 3 à 5 | 6 à 10 | > 10 | lecture (toutes saisons) | 1 à 2 → > 10, **hiver seul** |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 38 | 100 | 52 | 40 | 62 | 51 | réflexe | 53 → 38 (compte) |
+| 4 | 34 | 100 | 79 | 51 | 52 | 51 | compte | 73 → 58 (compte) |
+| 5 | 40 | 100 | 75 | 67 | 44 | 54 | compte | 50 → 59 |
+| 7 | 18 | 100 | 76 | 98 | 61 | 79 | réflexe | 52 → 96 (oscille) |
+| 11 | 9 | 100 | 90 | 83 | 84 | 79 | compte | 89 → 82 |
+| 12 | 34 | 100 | 74 | 70 | 41 | 54 | compte | 51 → 64 (oscille) |
+| 13 | 35 | 100 | 73 | 70 | 42 | 55 | compte | 51 → 65 (oscille) |
+| 14 | 36 | 100 | 76 | 70 | 43 | 53 | compte | 51 → 60 |
+| 20 | 29 | 100 | 61 | 62 | 47 | 54 | réflexe | 52 → 63 (oscille) |
+| 22 | 42 | 100 | 74 | 57 | 57 | 51 | compte | 54 → 42 (compte) |
+| 8, 15, 16, 17 | 0 à 3 | 100 | 100 | 99 à 100 | 99 à 100 | 95 à 99 | réflexe (plat) | plat, 98 à 100 |
+
+Selon la lecture fixée d'avance (toutes saisons) : « compte » pour 7 des 10 populations qui
+économisent, plat pour les 4 autres ; attente confirmée en apparence.
+
+**Mais cette lecture est biaisée** (vu après coup) : en été, un agent qui ne mange pas
+accumule de longues suites de 0 ; les classes longues sont donc peuplées d'agents qui
+mangent peu, sans que personne ne compte. Vérification décidée après coup : la même mesure
+en hiver seulement, où tous les agents voient la même suite de 0 et où presque aucun ne
+meurt (les mêmes agents d'une classe à l'autre). En hiver, la part qui mange tombe **d'un
+coup** de 100 % à environ 50 % dès le premier 0, puis **oscille** d'une classe à l'autre
+(51, 67, 41, 64 % pour les populations 12 et 13) au lieu de baisser ; seules 1, 4 et 22
+baissent encore de 12 à 16 points.
+
+Lecture : l'économie d'hiver est surtout un **réflexe sur le dernier stimulus**
+(« énergie montée → manger ; sinon, manger une fois sur deux à peu près »), porté par une
+dynamique du cerveau qui oscille. Ce réflexe suffit : en été, l'agent qui vient d'échouer
+remange vite ; en hiver, il dépense moitié moins. Il demande un état interne (une
+oscillation), mais pas de compter les échecs. Preuve d'un comptage : au plus 3 populations,
+à confirmer par une épreuve contrôlée (donner à chaque génotype la suite de stimulus 1, 0,
+0, 0… et lire son moteur « ingérer »).
