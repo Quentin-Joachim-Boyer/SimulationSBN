@@ -186,6 +186,9 @@ class Monde:
     # Première année plus longue (19 décembre) : le premier été dure ``premier_ete`` pas (s'il
     # dépasse ``summer``) ; les années suivantes sont inchangées.
     premier_ete: int = 0
+    # Hivers progressifs (19 décembre) : l'hiver de l'année k dure min(winter, hiver_rampe
+    # × (k + 1)) pas, puis ``winter`` une fois atteint.
+    hiver_rampe: int = 0
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture"):
@@ -198,8 +201,12 @@ class Monde:
             raise ValueError("le recyclage crée de l'énergie : incompatible avec la conservation")
         if self.cadavres and not self.accident:
             raise ValueError("sans accident, un mort n'a plus d'énergie à laisser")
-        if self.premier_ete and self.summer is None:
-            raise ValueError("un premier été plus long demande des saisons")
+        if (self.premier_ete or self.hiver_rampe) and self.summer is None:
+            raise ValueError(
+                "un premier été plus long ou des hivers progressifs demandent des saisons"
+            )
+        if self.hiver_rampe < 0:
+            raise ValueError("hiver_rampe doit être positif")
         if self.hiver_vide and (self.summer is None or self.conservation):
             raise ValueError("un hiver vide demande des saisons, et un apport extérieur")
 
@@ -216,7 +223,20 @@ class Monde:
         if self.summer is None:
             return True
         t -= self.extra_summer  # le premier été allongé décale tout le calendrier
-        return t < 0 or t % (self.summer + self.winter) < self.summer
+        if t < 0:
+            return True
+        k = 0
+        while self.hiver_rampe and self.winter_length(k) < self.winter:  # hivers progressifs
+            length = self.summer + self.winter_length(k)
+            if t < length:
+                return t < self.summer
+            t -= length
+            k += 1
+        return t % (self.summer + self.winter) < self.summer
+
+    def winter_length(self, k: int) -> int:
+        """Durée de l'hiver de l'année ``k`` (k = 0 : la première)."""
+        return min(self.winter, self.hiver_rampe * (k + 1)) if self.hiver_rampe else self.winter
 
     @property
     def extra_summer(self) -> int:

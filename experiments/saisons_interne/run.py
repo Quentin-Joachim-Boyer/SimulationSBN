@@ -45,13 +45,14 @@ def build(
     cap: int = 5,
     inflow: float = 200.0,
     premier: int = 0,
+    rampe: int = 0,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
     division, dans les trois régimes."""
     sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
                    move_cost=move, food_cap=cap, inflow=inflow)  # fmt: skip
-    saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier)
+    saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier, hiver_rampe=rampe)
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
         "sans saisons": (sans, BLUE),
@@ -64,6 +65,17 @@ SEED_ID, STEM = 13, "saisons_interne"  # flux de nombres aléatoires et nom des 
 CORPS = ci.CORPS  # perception en contrôle ; configure(forcage=1) : en impulsion
 TAUX = 1  # multiplie le taux de mutation (journal 2026-12-19_mutation-famine)
 EXTRA = 0  # pas d'été ajoutés au début (première année plus longue)
+RAMPE = 0  # hivers progressifs : l'hiver s'allonge de RAMPE pas par an jusqu'à WINTER
+
+
+def winter_of(y: int) -> int:
+    """Durée de l'hiver de l'année ``y``."""
+    return min(WINTER, RAMPE * (y + 1)) if RAMPE else WINTER
+
+
+def year_end(y: int) -> int:
+    """Pas de la fin de l'année ``y`` (y = 0 : la première)."""
+    return EXTRA + sum(SUMMER + winter_of(k) for k in range(y + 1))
 
 
 def configure(
@@ -79,16 +91,17 @@ def configure(
     summer: int = 80,
     taux: int = 1,
     premier: int = 0,
+    rampe: int = 0,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
-    global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX, EXTRA
-    TAUX = taux
+    global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX, EXTRA, RAMPE
+    TAUX, RAMPE = taux, rampe
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
     CORPS = replace(ci.CORPS, forcage=forcage)  # mêmes flux : mêmes populations au départ
-    REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier)
+    REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe)
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -111,6 +124,8 @@ def configure(
         STEM += f"_taux{taux}"
     if EXTRA:  # première année plus longue (journal 2026-12-19_premier-ete)
         STEM += f"_premier{premier}"
+    if rampe:  # hivers progressifs (journal 2026-12-19_hivers-progressifs)
+        STEM += f"_rampe{rampe}"
 
 
 NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
@@ -147,7 +162,7 @@ def one_population(task):
     series = np.full((len(NAMES), years), np.nan)
     for y in range(years):
         sizes = []
-        for length in (SUMMER + (EXTRA if y == 0 else 0), WINTER):
+        for length in (SUMMER + (EXTRA if y == 0 else 0), winter_of(y)):
             for _ in range(length):
                 if len(vie):
                     vie.step()
@@ -234,10 +249,11 @@ def main():
     parser.add_argument("--ete", type=int, default=SUMMER, help="durée de l'été, en pas")
     parser.add_argument("--taux", type=int, default=1, help="multiplie le taux de mutation")
     parser.add_argument("--premier-ete", type=int, default=0, help="durée du premier été")
+    parser.add_argument("--rampe", type=int, default=0, help="hivers progressifs : +n pas par an")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
-              args.apport, args.ete, args.taux, args.premier_ete)  # fmt: skip
+              args.apport, args.ete, args.taux, args.premier_ete, args.rampe)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
@@ -305,7 +321,7 @@ def main():
         for g, series in results.items():
             for r in range(args.rep):
                 for y in range(args.years):
-                    writer.writerow([g, r, EXTRA + (y + 1) * YEAR, *series[:, r, y].round(5)])
+                    writer.writerow([g, r, year_end(y), *series[:, r, y].round(5)])
     suptitle = (
         f"Saisons cachées, capteur dans le cerveau, mutation par poids — {args.rep} populations "
         "par régime : moyenne par année, et bande entre quartiles"

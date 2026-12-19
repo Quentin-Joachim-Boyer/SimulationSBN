@@ -331,6 +331,7 @@ def main():
     parser.add_argument("--hiver", type=int, default=14, help="hiver-vide : durée de l'hiver")
     parser.add_argument("--ete", type=int, default=80, help="hiver-vide : durée de l'été")
     parser.add_argument("--premier-ete", type=int, default=0, help="hiver-vide : premier été")
+    parser.add_argument("--rampe", type=int, default=0, help="hiver-vide : hivers progressifs")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -451,20 +452,20 @@ def main():
         module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete, taux=args.taux,
-                         premier=args.premier_ete)  # fmt: skip
+                         premier=args.premier_ete, rampe=args.rampe)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
             else None
         )
         if not explicit:  # l'expérience compte des années entières de 94 pas
-            args.steps = round(20_000 / module.YEAR) * module.YEAR + module.EXTRA
+            args.steps = module.year_end(round(20_000 / module.YEAR) - 1)
         vie = module.naissance("saisons", args.replicate, args.seed)
         monde, corps = vie.monde, vie.corps
         args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
         nodes = ["capteur", "c1", "c2", *corps.motors]
-        default = round(20_000 / module.YEAR) * module.YEAR + module.EXTRA
+        default = module.year_end(round(20_000 / module.YEAR) - 1)
         stem = module.STEM + (f"_{args.steps}pas" if args.steps != default else "")
         series = SAISONS_INT.parent / "out" / f"{stem}.csv"
         if series.exists():
@@ -518,16 +519,18 @@ def main():
     if season is not None:  # scènes calées sur l'hiver (Quentin, 19 décembre au soir)
         year, summer, extra = season
         args.frames = max(args.frames, year + 50)  # 50 pas avant l'hiver, l'hiver, l'été suivant
-
-        def winter(k):  # la scène commence 50 pas avant le k-ième hiver (k = 0 : le premier)
-            return extra + k * year + summer - 50
-
-        middle = next(k for k in range(10**6) if winter(k) >= 2_000 + extra)
-        last = max(k for k in range(10**6) if winter(k) + args.frames <= args.steps or k == 0)
-        scenes_plan = [("Départ", 0), (f"Hiver {middle + 1}", winter(middle)),
-                       (f"Hiver {last + 1}", winter(last))]  # fmt: skip
-        if extra:  # premier été allongé : une scène de plus, pour le premier hiver
-            scenes_plan.insert(1, ("Hiver 1", winter(0)))
+        # débuts des hivers, lus sur le calendrier du monde (premier été allongé, hivers
+        # progressifs compris) ; une scène commence 50 pas avant un hiver
+        cal = vie.monde
+        starts = [t for t in range(1, args.steps) if cal.is_summer(t - 1) and not cal.is_summer(t)]
+        full = next(k for k, t in enumerate(starts)
+                    if all(not cal.is_summer(t + i) for i in range(cal.winter)))  # fmt: skip
+        middle = next(k for k, t in enumerate(starts) if t - 50 >= max(2_000, starts[full] + year))
+        last = max(k for k, t in enumerate(starts) if t - 50 + args.frames <= args.steps)
+        scenes_plan = [("Départ", 0), (f"Hiver {middle + 1}", starts[middle] - 50),
+                       (f"Hiver {last + 1}", starts[last] - 50)]  # fmt: skip
+        if extra or cal.hiver_rampe:  # le premier hiver complet a sa propre scène
+            scenes_plan.insert(1, (f"Hiver {full + 1}", starts[full] - 50))
     for name, start in scenes_plan:
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
@@ -628,6 +631,8 @@ def main():
         suffix += f"_ete{args.ete}"
     if args.premier_ete:
         suffix += f"_premier{args.premier_ete}"
+    if args.rampe:
+        suffix += f"_rampe{args.rampe}"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

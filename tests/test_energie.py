@@ -194,3 +194,14 @@ def test_first_summer_lasts_longer_then_years_are_unchanged():
     assert Monde(summer=6, winter=4, premier_ete=3).extra_summer == 0  # plus court : sans effet
     with pytest.raises(ValueError):
         Monde(premier_ete=10)
+
+
+def test_progressive_winters_grow_then_stay():
+    m = Monde(summer=6, winter=5, hiver_rampe=2)  # hivers de 2, 4, puis 5 pas
+    seasons = "".join("é" if m.is_summer(t) else "h" for t in range(40))
+    assert seasons == "éééééé" + "hh" + "éééééé" + "hhhh" + ("éééééé" + "hhhhh") * 2
+    assert [m.winter_length(k) for k in range(4)] == [2, 4, 5, 5]
+    long = Monde(summer=6, winter=5, hiver_rampe=2, premier_ete=9)  # avec un premier été allongé
+    assert "".join("é" if long.is_summer(t) else "h" for t in range(17)) == "é" * 9 + "hh" + "é" * 6
+    with pytest.raises(ValueError):
+        Monde(hiver_rampe=2)
