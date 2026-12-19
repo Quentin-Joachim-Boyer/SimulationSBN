@@ -19,3 +19,4 @@ l'expérience correspondante (graine 0, population 0).
 | `monde_2d_hiver-vide_100016pas_pop1.html` | la même, prolongée à 100 016 pas (cinq scènes ; `--replicate 1 --steps 100016`) | `journal/2026-12-19_hiver-vide-long.md` |
 | `monde_2d_impulsion_pop0.html` | témoin du capteur dans le cerveau, mutation par poids, perception en impulsion (le stimulus n'agit qu'au premier des trois pas internes) | `journal/2026-12-19_perception-impulsion.md` |
 | `monde_2d_impulsion_taux4_pop0.html` | la même, mutation ×4 (1/24 par poids ; `--taux 4`) | `journal/2026-12-19_taux-mutation.md` |
+| `monde_2d_hiver-vide-impulsion_pop0.html` | hiver vide (14 pas, division à 100), perception en impulsion ; population 0, la première qui survit | `journal/2026-12-19_hiver-impulsion.md` |

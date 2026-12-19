@@ -44,6 +44,71 @@ d'avance, comme au résultat 21).
    (39 contre 24 %). Moyennement confiant.
 6. **Structure.** Pas de prédiction de sens ; je rapporte les différences.
 
-## Résultat
+## Résultat (résultat 25)
 
-(à compléter après l'exécution)
+Exécution : 3 minutes par règle. **Résultat 21 relancé identique** (effectifs et PTBN, toutes
+années, toutes populations).
+
+**Extinctions : 10 sur 24 dans les deux règles** (pas les mêmes populations : en impulsion
+1, 2, 6, 9, 10, 11, 14, 17, 21, 22 ; en contrôle 0, 2, 3, 6, 9, 10, 18, 19, 21, 23) ; aucune
+ailleurs.
+
+Impulsion contre contrôle, 14 populations vivantes de chaque côté (`compare_impulsion.py`) :
+
+| mesure | génération égale [21 ; 43] : contrôle / impulsion | p | pas égal (2e moitié) | p |
+|---|---|---|---|---|
+| effectif en hiver | 39 / 23 | 0,042 | 50 / 30 | 0,025 |
+| économie d'hiver (points) | 20,9 / **34,0** | 0,026 | 23,0 / **36,0** | 0,022 |
+| bouger, hiver − été (points) | −14,1 / **−25,2** | 0,080 | −12,8 / **−24,2** | 0,049 |
+| manger en été (%) | 96,1 / 92,5 | 0,0045 | 95,3 / 92,1 | 0,0080 |
+| manger en hiver (%) | 75,3 / 58,5 | 0,018 | 72,4 / 56,1 | 0,015 |
+| dépendance au stimulus (points) | −17 / −32 | 0,046 | −14 / −31 | 0,014 |
+| boucles positives (%) | 37 / 22 | 0,15 | 39 / 22 | 0,092 |
+| PTBN (%) | 13,0 / 11,8 | 0,89 | 14,1 / 10,8 | 0,77 |
+
+Contre son neutre (script du run, pas égal) : économie d'hiver 33,6 contre 2,7 points,
+bouger hiver − été −25,4 contre −5,8 (p < 0,0001) ; boucles 22,8 contre 40,6 %
+(p = 0,0015) ; aucune mesure de structure ne diffère.
+
+**Le rythme, pas à pas** (`rythme.py`, analyse décidée après coup, 4 000 derniers pas) :
+part des agents qui mangent selon le nombre exact de pas depuis le dernier stimulus à 1,
+en hiver :
+
+| pop. | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | … |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 18 | 100 | 3 | 99 | 1 | 99 | 3 | 99 | 1 | 99 | … |
+| 4 | 100 | 20 | 98 | 18 | 98 | 18 | 98 | 18 | 98 | … |
+| 0 | 100 | 31 | 75 | 31 | 75 | 31 | 75 | 31 | 74 | … |
+
+Après le dernier stimulus, les agents mangent **un pas sur deux, aux pas pairs** : un
+rythme de période 2 calé sur le dernier repas, le même en été et en hiver.
+
+L'analyse fixée d'avance (`memoire.py --impulsion`, en hiver seulement) lit « compte » pour
+11 des 13 populations qui économisent. **Cette lecture est un artefact** : la classe
+« 1 à 2 » contient un pas pair et un impair (environ 50 %), « 3 à 5 » un pair et deux
+impairs (environ 35 %), « 6 à 10 » trois pairs et deux impairs (environ 60 %) ; la parité
+des classes fabrique la baisse. Le même artefact explique les « compte » et « monte » du
+résultat 22 (courbes 53, 36, 61, 36 %). La règle de lecture était mal conçue (erreur de
+Claude) ; la bonne mesure est la part qui mange pas par pas.
+
+Hypothèses :
+1. **Contrôle : confirmée.**
+2. **Au moins autant d'extinctions : confirmée** (10 sur 24, comme en contrôle).
+3. **Économie d'hiver plus faible qu'en contrôle : réfutée**, plutôt l'inverse (36 contre
+   23 points, p = 0,022, sous le seuil).
+4. **Comptage : réfuté sur le fond** (rythme de période 2, pas de comptage ; la lecture
+   « compte » de la règle est un artefact de parité).
+5. **Plus de boucles positives qu'en contrôle : réfutée** (22 contre 39 %, p = 0,09 ; contre
+   son neutre, l'impulsion les appauvrit, p = 0,0015).
+6. **Structure** : aucune différence au seuil de 0,01, ni contre le contrôle, ni contre le
+   neutre (sauf les boucles).
+
+Lecture : en impulsion, la même stratégie que les résultats 21 et 22 (manger un pas sur deux
+après un échec), mais plus nette (le rythme pair est presque parfait dans plusieurs
+populations) et accompagnée d'**un déplacement réduit en hiver** (−25 points, contre −6 au
+neutre), ce que le contrôle n'avait jamais montré, même à 100 000 pas. Le prix : des
+populations plus petites (30 contre 50 agents). Toujours pas de comptage : avec 2 nœuds
+libres et un rythme qui suffit, rien ne pousse à compter.
+
+Visualisation : la page de travail rejoue la population 0, la première qui survit
+(effectif final vérifié : 67) ; l'arbre montre un ancêtre commun né au pas 6 074.
