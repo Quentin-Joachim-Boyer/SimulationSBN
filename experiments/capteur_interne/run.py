@@ -53,15 +53,16 @@ PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
 _classify = CerveauClassifier()  # un par processus
 
 
-def imagination(population: np.ndarray) -> float:
-    """Part des agents dont c1 ou c2 peut allumer le capteur sans stimulus (poids > 0)."""
-    return float((population[:, 1:3, 0] > 0).any(axis=1).mean())
+def imagination(population: np.ndarray, n: int = 3) -> float:
+    """Part des agents dont un autre nœud du cerveau (c1, c2, …) peut allumer le capteur sans
+    stimulus (poids > 0). ``n`` : nœuds du cerveau."""
+    return float((population[:, 1:n, 0] > 0).any(axis=1).mean())
 
 
-def boucles(population: np.ndarray) -> float:
-    """Part des nœuds du cerveau (s, c1, c2) qui ont une boucle positive sur eux-mêmes : un
+def boucles(population: np.ndarray, n: int = 3) -> float:
+    """Part des nœuds du cerveau (s, c1, c2, …) qui ont une boucle positive sur eux-mêmes : un
     nœud allumé tend à le rester (une mémoire possible). Loi uniforme : BOUND / (2 BOUND + 1)."""
-    return float((np.diagonal(population[:, :3, :3], axis1=1, axis2=2) > 0).mean())
+    return float((np.diagonal(population[:, :n, :n], axis1=1, axis2=2) > 0).mean())
 
 
 def null_law() -> dict[str, float]:

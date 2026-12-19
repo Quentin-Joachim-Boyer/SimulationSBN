@@ -64,6 +64,10 @@ class Corps:
     ``forcage`` est le nombre de pas internes, parmi les ``ticks``, pendant lesquels le
     monde tient e allumé quand le stimulus est présent : ``None`` (tous, la règle d'origine,
     un contrôle) ou 1 (une impulsion, comme un récepteur phasique).
+
+    ``cerveau`` (19 décembre, nuit) : nombre de nœuds du cerveau avec le capteur interne
+    (s, c1, …), 3 dans la version de référence. Le poids du stimulus est ``cerveau × B + 1``,
+    toujours plus que tout ce que le cerveau peut ajouter au capteur.
     """
 
     motors: tuple[str, ...] = ()
@@ -71,6 +75,7 @@ class Corps:
     ticks: int = 1
     capteur_interne: bool = False
     forcage: int | None = None
+    cerveau: int = ARCH.n_brain
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -81,6 +86,10 @@ class Corps:
             raise ValueError("forcage : capteur interne, et entre 1 et ticks pas internes")
         if self.capteur_interne and not self.motors:
             raise ValueError("le capteur interne demande des moteurs pour porter les actions")
+        if self.cerveau != ARCH.n_brain and not self.capteur_interne:
+            raise ValueError("un cerveau d'une autre taille demande le capteur interne")
+        if self.cerveau < 1:
+            raise ValueError("le cerveau a au moins un nœud")
         unknown = set(self.motors) - set(ROLES)
         if unknown or len(set(self.motors)) != len(self.motors):
             raise ValueError(f"moteurs inconnus ou répétés : {self.motors}")
@@ -93,7 +102,7 @@ class Corps:
     @property
     def arch(self) -> Architecture:
         n_in = 0 if self.capteur_interne else ARCH.n_in
-        return Architecture(n_in, ARCH.n_brain, len(self.motors))
+        return Architecture(n_in, self.cerveau, len(self.motors))
 
     @property
     def lagged(self) -> bool:
@@ -295,12 +304,13 @@ class Vie:
         n, d = len(self.population), self.corps.arch.d
         if self.population.shape[1:] != (d, d):
             raise ValueError(f"génotypes de forme {self.population.shape[1:]}, attendu {(d, d)}")
-        self.brain = rng.integers(0, 2, size=(n, ARCH.n_brain))
+        n_brain = self.corps.arch.n_brain
+        self.brain = rng.integers(0, 2, size=(n, n_brain))
         self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
-        self.strength = stimulus_strength(bound)
+        self.strength = stimulus_strength(bound, n_brain)
         if self.corps.capteur_interne:
             self.brain[:, 0] = 1  # le capteur part allumé, comme le stimulus
-            incoming = np.abs(self.population[:, : ARCH.n_brain, 0]).sum(axis=1)
+            incoming = np.abs(self.population[:, :n_brain, 0]).sum(axis=1)
             if len(incoming) and incoming.max() >= self.strength:
                 raise ValueError("poids vers le capteur hors borne : le stimulus ne domine plus")
         self.energy = np.full(n, monde.divide_at // 2, dtype=np.int64)

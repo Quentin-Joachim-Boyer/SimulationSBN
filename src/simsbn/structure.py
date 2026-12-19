@@ -211,3 +211,63 @@ def exact_brain_law(bound: int, d: int = 3) -> tuple[float, float]:
     """Parts exactes de cerveaux à nœud de contrôle et de PSBN, poids uniformes."""
     shares = exact_brain_kinds(bound, d)
     return shares["controle_cerveau"], shares["psbn_cerveau"]
+
+
+def pc_by_weights(population, n: int) -> np.ndarray:
+    """Parties contrôle lues sur les poids d'un cerveau de n nœuds : tableau ``(N, n − 1)``
+    dont la colonne s − 1 dit s'il existe une partie contrôle de s nœuds, c'est-à-dire un
+    ensemble S de s nœuds dont aucun ne lit un nœud hors de S (W[i, j] = 0 pour j dans S et
+    i hors de S). Pour n = 3, redonne ``structural_parts`` (1/2 et 2/1)."""
+    W = np.asarray(population)[:, :n, :n]
+    nonzero = (W != 0) & ~np.eye(n, dtype=bool)  # [a, i, j] : j lit i
+    out = np.zeros((len(W), n - 1), dtype=bool)
+    for size in range(1, n):
+        for S in combinations(range(n), size):
+            inside = list(S)
+            outside = [i for i in range(n) if i not in S]
+            closed = ~nonzero[:, outside][:, :, inside].any(axis=(1, 2))
+            out[:, size - 1] |= closed
+    return out
+
+
+def cerveau_kinds_n(n: int) -> list[str]:
+    """Mesures de structure d'un cerveau de n ≥ 4 nœuds, dans l'ordre de ``CerveauClassifierN``."""
+    return ["controle_cerveau", "psbn_cerveau", "pc_poids", *[f"pc{s}_poids" for s in range(1, n)]]
+
+
+class CerveauClassifierN:
+    """Mesures de structure d'un cerveau de n nœuds dont le capteur (capteur interne, face
+    « stimulus absent ») : nœud de contrôle (PTBN), PSBN, une partie contrôle quelconque lue
+    sur les poids, puis une partie contrôle de s nœuds pour s = 1 … n − 1. Pour n = 3, la
+    version de référence reste ``CerveauClassifier`` (mêmes noms qu'avant)."""
+
+    def __init__(self, n: int):
+        self.n = n
+        self.kinds_names = cerveau_kinds_n(n)
+        self.kinds: dict[tuple[int, ...], tuple[bool, bool]] = {}
+
+    def flags(self, population) -> np.ndarray:
+        brains = np.asarray(population)[:, : self.n, : self.n]
+        out = []
+        for f in map(tuple, batch_dynamics(brains).tolist()):
+            if f not in self.kinds:
+                self.kinds[f] = (bool(control_nodes(f)), is_psbn(f))
+            out.append(self.kinds[f])
+        dynamic = np.array(out, dtype=bool).reshape(len(out), 2)
+        parts = pc_by_weights(population, self.n)
+        return np.concatenate([dynamic, parts.any(axis=1, keepdims=True), parts], axis=1)
+
+    def __call__(self, population) -> np.ndarray:
+        if not len(population):
+            return np.full(len(self.kinds_names), np.nan)
+        return self.flags(population).mean(axis=0)
+
+
+def sampled_brain_law(n: int, bound: int, size: int = 200_000, seed: int = 0) -> dict[str, float]:
+    """Loi uniforme des mesures de ``CerveauClassifierN(n)``, estimée sur ``size`` cerveaux
+    tirés au hasard (poids dans [-bound, bound]) ; ``<mesure>_se`` : erreur type."""
+    rng = np.random.default_rng([seed, n, bound, 2])
+    brains = rng.integers(-bound, bound + 1, size=(size, n, n))
+    shares = CerveauClassifierN(n)(brains)
+    law = dict(zip(cerveau_kinds_n(n), shares.tolist(), strict=True))
+    return law | {f"{m}_se": float(np.sqrt(v * (1 - v) / size)) for m, v in law.items()}

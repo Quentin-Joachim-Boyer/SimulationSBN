@@ -22,7 +22,13 @@ import numpy as np
 from simsbn import attracteurs as att
 from simsbn.monde import Vie
 from simsbn.stats import format_p, permutation_test
-from simsbn.structure import CERVEAU_KINDS, CerveauClassifier
+from simsbn.structure import (
+    CERVEAU_KINDS,
+    CerveauClassifier,
+    CerveauClassifierN,
+    cerveau_kinds_n,
+    sampled_brain_law,
+)
 from simsbn.viz import BLUE, INK, MUTED, ORANGE, apply_style
 
 HERE = Path(__file__).parent
@@ -98,6 +104,7 @@ def configure(
     rampe: int = 0,
     depart: int = 0,
     ticks: int = 3,
+    cerveau: int = 3,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -107,7 +114,8 @@ def configure(
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
     # mêmes flux : mêmes populations au départ ; ticks = k (journal 2026-12-19_rythme-k)
-    CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks)
+    CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks, cerveau=cerveau)
+    set_brain(cerveau)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart)  # fmt: skip
     if vide:
@@ -138,28 +146,50 @@ def configure(
         STEM += f"_depart{depart}"
     if ticks != ci.CORPS.ticks:  # autre rythme interne (journal 2026-12-19_rythme-k)
         STEM += f"_k{ticks}"
+    if cerveau != 3:  # cerveau de 4 ou 5 nœuds (journal 2026-12-20_cerveau-4-5)
+        STEM += f"_cerveau{cerveau}"
 
 
-NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
-         "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete", "bouger_hiver",
-         "dependance", "persistance", "imagination", "generation", "mutations",
-         "gain_ete", "gain_hiver", "boucles", "diversite", *CERVEAU_KINDS,
-         *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
-POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
-          "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination", "boucles",
-          "diversite", *CERVEAU_KINDS, *att.KINDS, *att.ACTION_KINDS}  # fmt: skip
-TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver", "dependance",
-          "persistance", "imagination", "boucles", "diversite", *CERVEAU_KINDS,
-          *att.KINDS]  # fmt: skip
-PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
-    ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
-    ("economie_hiver", "Économie d'hiver (manger)", "points", None),
-    ("bouger_hiver_moins_ete", "Déplacement : hiver moins été", "points", None),
-    ("imagination", "Le cerveau peut allumer le capteur", "%", "imagination"),
-    ("pc2_po1_poids", "PC de 2 nœuds (poids)", "%", "pc2_po1_poids"),
-    ("controle_cerveau", "PTBN (stimulus absent)", "%", "controle_cerveau"),
-]
-_classify = CerveauClassifier()
+def set_brain(n: int) -> None:
+    """Noms des mesures et classement de structure pour un cerveau de ``n`` nœuds (pour
+    n = 3, ceux de la version de référence, inchangés)."""
+    global N_BRAIN, STRUCT, NAMES, POINTS, TESTED, PANELS, _classify
+    N_BRAIN = n
+    STRUCT = list(CERVEAU_KINDS) if n == 3 else cerveau_kinds_n(n)
+    NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
+             "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
+             "bouger_hiver", "dependance", "persistance", "imagination", "generation",
+             "mutations", "gain_ete", "gain_hiver", "boucles", "diversite", *STRUCT,
+             *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
+    POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
+              "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
+              "boucles", "diversite", *STRUCT, *att.KINDS, *att.ACTION_KINDS}  # fmt: skip
+    TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver",
+              "dependance", "persistance", "imagination", "boucles", "diversite", *STRUCT,
+              *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
+    pc = ("pc2_po1_poids", "PC de 2 nœuds (poids)") if n == 3 else ("pc_poids", "Une PC (poids)")
+    PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
+        ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
+        ("economie_hiver", "Économie d'hiver (manger)", "points", None),
+        ("bouger_hiver_moins_ete", "Déplacement : hiver moins été", "points", None),
+        ("imagination", "Le cerveau peut allumer le capteur", "%", "imagination"),
+        (*pc, "%", pc[0]),
+        ("controle_cerveau", "PTBN (stimulus absent)", "%", "controle_cerveau"),
+    ]
+    _classify = CerveauClassifier() if n == 3 else CerveauClassifierN(n)
+
+
+def null_law() -> dict[str, float]:
+    """Loi uniforme des mesures : exacte pour 3 nœuds, estimée sur 200 000 cerveaux sinon."""
+    if N_BRAIN == 3:
+        return ci.null_law() | att.null_law(ci.BOUND, CORPS.ticks)
+    positive = ci.BOUND / (2 * ci.BOUND + 1)
+    law = sampled_brain_law(N_BRAIN, ci.BOUND) | att.sampled_law(ci.BOUND, CORPS.ticks, N_BRAIN)
+    law |= {"imagination": 1 - (1 - positive) ** (N_BRAIN - 1), "boucles": positive}
+    return {m: v for m, v in law.items() if not m.endswith("_se")}
+
+
+set_brain(3)
 
 
 def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
@@ -188,8 +218,9 @@ def one_population(task):
             sizes[0], sizes[1], 1 - sizes[1] / sizes[0] if sizes[0] else np.nan,
             st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
-            st["persistance"], ci.imagination(vie.population), vie.generation.mean(),
-            vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"), ci.boucles(vie.population),
+            st["persistance"], ci.imagination(vie.population, N_BRAIN), vie.generation.mean(),
+            vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"),
+            ci.boucles(vie.population, N_BRAIN),
             len(np.unique(vie.population.reshape(len(vie), -1), axis=0)) / len(vie),
             *_classify(vie.population),
             *att.measures(vie.population, vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
@@ -274,11 +305,12 @@ def main():
     parser.add_argument("--rampe", type=int, default=0, help="hivers progressifs : +n pas par an")
     parser.add_argument("--depart", type=int, default=0, help="durée du premier hiver de la rampe")
     parser.add_argument("--ticks", type=int, default=3, help="pas internes par pas du milieu (k)")
+    parser.add_argument("--cerveau", type=int, default=3, help="nœuds du cerveau (capteur compris)")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
-              args.depart, args.ticks)  # fmt: skip
+              args.depart, args.ticks, args.cerveau)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
@@ -320,7 +352,7 @@ def main():
                                   for k in range(len(NAMES))])  # fmt: skip
             by_step[g] = np.nanmean(data[:, :, args.years // 2 :], axis=2)
 
-    null = ci.null_law()
+    null = null_law()
     for label, values in (("à génération égale", at_gen), ("à pas égal (seconde moitié)", by_step)):
         print(f"\n{label} : moyenne ± écart-type entre populations (en % ou points)")
         print(f"{'':24}" + "".join(f"{g:>22}" for g in REGIMES) + f"{'uniforme':>10}")

@@ -49,12 +49,13 @@ parser.add_argument("--premier-ete", type=int, default=0)
 parser.add_argument("--rampe", type=int, default=0)
 parser.add_argument("--depart", type=int, default=0)
 parser.add_argument("--ticks", type=int, default=3)
+parser.add_argument("--cerveau", type=int, default=3)
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
              inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux,
              premier=ARGS.premier_ete, rampe=ARGS.rampe, depart=ARGS.depart,
-             ticks=ARGS.ticks)  # fmt: skip
+             ticks=ARGS.ticks, cerveau=ARGS.cerveau)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 
