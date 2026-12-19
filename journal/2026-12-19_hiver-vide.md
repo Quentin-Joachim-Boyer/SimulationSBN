@@ -186,4 +186,25 @@ tiennent compte.
 
 ## Résultat
 
-(à compléter après l'exécution)
+(à compléter ; l'analyse complémentaire ci-dessous est écrite avant d'être lancée)
+
+### Analyse complémentaire : réflexe ou mémoire ?
+
+Écrit avant l'analyse, après avoir vu que 10 populations survivantes sur 14 mangent nettement
+moins en hiver (18 à 39 points). L'agent ne perçoit pas la saison : pour lui, l'hiver n'est
+qu'une longue suite de stimulus à 0 (« mon énergie n'a pas monté »). Question : mange-t-il
+moins parce que le stimulus du pas d'avant est 0 (réflexe), ou parce qu'il a vu **plusieurs**
+0 de suite (état interne qui compte) ?
+
+Mesure (`experiments/hiver_vide/memoire.py`) : chaque population survivante est rejouée
+jusqu'au bout (même graine ; effectif final vérifié) ; sur les 2 000 derniers pas, part des
+agents qui mangent selon le nombre de pas depuis leur dernier stimulus à 1 (0 : le dernier
+stimulus est 1 ; 1 à 2 ; 3 à 5 ; 6 à 10 ; plus de 10), toutes saisons confondues.
+Lecture fixée d'avance : **réflexe** si la part qui mange à « 1 à 2 » et à « plus de 10 »
+diffère de moins de 10 points ; **compte** si elle baisse d'au moins 10 points de « 1 à 2 »
+à « plus de 10 ».
+
+Attente (Claude) : « compte » pour la plupart des 10 populations qui économisent ; un pur
+réflexe (« stimulus à 0 → ne pas manger ») arrêterait aussi de manger en été après chaque
+échec, et l'agent ne pourrait plus repartir. Pour les 4 qui n'économisent pas : courbe plate
+et haute.
