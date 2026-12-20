@@ -56,6 +56,28 @@ def mutate_weights(
     return hits.sum(axis=1)
 
 
+def mutate_choices(
+    population: np.ndarray,
+    rng: np.random.Generator,
+    rate: float,
+    mask: np.ndarray,
+    values: tuple[int, ...],
+) -> np.ndarray:
+    """Mutation par poids, en place, pour des poids qui ne prennent que les valeurs ``values``
+    (arcs de perception : −E, 0, +E) : chaque poids marqué de ``mask`` mute avec ``rate`` et
+    prend une autre valeur de ``values``, tirée au hasard. Renvoie le nombre de poids changés."""
+    where = np.argwhere(mask)
+    hits = rng.random((len(population), len(where))) < rate
+    rows, cols = np.nonzero(hits)
+    i, j = where[cols].T
+    choices = np.asarray(values)
+    current = population[rows, i, j]
+    index = np.argmax(current[:, None] == choices[None, :], axis=1)  # rang de la valeur actuelle
+    shift = rng.integers(1, len(choices), size=len(rows))  # une autre valeur, au hasard
+    population[rows, i, j] = choices[(index + shift) % len(choices)]
+    return hits.sum(axis=1)
+
+
 def wright_fisher(
     population: np.ndarray,
     generations: int,

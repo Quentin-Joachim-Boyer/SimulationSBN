@@ -105,6 +105,7 @@ def configure(
     depart: int = 0,
     ticks: int = 3,
     cerveau: int = 3,
+    perception: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -114,8 +115,9 @@ def configure(
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
     # mêmes flux : mêmes populations au départ ; ticks = k (journal 2026-12-19_rythme-k)
-    CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks, cerveau=cerveau)
-    set_brain(cerveau)  # mesures de structure selon la taille du cerveau
+    CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks, cerveau=cerveau,
+                    perception_arcs=perception)  # fmt: skip
+    set_brain(cerveau, perception)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart)  # fmt: skip
     if vide:
@@ -148,25 +150,42 @@ def configure(
         STEM += f"_k{ticks}"
     if cerveau != 3:  # cerveau de 4 ou 5 nœuds (journal 2026-12-19_cerveau-4-5)
         STEM += f"_cerveau{cerveau}"
+    if perception:  # arcs de perception −E, 0, +E (journal 2026-12-20_perception-arcs)
+        STEM += "_perception"
 
 
-def set_brain(n: int) -> None:
+PERCEPTION_KINDS = ["arcs_controles", "arcs_aucun", "arcs_tous", "arcs_positifs"]
+
+
+def perception_measures(population, n: int) -> list[float]:
+    """Arcs de perception (ligne 0) : part des arcs non nuls (nœuds que le stimulus force),
+    part des agents sans aucun arc (stimulus sans effet), avec tous les arcs (le stimulus
+    remet tout le cerveau dans un même état), part des arcs non nuls qui valent +E."""
+    arcs = np.asarray(population)[:, 0, 1 : 1 + n]
+    on = arcs != 0
+    positive = (arcs > 0).sum() / max(on.sum(), 1)
+    return [on.mean(), (~on).all(axis=1).mean(), on.all(axis=1).mean(), positive]
+
+
+def set_brain(n: int, perception: bool = False) -> None:
     """Noms des mesures et classement de structure pour un cerveau de ``n`` nœuds (pour
-    n = 3, ceux de la version de référence, inchangés)."""
-    global N_BRAIN, STRUCT, NAMES, POINTS, TESTED, PANELS, _classify
-    N_BRAIN = n
+    n = 3, ceux de la version de référence, inchangés), et mesures des arcs de perception."""
+    global N_BRAIN, STRUCT, NAMES, POINTS, TESTED, PANELS, _classify, PERCEPTION
+    N_BRAIN, PERCEPTION = n, perception
     STRUCT = list(CERVEAU_KINDS) if n == 3 else cerveau_kinds_n(n)
+    extra = PERCEPTION_KINDS if perception else []
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
              "mutations", "gain_ete", "gain_hiver", "boucles", "diversite", *STRUCT,
-             *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
+             *att.KINDS, *att.ACTION_KINDS, *extra]  # fmt: skip
     POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
               "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
-              "boucles", "diversite", *STRUCT, *att.KINDS, *att.ACTION_KINDS}  # fmt: skip
+              "boucles", "diversite", *STRUCT, *att.KINDS, *att.ACTION_KINDS,
+              *extra}  # fmt: skip
     TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver",
               "dependance", "persistance", "imagination", "boucles", "diversite", *STRUCT,
-              *att.KINDS, *att.ACTION_KINDS]  # fmt: skip
+              *att.KINDS, *att.ACTION_KINDS, *extra]  # fmt: skip
     pc = ("pc2_po1_poids", "PC de 2 nœuds (poids)") if n == 3 else ("pc_poids", "Une PC (poids)")
     PANELS = [  # (mesure, titre, unité, loi uniforme ou None)
         ("effectif_hiver", "Effectif en fin d'hiver", "agents vivants", None),
@@ -182,11 +201,20 @@ def set_brain(n: int) -> None:
 def null_law() -> dict[str, float]:
     """Loi uniforme des mesures : exacte pour 3 nœuds, estimée sur 200 000 cerveaux sinon."""
     if N_BRAIN == 3:
-        return ci.null_law() | att.null_law(ci.BOUND, CORPS.ticks)
+        return ci.null_law() | att.null_law(ci.BOUND, CORPS.ticks) | perception_law()
     positive = ci.BOUND / (2 * ci.BOUND + 1)
     law = sampled_brain_law(N_BRAIN, ci.BOUND) | att.sampled_law(ci.BOUND, CORPS.ticks, N_BRAIN)
     law |= {"imagination": 1 - (1 - positive) ** (N_BRAIN - 1), "boucles": positive}
-    return {m: v for m, v in law.items() if not m.endswith("_se")}
+    return {m: v for m, v in law.items() if not m.endswith("_se")} | perception_law()
+
+
+def perception_law() -> dict[str, float]:
+    """Arcs de perception tirés au hasard parmi −E, 0, +E (loi exacte)."""
+    if not PERCEPTION:
+        return {}
+    n = N_BRAIN
+    return {"arcs_controles": 2 / 3, "arcs_aucun": (1 / 3) ** n, "arcs_tous": (2 / 3) ** n,
+            "arcs_positifs": 1 / 2}  # fmt: skip
 
 
 set_brain(3)
@@ -195,7 +223,7 @@ set_brain(3)
 def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
     """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
     rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), SEED_ID])
-    population = CORPS.arch.random(rng, pop, ci.BOUND)
+    population = CORPS.random(rng, pop, ci.BOUND)
     return Vie(population, REGIMES[regime][0], rng, TAUX * mp.RATE, ci.BOUND, CORPS, par_poids=True)
 
 
@@ -218,21 +246,29 @@ def one_population(task):
             sizes[0], sizes[1], 1 - sizes[1] / sizes[0] if sizes[0] else np.nan,
             st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
-            st["persistance"], ci.imagination(vie.population, N_BRAIN), vie.generation.mean(),
+            st["persistance"], ci.imagination(core(vie), N_BRAIN), vie.generation.mean(),
             vie.mutations.mean(), gain(st, "ete"), gain(st, "hiver"),
-            ci.boucles(vie.population, N_BRAIN),
+            ci.boucles(core(vie), N_BRAIN),
             len(np.unique(vie.population.reshape(len(vie), -1), axis=0)) / len(vie),
-            *_classify(vie.population),
-            *att.measures(vie.population, vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
-            *att.action_measures(vie.population, vie.brain, CORPS.ticks, eat_column()),
+            *_classify(core(vie)),
+            *att.measures(core(vie), vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
+            *att.action_measures(core(vie), vie.brain, CORPS.ticks, eat_column()),
+            *(perception_measures(vie.population, N_BRAIN) if PERCEPTION else []),
         ]  # fmt: skip
     final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
     return regime, r, series, len(vie), final
 
 
+def core(vie) -> np.ndarray:
+    """Le bloc cerveau et moteurs de chaque génotype (sans la ligne et la colonne du nœud de
+    perception quand il y en a une) : la forme qu'attendent les mesures du cerveau."""
+    n_in = CORPS.arch.n_in
+    return vie.population[:, n_in:, n_in:]
+
+
 def eat_column() -> int:
-    """Colonne du moteur « ingérer » dans la matrice (capteur interne : le cerveau d'abord)."""
-    return CORPS.arch.n_in + CORPS.arch.n_brain + CORPS.motors.index("ingérer")
+    """Colonne du moteur « ingérer » dans le bloc cerveau et moteurs (``core``)."""
+    return CORPS.arch.n_brain + CORPS.motors.index("ingérer")
 
 
 def gain(st: dict, season: str) -> float:
@@ -306,11 +342,12 @@ def main():
     parser.add_argument("--depart", type=int, default=0, help="durée du premier hiver de la rampe")
     parser.add_argument("--ticks", type=int, default=3, help="pas internes par pas du milieu (k)")
     parser.add_argument("--cerveau", type=int, default=3, help="nœuds du cerveau (capteur compris)")
+    parser.add_argument("--perception", action="store_true", help="arcs de perception −E, 0, +E")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
-              args.depart, args.ticks, args.cerveau)  # fmt: skip
+              args.depart, args.ticks, args.cerveau, args.perception)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)

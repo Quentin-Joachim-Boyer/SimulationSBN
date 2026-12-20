@@ -26,7 +26,7 @@ from motifs import motif
 
 from simsbn import attracteurs as att
 from simsbn.milieu import ARCH, step_brains
-from simsbn.monde import Vie, step_brains_interne
+from simsbn.monde import Vie, step_brains_interne, step_brains_perception
 from simsbn.structure import (
     CERVEAU_KINDS,
     KINDS,
@@ -128,7 +128,7 @@ class Genealogy:
         rank = {r: min(k, FAMILIES) for k, r in enumerate(order)}
         return cut, [rank[r] for r in roots]
 
-    def tree(self, scene_agents, end, classify, ptbn_col, interne) -> dict:
+    def tree(self, scene_agents, end, classify, ptbn_col, interne, n_in: int = 0) -> dict:
         """Les agents de la scène et leurs ancêtres jusqu'à leur ancêtre commun (ou jusqu'aux
         agents du pas 0 s'il n'y en a pas) : une table de nœuds pour la page."""
         paths = []
@@ -151,7 +151,7 @@ class Genealogy:
         geno_ids = sorted({self.geno[i] for i in nodes})
         local = {g: k for k, g in enumerate(geno_ids)}
         mats = np.array([self.matrices[g] for g in geno_ids])
-        flags = classify.flags(mats if interne else mats[:, : ARCH.d, : ARCH.d])
+        flags = classify.flags(mats[:, n_in:, n_in:] if interne else mats[:, : ARCH.d, : ARCH.d])
         ptbn = flags[:, ptbn_col].astype(int).tolist() if ptbn_col is not None else None
         parent, mut = [], []
         for ident in nodes:
@@ -193,9 +193,12 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     ages = {"age_division": [], "age_mort": [], "part_division": [], "age_vivants": []}
 
     n_brain = vie.corps.arch.n_brain
+    perception = vie.corps.perception_arcs  # nœud de perception e en ligne 0 (20 décembre)
 
     def genotype_index(W) -> int:
-        block = W[:n_brain] if interne else W[: ARCH.d, 1:]
+        # rangée par génotype, aplatie pour la page : avec e, ses arcs puis le cerveau
+        # (colonnes : cerveau et moteurs), comme l'ancien capteur d'entrée
+        block = W[: 1 + n_brain, 1:] if perception else W[:n_brain] if interne else W[: ARCH.d, 1:]
         key = tuple(block.ravel().tolist())
         if key not in genotypes:
             genotypes[key] = len(genotypes)
@@ -261,7 +264,10 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
             -1, *vie.population.shape[1:]
         )
         for tick in range(vie.corps.ticks):
-            if interne:
+            if perception:
+                stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
+                x = step_brains_perception(during, stimulus, x)
+            elif interne:
                 stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
                 x = step_brains_interne(during, stimulus, x, vie.strength)
             else:
@@ -273,10 +279,14 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         mutations.extend(vie.mutations.tolist())
     matrices = np.array(matrices)
     if interne:
-        imagination = (matrices[:, 1:n_brain, 0] > 0).any(axis=1)[:, None]
+        core = matrices[:, vie.corps.arch.n_in :, vie.corps.arch.n_in :]  # cerveau et moteurs
+        imagination = (core[:, 1:n_brain, 0] > 0).any(axis=1)[:, None]
         # cycle visible et plusieurs attracteurs (stimulus absent) : propriétés du génotype
-        cycles = att.flags(matrices, np.zeros((len(matrices), n_brain), int), vie.corps.ticks)
-        flags = np.concatenate([classify.flags(matrices), imagination, cycles[:, 1:3]], axis=1)
+        cycles = att.flags(core, np.zeros((len(core), n_brain), int), vie.corps.ticks)
+        parts = [classify.flags(core), cycles[:, 1:3]]
+        if not perception:  # sans capteur dans le cerveau, « imagination » n'a plus de sens
+            parts.insert(1, imagination)
+        flags = np.concatenate(parts, axis=1)
     else:
         flags = classify.flags(matrices[:, : ARCH.d, : ARCH.d])
     return {
@@ -347,6 +357,7 @@ def main():
     parser.add_argument("--depart", type=int, default=0, help="hiver-vide : premier hiver")
     parser.add_argument("--ticks", type=int, default=3, help="hiver-vide : pas internes (k)")
     parser.add_argument("--cerveau", type=int, default=3, help="hiver-vide : nœuds du cerveau")
+    parser.add_argument("--perception", action="store_true", help="hiver-vide : arcs de e")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -469,7 +480,7 @@ def main():
                          inflow=args.apport, summer=args.ete, taux=args.taux,
                          premier=args.premier_ete, rampe=args.rampe,
                          depart=args.depart, ticks=args.ticks,
-                         cerveau=args.cerveau)  # fmt: skip
+                         cerveau=args.cerveau, perception=args.perception)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
@@ -481,7 +492,10 @@ def main():
         monde, corps = vie.monde, vie.corps
         args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
-        nodes = ["capteur", *[f"c{i}" for i in range(1, corps.arch.n_brain)], *corps.motors]
+        if corps.perception_arcs:  # e hors du cerveau, nœuds du cerveau c1 … cn
+            nodes = ["e", *[f"c{i}" for i in range(1, corps.arch.n_brain + 1)], *corps.motors]
+        else:
+            nodes = ["capteur", *[f"c{i}" for i in range(1, corps.arch.n_brain)], *corps.motors]
         default = module.year_end(round(20_000 / module.YEAR) - 1)
         stem = module.STEM + (f"_{args.steps}pas" if args.steps != default else "")
         series = SAISONS_INT.parent / "out" / f"{stem}.csv"
@@ -531,6 +545,8 @@ def main():
     else:
         classify = CerveauClassifierN(n_brain)
         kinds = [*cerveau_kinds_n(n_brain), "imagination", "cycle_visible", "multi_attracteurs"]
+    if vie.corps.perception_arcs:
+        kinds.remove("imagination")
     ptbn_col = kinds.index("controle_cerveau") if "controle_cerveau" in kinds else None
     genealogy = Genealogy(vie)
     scenes = []
@@ -564,7 +580,8 @@ def main():
         present = vie.ident.tolist()  # vivants au début de la scène
         scene = record(vie, args.frames, classify, history, genealogy)
         cut, family = genealogy.families(present, scene["ident"], start)
-        tree = genealogy.tree(scene["ident"], vie.t, classify, ptbn_col, interne)
+        tree = genealogy.tree(scene["ident"], vie.t, classify, ptbn_col, interne,
+                              vie.corps.arch.n_in)  # fmt: skip
         scenes.append({"name": name, "start": start + 1, **scene, "family": family,
                        "family_cut": cut, "tree": tree})  # fmt: skip
         print(f"scène « {name} » : pas {start + 1} à {vie.t}, {len(scene['ident'])} agents")
@@ -637,7 +654,8 @@ def main():
         "replicate": args.replicate,
         "seed": args.seed,
         "nodes": nodes,
-        "ncols": len(nodes) if interne else len(nodes) - 1,
+        "ncols": len(nodes) if interne and not vie.corps.perception_arcs else len(nodes) - 1,
+        "perception": vie.corps.perception_arcs,
         "interne": interne,
         "strength": vie.strength,
         "kinds": kinds,
@@ -672,6 +690,8 @@ def main():
         suffix += f"_k{args.ticks}"
     if args.cerveau != 3:
         suffix += f"_cerveau{args.cerveau}"
+    if args.perception:
+        suffix += "_perception"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

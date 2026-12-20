@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from simsbn.agents import Architecture
-from simsbn.evolution import mutate, mutate_weights
+from simsbn.evolution import mutate, mutate_choices, mutate_weights
 from simsbn.milieu import ARCH, step_brains
 
 EAT, MOVE = 0, 1  # nœuds d'action, parmi les trois nœuds du cerveau
@@ -68,6 +68,15 @@ class Corps:
     ``cerveau`` (19 décembre, nuit) : nombre de nœuds du cerveau avec le capteur interne
     (s, c1, …), 3 dans la version de référence. Le poids du stimulus est ``cerveau × B + 1``,
     toujours plus que tout ce que le cerveau peut ajouter au capteur.
+
+    ``perception_arcs`` (Quentin, 20 décembre, ``SIMULATION.md`` section 19) : le nœud de
+    perception e devient le nœud d'entrée 0 de la matrice, avec un arc vers **chaque** nœud
+    du cerveau, de poids −E, 0 ou +E (E = cerveau × B + 1, dominant) ; ces arcs évoluent et
+    mutent comme les autres poids, parmi ces trois valeurs. Stimulus présent, un arc +E
+    allume son nœud, un arc −E l'éteint, un arc nul le laisse suivre le cerveau. Aucun nœud
+    du cerveau n'est plus « le capteur ». La règle de l'arc unique e → s, fixe, en est le cas
+    (+E, 0, 0). Le cerveau et les moteurs gardent leur place relative (lignes et colonnes 1
+    et suivantes).
     """
 
     motors: tuple[str, ...] = ()
@@ -76,6 +85,7 @@ class Corps:
     capteur_interne: bool = False
     forcage: int | None = None
     cerveau: int = ARCH.n_brain
+    perception_arcs: bool = False
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -90,6 +100,8 @@ class Corps:
             raise ValueError("un cerveau d'une autre taille demande le capteur interne")
         if self.cerveau < 1:
             raise ValueError("le cerveau a au moins un nœud")
+        if self.perception_arcs and not self.capteur_interne:
+            raise ValueError("les arcs de perception demandent le capteur interne")
         unknown = set(self.motors) - set(ROLES)
         if unknown or len(set(self.motors)) != len(self.motors):
             raise ValueError(f"moteurs inconnus ou répétés : {self.motors}")
@@ -101,8 +113,26 @@ class Corps:
 
     @property
     def arch(self) -> Architecture:
-        n_in = 0 if self.capteur_interne else ARCH.n_in
+        n_in = 1 if self.perception_arcs else 0 if self.capteur_interne else ARCH.n_in
         return Architecture(n_in, self.cerveau, len(self.motors))
+
+    def random(self, rng: np.random.Generator, n: int, bound: int) -> np.ndarray:
+        """Population de départ : poids uniformes dans [-bound, bound] (``Architecture.random``) ;
+        avec les arcs de perception, chaque arc e → cerveau vaut −E, 0 ou +E au hasard."""
+        if not self.perception_arcs:
+            return self.arch.random(rng, n, bound)
+        population = self.arch.random(rng, n, bound)
+        population[:, 0, 0] = 0  # e n'a pas d'arc entrant, pas même vers lui-même
+        strength = stimulus_strength(bound, self.cerveau)
+        population[:, 0, 1 : 1 + self.cerveau] = strength * rng.integers(-1, 2, (n, self.cerveau))
+        return population
+
+    def perception_mask(self) -> np.ndarray:
+        """Poids des arcs e → cerveau (vide sans arcs de perception)."""
+        m = np.zeros((self.arch.d, self.arch.d), dtype=bool)
+        if self.perception_arcs:
+            m[0, 1 : 1 + self.cerveau] = True
+        return m
 
     @property
     def lagged(self) -> bool:
@@ -140,6 +170,17 @@ def read_motors(population, brain, first: int = ARCH.n_in) -> np.ndarray:
 def stimulus_strength(bound: int, n_brain: int = ARCH.n_brain) -> int:
     """Poids du stimulus dans le capteur interne : plus que ``n_brain`` poids de ``bound``."""
     return n_brain * bound + 1
+
+
+def step_brains_perception(population, stimulus, brain) -> np.ndarray:
+    """État suivant de cerveaux ``(N, n)`` avec arcs de perception : le cerveau occupe les
+    lignes et colonnes 1 à n de la matrice, et le stimulus ``(N,)`` (0 ou 1) entre dans chaque
+    nœud j avec le poids de l'arc e → j (ligne 0), −E, 0 ou +E."""
+    n = np.shape(brain)[1]
+    weights = population[:, 1 : 1 + n, 1 : 1 + n]
+    sums = np.einsum("ni,nij->nj", brain, weights)
+    sums += np.asarray(stimulus)[:, None] * population[:, 0, 1 : 1 + n]
+    return (sums > 0).astype(np.int64)
 
 
 def step_brains_interne(population, stimulus, brain, strength: int) -> np.ndarray:
@@ -308,7 +349,14 @@ class Vie:
         self.brain = rng.integers(0, 2, size=(n, n_brain))
         self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
         self.strength = stimulus_strength(bound, n_brain)
-        if self.corps.capteur_interne:
+        if self.corps.perception_arcs:  # aucun nœud n'est le capteur ; e domine chaque nœud
+            core = self.population[:, 1 : 1 + n_brain, 1 : 1 + n_brain]
+            arcs = self.population[:, 0, 1 : 1 + n_brain]
+            if not np.isin(arcs, (-self.strength, 0, self.strength)).all():
+                raise ValueError("arcs de perception hors de {−E, 0, +E}")
+            if len(core) and np.abs(core).sum(axis=1).max() >= self.strength:
+                raise ValueError("poids du cerveau hors borne : le stimulus ne domine plus")
+        elif self.corps.capteur_interne:
             self.brain[:, 0] = 1  # le capteur part allumé, comme le stimulus
             incoming = np.abs(self.population[:, :n_brain, 0]).sum(axis=1)
             if len(incoming) and incoming.max() >= self.strength:
@@ -586,7 +634,10 @@ class Vie:
         silent = np.zeros_like(self.sensor)
         for tick in range(self.corps.ticks):
             previous = self.brain
-            if self.corps.capteur_interne:
+            if self.corps.perception_arcs:
+                stimulus = self.sensor if tick < self.corps.forced_ticks else silent
+                self.brain = step_brains_perception(self.population, stimulus, previous)
+            elif self.corps.capteur_interne:
                 stimulus = self.sensor if tick < self.corps.forced_ticks else silent
                 self.brain = step_brains_interne(self.population, stimulus, previous, self.strength)
             else:
@@ -622,7 +673,22 @@ class Vie:
             children = self.population[parents].copy()
             mask = self.corps.arch.mask()
             before = self.mutations[parents]
-            if self.par_poids:  # fission : les deux copies peuvent muter, poids par poids
+            if self.par_poids and self.corps.perception_arcs:
+                # arcs de perception : mêmes taux, valeurs parmi −E, 0, +E (20 décembre)
+                arcs = self.corps.perception_mask()
+                values = (-self.strength, 0, self.strength)
+                kept = self.population[parents]
+                parent_hits = mutate_weights(
+                    kept, rng, self.mutation_rate, self.bound, mask & ~arcs
+                )
+                parent_hits += mutate_choices(kept, rng, self.mutation_rate, arcs, values)
+                self.population[parents] = kept
+                child_hits = mutate_weights(
+                    children, rng, self.mutation_rate, self.bound, mask & ~arcs
+                )
+                child_hits += mutate_choices(children, rng, self.mutation_rate, arcs, values)
+                self.mutations[parents] = before + parent_hits
+            elif self.par_poids:  # fission : les deux copies peuvent muter, poids par poids
                 kept = self.population[parents]  # copie (indexation par tableau)
                 parent_hits = mutate_weights(kept, rng, self.mutation_rate, self.bound, mask)
                 self.population[parents] = kept
