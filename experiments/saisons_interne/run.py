@@ -209,7 +209,8 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     N_BRAIN, PERCEPTION, RELATIF = n, perception, relatif
     STRUCT = list(CERVEAU_KINDS) if n == 3 else cerveau_kinds_n(n)
     extra = (PERCEPTION_KINDS if perception else []) + (RELATIF_KINDS if relatif else [])
-    extra += ["distance_source"] if SOURCES else []
+    # monde à sources : distance aux sources, part des tentatives de manger empoisonnées
+    extra += ["distance_source", "poison_ete", "poison_hiver"] if SOURCES else []
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
@@ -294,7 +295,7 @@ def one_population(task):
             *att.action_measures(core(vie), vie.brain, CORPS.ticks, eat_column()),
             *(perception_measures(vie.population, N_BRAIN) if PERCEPTION else []),
             *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
-            *([near] if SOURCES else []),
+            *([near, st["empoisonnees_ete"], st["empoisonnees_hiver"]] if SOURCES else []),
         ]  # fmt: skip
     final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
     return regime, r, series, len(vie), final

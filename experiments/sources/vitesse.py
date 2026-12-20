@@ -37,9 +37,12 @@ VARIANTES = {  # nom : (réglages de configure, réglages du monde)
     "S1": ({}, {"sources": 1, "rayon_source": 8}),
     "S2": ({}, {"sources": 1, "rayon_source": 5}),
     "S1V1": ({"division": 50}, {"sources": 1, "rayon_source": 8}),
+    # rôle du déchet (journal 2026-12-20_role-dechet) : sans poison, déchet qui ne diffuse pas
+    "P0": ({"division": 50}, {"sources": 1, "rayon_source": 8, "poison": 0}),
+    "D0": ({"division": 50}, {"sources": 1, "rayon_source": 8, "diffusion_dechet": 0.0}),
 }
 MESURES = ["dependance_virage", "cycle_visible", "persistance", "distance_source", "effectif_ete",
-           "tourner_ete", "dependance"]  # fmt: skip
+           "tourner_ete", "dependance", "poison_ete"]  # fmt: skip
 PLATEAU = {"dependance_virage": 0.3774, "cycle_visible": 0.8529}  # résultat 44, seconde moitié
 DEPART = {"dependance_virage": -0.08, "cycle_visible": 0.2516}
 
