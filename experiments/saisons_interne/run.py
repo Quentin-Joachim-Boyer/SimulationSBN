@@ -390,6 +390,7 @@ def main():
     parser.add_argument("--diffusion", type=float, default=0.0, help="diffusion de la nourriture")
     parser.add_argument("--dechet", type=float, default=0.0, help="diffusion du déchet")
     parser.add_argument("--tout-manger", action="store_true", help="manger toute la case")
+    parser.add_argument("--rep-neutre", type=int, default=0, help="populations du neutre")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
@@ -405,9 +406,11 @@ def main():
 
     out = HERE / "out"
     out.mkdir(exist_ok=True)
-    tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(args.rep)]
-    results = {g: np.full((len(NAMES), args.rep, args.years), np.nan) for g in REGIMES}
-    alive = {g: np.zeros(args.rep, dtype=bool) for g in REGIMES}
+    # nombre de populations par régime : le neutre, coûteux, peut en avoir moins
+    reps = {g: args.rep for g in REGIMES} | {"neutre à saisons": args.rep_neutre or args.rep}
+    tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(reps[g])]
+    results = {g: np.full((len(NAMES), reps[g], args.years), np.nan) for g in REGIMES}
+    alive = {g: np.zeros(reps[g], dtype=bool) for g in REGIMES}
     finals = {}  # génotypes et états des cerveaux à la fin, pour les analyses suivantes
     with Pool(args.jobs) as pool:
         for regime, r, series, size, final in pool.imap_unordered(one_population, tasks):
@@ -417,7 +420,7 @@ def main():
                 finals[f"{regime}|{r}|{key}"] = value
     np.savez_compressed(out / f"{STEM}_final.npz", **finals)
     for g in REGIMES:
-        print(f"extinctions, {g} : {(~alive[g]).sum()}/{args.rep}")
+        print(f"extinctions, {g} : {(~alive[g]).sum()}/{reps[g]}")
 
     gi, mi = NAMES.index("generation"), NAMES.index("mutations")
     final = {g: v[gi, :, -1] for g, v in results.items()}
@@ -434,7 +437,7 @@ def main():
         keep = (data[gi] >= star / 2) & (data[gi] <= star)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
-            at_gen[g] = np.array([[np.nanmean(data[k, r][keep[r]]) for r in range(args.rep)]
+            at_gen[g] = np.array([[np.nanmean(data[k, r][keep[r]]) for r in range(reps[g])]
                                   for k in range(len(NAMES))])  # fmt: skip
             by_step[g] = np.nanmean(data[:, :, args.years // 2 :], axis=2)
 
@@ -466,7 +469,7 @@ def main():
         writer = csv.writer(handle)
         writer.writerow(["regime", "replicate", "year_end", *NAMES])
         for g, series in results.items():
-            for r in range(args.rep):
+            for r in range(reps[g]):
                 for y in range(args.years):
                     writer.writerow([g, r, year_end(y), *series[:, r, y].round(5)])
     suptitle = (

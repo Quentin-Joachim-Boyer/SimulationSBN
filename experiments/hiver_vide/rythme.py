@@ -59,6 +59,7 @@ parser.add_argument("--pourriture", type=float, default=0.0)
 parser.add_argument("--dechet", type=float, default=0.0)
 parser.add_argument("--tout-manger", action="store_true")
 parser.add_argument("--regime", default="saisons", help="régime lu (saisons ou sans saisons)")
+parser.add_argument("--years", type=int, default=0, help="durée de la simulation lue, en années")
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
@@ -74,7 +75,7 @@ COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 
 def one(r: int):
     vie = si.naissance(ARGS.regime, r)
-    steps = si.year_end(round(20_000 / si.YEAR) - 1)
+    steps = si.year_end((ARGS.years or round(20_000 / si.YEAR)) - 1)
     eat_j = vie.corps.motors.index("ingérer")
     motors = vie.corps.motors
     turn_j = [motors.index(m) for m in ("droite", "gauche") if m in motors]
@@ -117,8 +118,11 @@ def one(r: int):
 def main():
     pops = ARGS.pops
     if not pops:
-        steps = si.year_end(round(20_000 / si.YEAR) - 1)
-        rows = csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{si.STEM}.csv"))
+        steps = si.year_end((ARGS.years or round(20_000 / si.YEAR)) - 1)
+        stem = si.STEM
+        if ARGS.years and ARGS.years != round(20_000 / si.YEAR):  # simulation d'une autre durée
+            stem += f"_{ARGS.years * si.YEAR}pas"
+        rows = csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{stem}.csv"))
         pops = [int(x["replicate"]) for x in rows if x["regime"] == ARGS.regime
                 and x["year_end"] == str(steps) and x["effectif_hiver"] not in ("", "nan")
                 and float(x["effectif_hiver"]) > 0]  # fmt: skip

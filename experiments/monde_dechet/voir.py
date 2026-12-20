@@ -373,6 +373,7 @@ def main():
     parser.add_argument("--dechet", type=float, default=0.0, help="hiver-vide : diffusion déchet")
     parser.add_argument("--tout-manger", action="store_true", help="hiver-vide : toute la case")
     parser.add_argument("--sous-regime", default="saisons", help="hiver-vide : régime rejoué")
+    parser.add_argument("--years", type=int, default=0, help="hiver-vide : durée en années")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -504,6 +505,8 @@ def main():
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
             else None  # sans saisons : scènes au départ, au pas 2 000 et à la fin
         )
+        if args.years:  # simulation d'une autre durée : années entières
+            args.steps, explicit = module.year_end(args.years - 1), True
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = module.year_end(round(20_000 / module.YEAR) - 1)
         vie = module.naissance(args.sous_regime, args.replicate, args.seed)
@@ -516,6 +519,8 @@ def main():
             nodes = ["capteur", *[f"c{i}" for i in range(1, corps.arch.n_brain)], *corps.motors]
         default = module.year_end(round(20_000 / module.YEAR) - 1)
         stem = module.STEM + (f"_{args.steps}pas" if args.steps != default else "")
+        if args.years and args.years != round(20_000 / module.YEAR):  # nom donné par run.py
+            stem = module.STEM + f"_{args.years * module.YEAR}pas"
         series = SAISONS_INT.parent / "out" / f"{stem}.csv"
         if series.exists():
             with open(series) as handle:
