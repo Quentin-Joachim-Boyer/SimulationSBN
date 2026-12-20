@@ -68,4 +68,52 @@ Visualisation (choix fixé d'avance) : la première population vivante.
 
 ## Résultat
 
-(à compléter après l'exécution)
+Exécution : 20 décembre, 9 h 54 à 10 h 04 (`compare_perception.py`, `rythme.py --perception`).
+
+**Extinctions** : 1 sur 24 (ancienne règle : 5 ; Fisher p = 0,19). Aucune sans saisons ni dans
+le neutre.
+
+**Arcs de perception** (seconde moitié, moyenne des populations vivantes ; neutre ; loi) :
+
+| mesure | saisons | sans saisons | neutre | loi | p saisons / neutre |
+|---|---|---|---|---|---|
+| arcs non nuls | 74,6 % | 81,1 % | 67,0 % | 66,7 % | 0,019 |
+| aucun arc (stimulus sans effet) | **0,0 %** | 0,6 % | 3,7 % | 3,7 % | < 0,0001 |
+| trois arcs (remise à zéro complète) | 36,2 % | 52,4 % | 30,4 % | 29,6 % | 0,36 |
+| arcs à +E parmi les non nuls | 60,1 % | 59,6 % | 50,2 % | 50,0 % | 0,056 |
+
+Populations finales : **trois arcs à −E chez 0,04 % des agents** du régime saisons (0,02 % sans
+saisons), contre 3,54 % dans le neutre (loi 3,7 %). Motifs les plus fréquents dans le régime
+saisons : 0+− (15,8 %), +0+ (15,7 %), 0−+ (7,8 %), +−+ (7,1 %) ; l'ancienne règle (+00) n'est
+pas parmi eux. Ces fréquences sont dominées par quelques lignées par population.
+
+**Comportement et attracteurs** (seconde moitié, régime saisons ; ancienne règle, nouvelle,
+p) : perte d'hiver 63,4 et 63,4 % (p = 1,0) ; économie d'hiver 22,8 et 27,1 points (0,15) ;
+dépendance au stimulus −26 et −9 points (0,11) ; cycle visible 98 et 94 % (0,61 ; neutre
+25 %) ; repas par intermittence 76 et 85 % (0,24 ; sans saisons 2 %) ; période 2 : 70 et 67 %
+des agents ; période 3 : 0 %. Plusieurs attracteurs hors état nul : 16 % (neutre 24 %,
+p = 0,10). Structure (PTBN, PSBN, PC par les poids) : pas de différence nette avec l'ancienne
+règle (p ≥ 0,06).
+
+**Rythme sur cohorte fixe** : rythme de période 2 net dans 12 populations sur 23 (ancienne
+règle : 10 sur 19) ; aucune baisse.
+
+**Hypothèses** :
+1. **Contrôle : confirmée** (neutre à la loi des arcs : 67,0 ; 3,7 ; 30,4 ; 50,2 %).
+2. **Piège de l'état nul : confirmée** (0,04 % contre 3,5 %).
+3. **Stimulus sans effet contre-sélectionné : confirmée** (0,0 % contre 3,7 %).
+4. **Même comportement d'hiver : confirmée** (cycles, économie, perte, pas de période 3, pas
+   de baisse).
+5. **Extinctions sans différence nette : confirmée** (1 contre 5, p = 0,19).
+6. **Sans prédiction** : un peu plus d'arcs non nuls qu'au hasard (75 contre 67 %, p = 0,019,
+   sous le seuil) ; remise à zéro complète et signe des arcs au niveau du neutre au seuil de
+   0,01.
+
+**Lecture** : la nouvelle règle est viable et ne change pas le comportement. La sélection sur
+les arcs de perception est surtout négative : elle élimine les deux motifs inutiles ou
+mortels (aucun arc ; trois arcs à −E, qui envoient le cerveau dans l'état nul), sans
+préférer un motif particulier. En moyenne, un stimulus force 2,2 nœuds sur 3 (contre 1 avec
+l'ancienne règle) : il envoie bien « plus loin » dans le graphe de transition. Sans saisons,
+les arcs sont plus nombreux encore (81 %, et 52 % de remises à zéro complètes), ce qui
+mériterait un test (non fait). L'ancienne règle (+E, 0, 0) n'a rien de particulier : elle
+n'est pas plus fréquente que les autres motifs.

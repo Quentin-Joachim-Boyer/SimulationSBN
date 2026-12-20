@@ -494,3 +494,28 @@ Mesures pour n ≥ 4 (`simsbn.structure.CerveauClassifierN`) : `controle_cerveau
 cerveaux (`sampled_brain_law`, `simsbn.attracteurs.sampled_law`,
 `experiments/attracteurs/loi_n.py`). Mesure ajoutée pour toutes les tailles :
 `multi_non_nul`, au moins deux attracteurs autres que l'état nul.
+
+## 19. Arcs de perception (20 décembre)
+
+Décision de Quentin : le nœud de perception e est hors du cerveau, et ses arcs figurent dans la
+matrice, au lieu de la règle implicite « le stimulus entre dans s avec le poids E ».
+`Corps(perception_arcs=True)` (`run.py --perception`, `rythme.py --perception`,
+`voir.py --perception`) :
+
+- e est le nœud d'entrée 0 de la matrice ; le cerveau a n nœuds sans étiquette (c1 … cn), les
+  moteurs suivent. e n'a aucun arc entrant ni d'arc vers les moteurs.
+- Arc e → cj dans {−E, 0, +E}, avec E = n × B + 1 (7 à 3 nœuds), toujours plus que ce que le
+  cerveau peut ajouter. Stimulus présent : +E allume le nœud, −E l'éteint, 0 le laisse au
+  cerveau. Stimulus absent : face « stimulus absent » inchangée.
+- Population de départ : chaque arc tiré parmi les trois valeurs. Mutation par poids, au même
+  taux que les autres poids, vers une autre des trois valeurs (`mutate_choices`).
+- L'ancienne règle (arc unique e → s, fixe) est le cas (+E, 0, 0) : même cerveau, mêmes
+  moteurs (testé).
+- Les mesures du cerveau portent sur le bloc cerveau et moteurs (sans la ligne et la colonne
+  de e). Mesures des arcs : `arcs_controles`, `arcs_aucun`, `arcs_tous`, `arcs_positifs`
+  (loi exacte : 2/3, (1/3)^n, (2/3)^n, 1/2). « Imagination » n'a plus de sens et n'est plus
+  affichée dans la page.
+
+Premier résultat (résultat 40, journal `2026-12-20_perception-arcs.md`) : comportement d'hiver
+inchangé ; la sélection élimine les arcs inutiles (aucun arc) et mortels (trois arcs à −E,
+qui envoient le cerveau dans l'état nul, un piège).
