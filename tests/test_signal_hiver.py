@@ -101,3 +101,32 @@ def test_cue_at_spring():
     with pytest.raises(ValueError):
         Corps(MOTEURS, ticks=3, capteur_interne=True, forcage=1, perception_arcs=True,
               signal_hiver=True, moment_signal="automne")  # fmt: skip
+
+
+def test_sister_record_changes_nothing():
+    """Le relevé des sœurs ne change pas le déroulement, et il est cohérent."""
+    c = corps()
+    finals = []
+    for record in (False, True):
+        rng = np.random.default_rng(5)
+        v = Vie(c.random(rng, 200, 2), Monde(inflow=800.0, divide_at=40), rng, 0.2, 2, c,
+                par_poids=True)  # fmt: skip
+        v.record_sisters = record
+        for _ in range(150):
+            v.step()
+        finals.append((v.population.copy(), v.energy.copy(), v.ident.copy()))
+    assert all(np.array_equal(a, b) for a, b in zip(*finals, strict=True))
+    births = v.sister_births
+    assert births
+    ended = {int(i) for ids, _, _ in v.sister_ends for i in ids}
+    for daughters, sisters, parents, _t, diff, _g in births:
+        assert len(daughters) == len(sisters) == len(parents) == len(diff)
+        assert {int(p) for p in parents} <= ended  # le parent finit par sa division
+        assert set(sisters.tolist()) == set(daughters.tolist())
+    hits = np.concatenate([b[4].sum(axis=(1, 2)) for b in births])
+    assert hits.max() > 0
+    allowed = c.arch.mask()
+    assert all(not (b[4] & ~allowed).any() for b in births)  # seuls les poids qui évoluent
+    alive = set(v.ident.tolist())
+    born = {int(i) for b in births for i in b[0]}
+    assert alive - born <= set(range(200))  # né d'une division relevée, ou là au départ

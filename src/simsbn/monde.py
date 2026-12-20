@@ -472,6 +472,12 @@ class Vie:
         # généalogie : numéros des agents nés au dernier pas, et numéro de leur parent
         self.born_ident = np.zeros(0, dtype=np.int64)
         self.born_parent = np.zeros(0, dtype=np.int64)
+        # Relevé des sœurs (journal 2026-12-20_soeurs), sans effet sur le déroulement :
+        # naissances (fille, sœur, parent, pas, poids mutés, génotype du parent) et fins
+        # (agent, pas, fini par division ?).
+        self.record_sisters = False
+        self.sister_births: list[tuple] = []
+        self.sister_ends: list[tuple] = []
         self.fed = np.zeros(n, dtype=bool)
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
@@ -847,6 +853,8 @@ class Vie:
         end = self.t + 1  # fin du pas en cours
         self.ended_ages = end - self.born_at[~alive]
         self.ended_divided = np.zeros(len(self.ended_ages), dtype=bool)
+        if self.record_sisters and (~alive).any():
+            self.sister_ends.append((self.ident[~alive].copy(), end, False))
         names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
                  "generation", "mutations", "born_at")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta", "heading"):
@@ -858,6 +866,7 @@ class Vie:
             children = self.population[parents].copy()
             mask = self.corps.arch.mask()
             before = self.mutations[parents]
+            original = self.population[parents].copy() if self.record_sisters else None
             if self.par_poids and self.corps.perception_arcs:
                 # arcs de perception : mêmes taux, valeurs parmi −E, 0, +E (20 décembre)
                 arcs = self.corps.perception_mask()
@@ -904,6 +913,16 @@ class Vie:
                 self.next_ident += len(parents)
                 self.born_ident = np.concatenate([self.ident[parents], idents])
                 self.born_parent = np.concatenate([origin, origin])
+                if self.record_sisters:
+                    self.sister_ends.append((origin.copy(), end, True))
+                    stay = self.ident[parents].copy()
+                    self.sister_births.append((
+                        np.concatenate([stay, idents]), np.concatenate([idents, stay]),
+                        np.concatenate([origin, origin]), end,
+                        np.concatenate([self.population[parents] != original,
+                                        children != original]),
+                        np.concatenate([original, original]).astype(np.int8),
+                    ))  # fmt: skip
                 self.fed[parents] = self.poisoned[parents] = False
             self.population = np.concatenate([self.population, children])
             self.energy = np.concatenate([self.energy, share])
