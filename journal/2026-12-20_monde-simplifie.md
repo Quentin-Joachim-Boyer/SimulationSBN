@@ -39,3 +39,8 @@ derniers quarts. Pages : population 0 du régime saisons (moteurs relatifs).
    moteurs relatifs (comme aux résultats 44 et 46).
 6. **Pas de comptage** sur cohorte fixe (cerveau de 3 nœuds), et **pas de structure** au-dessus
    du hasard (PTBN, PSBN, PC).
+
+**Correction avant la série** (essai de fumée, 13 h 25) : avec un coût de manger de 5, le neutre
+s'éteint (un agent nourri y reçoit une unité, soit 4, et paie 1 + 5 par pas d'été). Le neutre
+est le nul de la dérive, pas un monde à imiter : avec « tout manger », on lui garde le coût de
+manger de référence (1). Les simulations précédentes ne changent pas (coût de manger 1).

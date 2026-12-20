@@ -73,9 +73,11 @@ def build(
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
         "sans saisons": (sans, BLUE),
+        # le neutre reste le nul de la dérive : avec « tout manger », un repas y vaut toujours
+        # une unité, et on lui garde le coût de manger de référence (1) pour qu'il vive
         "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0, sources=0,
-                                     diffusion=0.0, diffusion_dechet=0.0, tout_manger=False),
-                             MUTED),
+                                     diffusion=0.0, diffusion_dechet=0.0, tout_manger=False,
+                                     eat_cost=1 if tout else eat), MUTED),
     }
 
 
