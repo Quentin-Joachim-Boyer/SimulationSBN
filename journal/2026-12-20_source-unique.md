@@ -73,3 +73,16 @@ sans stimulus 16 à 91 % (la plupart des populations au-dessus de 70 %) ; altern
    sources (effectif double : 226 contre 112).
 4. **Neutre proche de la loi** : cycles 26 % (loi 25) ; structure un peu au-dessus de la loi
    (PTBN 11,9 contre 9,3 ; 8 populations, écart-type 3), sans test formel.
+
+## Essai : quelle longueur d'hiver ? (écrit avant)
+
+Quentin l'avait prévu : l'hiver sera peut-être à raccourcir. Essai rapide pour l'aider à
+choisir (`experiments/sources/hiver.py`) : régime saisons seul, moteurs relatifs, même monde,
+12 populations, 20 ans ; hiver final W de 8, 10, 12 ou 15 pas, rampe de même forme
+(W − 5 pas la première année, +1 par an). Mesures : extinctions, effectifs en fin d'été et
+d'hiver, perte d'hiver, repas rythmés, cycles visibles, virages après échec − après repas
+(années 11 à 20).
+
+Hypothèses : (1) la perte croît avec W ; avec W = 8, au plus 2 extinctions sur 12 ; avec W = 15,
+plus de la moitié ; (2) sans prédiction : repas rythmés en hiver, et maintien de la recherche
+autour de la source l'été.
