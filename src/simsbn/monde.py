@@ -261,12 +261,26 @@ class Monde:
     # Rampe lente (19 décembre) : durée du premier hiver ; l'hiver de l'année k dure alors
     # min(winter, hiver_depart + hiver_rampe × k). 0 : hiver_depart = hiver_rampe.
     hiver_depart: int = 0
+    # Sources fixes (Quentin, 20 décembre) : l'apport d'été n'arrive que sur les cases à
+    # distance au plus ``rayon_source`` du centre d'une des ``sources`` (1, 4, 9… placées en
+    # grille régulière sur le tore) ; avec ``diffusion``, la nourriture s'en écarte, et avec
+    # ``pourriture``, elle disparaît en chemin : un gradient autour de chaque source.
+    sources: int = 0
+    rayon_source: int = 2
+    # Le déchet diffuse aussi (sans plafond) : probabilité par pas qu'une unité passe à côté.
+    diffusion_dechet: float = 0.0
 
     def __post_init__(self):
-        for name in ("recyclage", "diffusion", "accident", "pourriture"):
+        for name in ("recyclage", "diffusion", "accident", "pourriture", "diffusion_dechet"):
             if not 0.0 <= getattr(self, name) <= 1.0:
                 raise ValueError(f"{name} doit être entre 0 et 1")
+        side = int(round(self.sources**0.5))
+        if self.sources < 0 or side * side != self.sources or self.rayon_source < 0:
+            raise ValueError("sources : un carré (1, 4, 9…), et un rayon positif ou nul")
+        if self.sources and self.conservation:
+            raise ValueError("les sources fixes ne se combinent pas avec la conservation")
         variants = self.recyclage or self.conservation or self.diffusion or self.accident
+        variants = variants or self.sources or self.diffusion_dechet
         if self.neutral and variants:
             raise ValueError("le régime neutre ne se combine pas avec une variante d'énergie")
         if self.conservation and self.recyclage:
@@ -318,6 +332,31 @@ class Monde:
     def extra_summer(self) -> int:
         """Pas d'été ajoutés au début (première année plus longue)."""
         return max(0, self.premier_ete - self.summer) if self.summer else 0
+
+    def source_centers(self) -> np.ndarray:
+        """Centres des sources (ligne, colonne), en grille régulière : 1 au milieu, 4 aux
+        centres des quarts, etc."""
+        side = int(round(self.sources**0.5))
+        rows = [(2 * i + 1) * self.height // (2 * side) for i in range(side)]
+        cols = [(2 * j + 1) * self.width // (2 * side) for j in range(side)]
+        return np.array([(r, c) for r in rows for c in cols], dtype=np.int64).reshape(-1, 2)
+
+    def distance_source(self, cells) -> np.ndarray:
+        """Distance (euclidienne, sur le tore) de chaque case à la source la plus proche."""
+        cells = np.asarray(cells)
+        centers = self.source_centers()
+        dr = np.abs(cells[:, None] // self.width - centers[None, :, 0])
+        dc = np.abs(cells[:, None] % self.width - centers[None, :, 1])
+        dr = np.minimum(dr, self.height - dr)
+        dc = np.minimum(dc, self.width - dc)
+        return np.sqrt(dr**2 + dc**2).min(axis=1)
+
+    def source_cells(self) -> np.ndarray:
+        """Cases où arrive l'apport : toutes sans source, sinon les disques des sources."""
+        if not self.sources:
+            return np.arange(self.cells)
+        near = self.distance_source(np.arange(self.cells)) <= self.rayon_source + 1e-9
+        return np.flatnonzero(near)
 
     def melange(self) -> Monde:
         """Le même monde réduit à une seule case, à totaux égaux."""
@@ -408,6 +447,7 @@ class Vie:
             self.motor = read_motors(self.population, self.brain, self.corps.arch.n_in)
         self.food = np.full(monde.cells, monde.food_cap, dtype=np.int64)
         self.waste = np.zeros(monde.cells, dtype=np.int64)
+        self.source = monde.source_cells() if monde.sources else None  # cases des sources
         # Énergie perdue en attente de retour au milieu (conservation seulement), et bilan
         # cumulé depuis le départ : ``entree`` et ``sortie`` traversent les bords du système,
         # ``depense`` est ce que les agents ont payé (sorti ou rendu au milieu).
@@ -464,6 +504,17 @@ class Vie:
             moved = np.minimum(moves[:, k].reshape(w.height, w.width), room)
             food = food - moved + np.roll(moved, shift, axis=(0, 1))
         self.food = food.ravel()
+
+    def _diffuse_waste(self) -> None:
+        """Chaque unité de déchet part vers une case voisine avec la probabilité donnée (pas de
+        plafond) ; le déchet total ne change pas."""
+        w, rng = self.monde, self.rng
+        leaving = rng.binomial(self.waste, w.diffusion_dechet)
+        moves = rng.multinomial(leaving, [0.25] * len(STEPS))  # (cases, 4)
+        waste = (self.waste - leaving).reshape(w.height, w.width)
+        for k in range(len(STEPS)):
+            waste = waste + np.roll(moves[:, k].reshape(w.height, w.width), tuple(STEPS[k]), (0, 1))
+        self.waste = waste.ravel()
 
     def __len__(self) -> int:
         return len(self.population)
@@ -609,11 +660,18 @@ class Vie:
                 self.food = kept
             if w.diffusion:
                 self._diffuse()
+            if w.diffusion_dechet:
+                self._diffuse_waste()
             if w.conservation:  # la réserve revient en nourriture, sur des cases au hasard
                 placed = self.pool // w.gain
                 self.pool -= w.gain * placed
                 arrivals = np.bincount(rng.integers(0, w.cells, placed), minlength=w.cells)
                 self._add_food(arrivals, external=False)  # ce qui déborde retourne à la réserve
+            elif w.sources:  # l'apport n'arrive que sur les disques des sources
+                arrivals = np.zeros(w.cells, dtype=np.int64)
+                rate = w.inflow / len(self.source) if summer else 0.0
+                arrivals[self.source] = rng.poisson(rate, size=len(self.source))
+                self._add_food(arrivals, external=True)
             else:
                 arrivals = rng.poisson(w.inflow / w.cells if summer else 0.0, size=w.cells)
                 self._add_food(arrivals, external=True)

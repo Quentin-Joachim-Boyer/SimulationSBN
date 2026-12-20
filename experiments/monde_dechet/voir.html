@@ -458,6 +458,14 @@ const DATA = /*DONNEES*/null;
     }
     ctx.strokeStyle = C.line; ctx.lineWidth = 1;
     ctx.strokeRect(margin + 0.5, margin + 0.5, edge(W) - margin - 1, edge(H) - margin - 1);
+    if (DATA.sources) {  // sources fixes : un cercle en tirets autour du disque où arrive l'apport
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.globalAlpha = 0.55; ctx.setLineDash([3, 3]);
+      for (const [row, col] of DATA.sources.centers) {
+        const cx = (edge(col) + edge(col + 1)) / 2, cy = (edge(row) + edge(row + 1)) / 2;
+        ctx.beginPath(); ctx.arc(cx, cy, (DATA.sources.radius + 0.5) * (edge(1) - edge(0)), 0, 6.2832); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
 
     const r = Math.max(2.4, cs * 0.25);
     // Morts pendant ce pas : une croix là où l'agent se trouvait.
@@ -1043,6 +1051,11 @@ const DATA = /*DONNEES*/null;
     if (DATA.premier_ete) $("season-note").textContent += `Le premier été dure ${fr.format(DATA.premier_ete)} pas. `;
     if (DATA.hiver_rampe) $("season-note").textContent += `Les hivers sont progressifs : ${DATA.hiver_depart || DATA.hiver_rampe} pas la première année, puis ${DATA.hiver_rampe === 1 ? "un pas" : DATA.hiver_rampe + " pas"} de plus chaque année jusqu'à ${DATA.winter}. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";
+    if (DATA.sources) {
+      const many = ["", "une source fixe", "", "", "quatre sources fixes", "", "", "", "", "neuf sources fixes"];
+      $("season-note").textContent += `L'apport d'été n'arrive que sur ${many[DATA.sources.centers.length] || DATA.sources.centers.length + " sources fixes"} (disques de rayon ${DATA.sources.radius}, cercles en tirets), toujours pleins l'été ; à chaque pas, chaque unité de nourriture passe sur une case voisine avec la probabilité ${fr.format(DATA.sources.diffusion)} et pourrit avec la probabilité ${fr.format(DATA.sources.pourriture)} : la nourriture forme un halo qui décroît autour de chaque source. ${DATA.sources.dechet ? `Le déchet diffuse lui aussi (probabilité ${fr.format(DATA.sources.dechet)} par pas et par unité). ` : ""}`;
+      $("legend").insertAdjacentHTML("beforeend", '<li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="7" fill="none" stroke="var(--ink)" stroke-dasharray="3 3"/></svg><span><b>Cercle en tirets</b> : une source, où arrive la nourriture</span></li>');
+    }
     if (DATA.scenes.length && DATA.scenes[0].frames > 300) {
       const list = DATA.scenes.map((s) => `${s.name.toLowerCase()} (pas ${fr.format(s.start)} à ${fr.format(s.start + s.frames - 1)})`).join(", ");
       $("scenes-text").innerHTML = `<b>Les scènes.</b> ${DATA.scenes.length} moments de la même population, chacun d'une année et 50 pas : ${list}. Sauf au départ, chaque scène commence 50 pas avant un hiver et finit avec l'été qui suit.`;

@@ -52,13 +52,20 @@ parser.add_argument("--ticks", type=int, default=3)
 parser.add_argument("--cerveau", type=int, default=3)
 parser.add_argument("--perception", action="store_true")
 parser.add_argument("--relatif", action="store_true")
+parser.add_argument("--sources", type=int, default=0)
+parser.add_argument("--rayon", type=int, default=2)
+parser.add_argument("--diffusion", type=float, default=0.0)
+parser.add_argument("--pourriture", type=float, default=0.0)
+parser.add_argument("--dechet", type=float, default=0.0)
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
              inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux,
              premier=ARGS.premier_ete, rampe=ARGS.rampe, depart=ARGS.depart,
              ticks=ARGS.ticks, cerveau=ARGS.cerveau,
-             perception=ARGS.perception, relatif=ARGS.relatif)  # fmt: skip
+             perception=ARGS.perception, relatif=ARGS.relatif, sources=ARGS.sources,
+             rayon=ARGS.rayon, diffusion=ARGS.diffusion, pourriture=ARGS.pourriture,
+             dechet=ARGS.dechet)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 
@@ -67,6 +74,11 @@ def one(r: int):
     vie = si.naissance("saisons", r)
     steps = si.year_end(round(20_000 / si.YEAR) - 1)
     eat_j = vie.corps.motors.index("ingérer")
+    motors = vie.corps.motors
+    turn_j = [motors.index(m) for m in ("droite", "gauche") if m in motors]
+    move_j = [j for j, m in enumerate(motors) if m != "ingérer" and j not in turn_j]
+    # moteurs relatifs : (agents, virage net, avance) par pas depuis le stimulus, en été
+    ways = np.zeros((MAX + 1, 3))
     run: dict[int, int] = {}
     tally = np.zeros((2, MAX + 1, 2))  # (été, hiver) × pas depuis le stimulus × (agents, mangent)
     cohort = np.zeros((COHORT + 1, 2))  # pas depuis le stimulus × (suites, mangent)
@@ -80,6 +92,11 @@ def one(r: int):
             s = 0 if vie.monde.is_summer(vie.t) else 1
             np.add.at(tally[s, :, 0], rr, 1)
             np.add.at(tally[s, :, 1], rr, vie.motor[:, eat_j])
+            if s == 0 and turn_j:
+                net = vie.motor[:, turn_j[0]] != vie.motor[:, turn_j[-1]]  # un seul virage
+                np.add.at(ways[:, 0], rr, 1)
+                np.add.at(ways[:, 1], rr, net)
+                np.add.at(ways[:, 2], rr, vie.motor[:, move_j].any(axis=1))
             alive = set(ids)
             for i in [i for i in pending if i not in alive]:  # mort ou division : suite perdue
                 del pending[i]
@@ -92,7 +109,7 @@ def one(r: int):
                         cohort[:, 0] += 1
                         cohort[:, 1] += pending.pop(i)
         vie.step()
-    return r, tally, cohort
+    return r, tally, cohort, ways
 
 
 def main():
@@ -106,7 +123,7 @@ def main():
     with Pool(2) as pool:
         results = pool.map(one, pops)
     counting, counting_late, rhythm, drops = 0, 0, [], 0
-    for r, tally, cohort in results:
+    for r, tally, cohort, ways in results:
         for s, label in ((1, "hiver"), (0, "été  ")):
             n, e = tally[s, :, 0], tally[s, :, 1]
             share = 100 * e / np.maximum(n, 1)
@@ -142,6 +159,12 @@ def main():
             )
         else:
             print(f"pop {r:2d} cohorte : {int(n[0])} suites seulement")
+        if ways[:, 0].sum():  # moteurs relatifs : virages et avances selon le temps sans repas
+            n = ways[:, 0]
+            for col, label in ((1, "virage"), (2, "avance")):
+                share = 100 * ways[:, col] / np.maximum(n, 1)
+                cells = " ".join(f"{share[k]:3.0f}" if n[k] > 30 else "  ." for k in range(MAX + 1))
+                print(f"pop {r:2d} {label} été {cells}")
     print("pas depuis le dernier stimulus : " + " ".join(f"{k:3d}" for k in range(MAX + 1)))
     print(f"« compte » (hiver, pas 9 à 12 au moins 10 points sous les pas 1 à 4) : "
           f"{counting} populations sur {len(results)}")  # fmt: skip

@@ -366,6 +366,11 @@ def main():
     parser.add_argument("--cerveau", type=int, default=3, help="hiver-vide : nœuds du cerveau")
     parser.add_argument("--perception", action="store_true", help="hiver-vide : arcs de e")
     parser.add_argument("--relatif", action="store_true", help="hiver-vide : avancer, D, G")
+    parser.add_argument("--sources", type=int, default=0, help="hiver-vide : sources fixes")
+    parser.add_argument("--rayon", type=int, default=2, help="hiver-vide : rayon des sources")
+    parser.add_argument("--diffusion", type=float, default=0.0, help="hiver-vide : diffusion")
+    parser.add_argument("--pourriture", type=float, default=0.0, help="hiver-vide : pourriture")
+    parser.add_argument("--dechet", type=float, default=0.0, help="hiver-vide : diffusion déchet")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -489,7 +494,9 @@ def main():
                          premier=args.premier_ete, rampe=args.rampe,
                          depart=args.depart, ticks=args.ticks,
                          cerveau=args.cerveau, perception=args.perception,
-                         relatif=args.relatif)  # fmt: skip
+                         relatif=args.relatif, sources=args.sources, rayon=args.rayon,
+                         diffusion=args.diffusion, pourriture=args.pourriture,
+                         dechet=args.dechet)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
@@ -666,6 +673,15 @@ def main():
         "ncols": len(nodes) if interne and not vie.corps.perception_arcs else len(nodes) - 1,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
+        "sources": {
+            "centers": monde.source_centers().tolist(),
+            "radius": monde.rayon_source,
+            "diffusion": monde.diffusion,
+            "pourriture": monde.pourriture,
+            "dechet": monde.diffusion_dechet,
+        }
+        if monde.sources
+        else None,
         "interne": interne,
         "strength": vie.strength,
         "kinds": kinds,
@@ -704,6 +720,12 @@ def main():
         suffix += "_perception"
     if args.relatif:
         suffix += "_relatif"
+    if args.sources:
+        suffix += f"_sources{args.sources}r{args.rayon}_diffusion{args.diffusion:g}"
+    if args.pourriture:
+        suffix += f"_pourriture{args.pourriture:g}"
+    if args.dechet:
+        suffix += f"_dechet{args.dechet:g}"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

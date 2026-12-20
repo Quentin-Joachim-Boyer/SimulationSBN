@@ -54,18 +54,24 @@ def build(
     premier: int = 0,
     rampe: int = 0,
     depart: int = 0,
+    sources: int = 0,
+    rayon: int = 2,
+    diffusion: float = 0.0,
+    dechet: float = 0.0,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
     division, dans les trois régimes."""
     sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
-                   move_cost=move, food_cap=cap, inflow=inflow)  # fmt: skip
+                   move_cost=move, food_cap=cap, inflow=inflow, sources=sources,
+                   rayon_source=rayon, diffusion=diffusion, diffusion_dechet=dechet)  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier, hiver_rampe=rampe,
                       hiver_depart=depart)  # fmt: skip
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
         "sans saisons": (sans, BLUE),
-        "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0), MUTED),
+        "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0, sources=0,
+                                     diffusion=0.0, diffusion_dechet=0.0), MUTED),
     }
 
 
@@ -107,11 +113,17 @@ def configure(
     cerveau: int = 3,
     perception: bool = False,
     relatif: bool = False,
+    sources: int = 0,
+    rayon: int = 2,
+    diffusion: float = 0.0,
+    dechet: float = 0.0,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
     global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX, EXTRA, RAMPE, DEPART
+    global SOURCES
+    SOURCES = sources
     TAUX, RAMPE, DEPART = taux, rampe, depart
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
@@ -122,7 +134,7 @@ def configure(
         CORPS = replace(CORPS, motors=RELATIFS)
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
-                    depart)  # fmt: skip
+                    depart, sources, rayon, diffusion, dechet)  # fmt: skip
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -157,8 +169,15 @@ def configure(
         STEM += "_perception"
     if relatif:
         STEM += "_relatif"
+    if sources:  # sources fixes et diffusion (journal 2026-12-20_sources-diffusion)
+        STEM += f"_sources{sources}r{rayon}_diffusion{diffusion:g}"
+    if vide and pourriture:
+        STEM += f"_pourriture{pourriture:g}"
+    if dechet:
+        STEM += f"_dechet{dechet:g}"
 
 
+SOURCES = 0  # sources fixes (configure)
 RELATIFS = ("ingérer", "avancer", "droite", "gauche")
 # moteurs relatifs : virages l'été et l'hiver, après un échec moins après un repas, chiralité
 RELATIF_KINDS = ["tourner_ete", "tourner_hiver", "dependance_virage", "chiralite"]
@@ -184,6 +203,7 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     N_BRAIN, PERCEPTION, RELATIF = n, perception, relatif
     STRUCT = list(CERVEAU_KINDS) if n == 3 else cerveau_kinds_n(n)
     extra = (PERCEPTION_KINDS if perception else []) + (RELATIF_KINDS if relatif else [])
+    extra += ["distance_source"] if SOURCES else []
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
@@ -192,7 +212,7 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     POINTS = {"perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "manger_ete",
               "manger_hiver", "bouger_ete", "bouger_hiver", "dependance", "imagination",
               "boucles", "diversite", *STRUCT, *att.KINDS, *att.ACTION_KINDS,
-              *extra}  # fmt: skip
+              *(m for m in extra if m != "distance_source")}  # fmt: skip
     TESTED = ["perte_hiver", "economie_hiver", "bouger_hiver_moins_ete", "gain_hiver",
               "dependance", "persistance", "imagination", "boucles", "diversite", *STRUCT,
               *att.KINDS, *att.ACTION_KINDS, *extra]  # fmt: skip
@@ -244,11 +264,14 @@ def one_population(task):
     series = np.full((len(NAMES), years), np.nan)
     for y in range(years):
         sizes = []
+        near = np.nan  # distance moyenne à la source la plus proche, en fin d'été
         for length in (SUMMER + (EXTRA if y == 0 else 0), winter_of(y)):
             for _ in range(length):
                 if len(vie):
                     vie.step()
             sizes.append(len(vie))
+            if SOURCES and len(sizes) == 1 and len(vie) and not vie.monde.neutral:
+                near = float(vie.monde.distance_source(vie.cell).mean())
         if not len(vie):
             break
         st = vie.stats()
@@ -265,6 +288,7 @@ def one_population(task):
             *att.action_measures(core(vie), vie.brain, CORPS.ticks, eat_column()),
             *(perception_measures(vie.population, N_BRAIN) if PERCEPTION else []),
             *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
+            *([near] if SOURCES else []),
         ]  # fmt: skip
     final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
     return regime, r, series, len(vie), final
@@ -355,12 +379,16 @@ def main():
     parser.add_argument("--cerveau", type=int, default=3, help="nœuds du cerveau (capteur compris)")
     parser.add_argument("--perception", action="store_true", help="arcs de perception −E, 0, +E")
     parser.add_argument("--relatif", action="store_true", help="avancer, droite, gauche")
+    parser.add_argument("--sources", type=int, default=0, help="sources fixes (1, 4, 9…)")
+    parser.add_argument("--rayon", type=int, default=2, help="rayon des sources")
+    parser.add_argument("--diffusion", type=float, default=0.0, help="diffusion de la nourriture")
+    parser.add_argument("--dechet", type=float, default=0.0, help="diffusion du déchet")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
               args.depart, args.ticks, args.cerveau, args.perception,
-              args.relatif)  # fmt: skip
+              args.relatif, args.sources, args.rayon, args.diffusion, args.dechet)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
