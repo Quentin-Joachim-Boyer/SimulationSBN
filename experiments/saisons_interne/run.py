@@ -274,8 +274,26 @@ def one_population(task):
     """Une valeur de chaque mesure par année (``SUMMER`` pas d'été puis ``WINTER`` d'hiver)."""
     regime, r, pop, years, seed = task
     vie = naissance(regime, r, seed, pop)
+    series = live_years(vie, 0, years)
+    final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
+    return regime, r, series, len(vie), final
+
+
+def one_chunk(task):
+    """Une tranche d'années d'une population, reprise là où elle s'était arrêtée (arrêt à la
+    convergence) : ``vie`` vaut None à la première tranche. Rend aussi l'état, pour la suite."""
+    regime, r, pop, first, years, seed, vie = task
+    if vie is None:
+        vie = naissance(regime, r, seed, pop)
+    return regime, r, live_years(vie, first, years), vie
+
+
+def live_years(vie, first: int, years: int) -> np.ndarray:
+    """Fait vivre ``vie`` pendant les années ``first`` à ``first + years - 1`` ; une colonne de
+    mesures par année (NaN après une extinction)."""
     series = np.full((len(NAMES), years), np.nan)
-    for y in range(years):
+    for i in range(years):
+        y = first + i
         sizes = []
         near = np.nan  # distance moyenne à la source la plus proche, en fin d'été
         for length in (SUMMER + (EXTRA if y == 0 else 0), winter_of(y)):
@@ -288,7 +306,7 @@ def one_population(task):
         if not len(vie):
             break
         st = vie.stats()
-        series[:, y] = [
+        series[:, i] = [
             sizes[0], sizes[1], 1 - sizes[1] / sizes[0] if sizes[0] else np.nan,
             st["economie_hiver"], st["bouger_hiver"] - st["bouger_ete"], st["manger_ete"],
             st["manger_hiver"], st["bouger_ete"], st["bouger_hiver"], st["dependance"],
@@ -303,8 +321,7 @@ def one_population(task):
             *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
             *([near, st["empoisonnees_ete"], st["empoisonnees_hiver"]] if SOURCES else []),
         ]  # fmt: skip
-    final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
-    return regime, r, series, len(vie), final
+    return series
 
 
 def core(vie) -> np.ndarray:
@@ -367,6 +384,97 @@ def figure(results, null, path, suptitle):
     plt.close(fig)
 
 
+# Arrêt à la convergence (Quentin, 20 décembre ; journal 2026-12-20_arret-convergence) : les
+# mesures suivies, et la variation tolérée d'une fenêtre à la suivante (fractions : en valeur
+# absolue ; effectif : relative)
+STOP_MEASURES = ["dependance_virage", "cycle_visible", "mange_oscille", "effectif_ete"]
+CHECK_COLUMNS = ["annee", "regime", "mesure", "variation", "bas", "haut", "seuil", "convergee"]
+
+
+def convergence_checks(results, years: int, window: int, seuil: float, rng) -> list[tuple]:
+    """Pour chaque régime non neutre et chaque mesure suivie : écart, par population vivante,
+    entre la moyenne des ``window`` dernières années et celle des ``window`` d'avant ; moyenne
+    et intervalle à 95 % (bootstrap sur les populations). Tolérance : ± seuil (fractions) ou
+    ± seuil × 2,5 de la moyenne (effectif : ± 5 % avec seuil 0,02). Convergée si tout
+    l'intervalle tient dans la tolérance, ou si l'écart moyen y tient sans tendance nette
+    (l'intervalle contient 0) : une mesure bruitée mais plate converge aussi."""
+    rows = []
+    for g, arr in results.items():
+        if g == "neutre à saisons":
+            continue
+        for m in STOP_MEASURES:
+            if m not in NAMES:
+                continue
+            k = NAMES.index(m)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                last = np.nanmean(arr[k, :, years - window : years], axis=1)
+                prev = np.nanmean(arr[k, :, years - 2 * window : years - window], axis=1)
+            d = (last - prev)[~np.isnan(last - prev)]
+            if len(d) < 3:
+                continue
+            boot = d[rng.integers(0, len(d), (2000, len(d)))].mean(axis=1)
+            lo, hi = np.percentile(boot, [2.5, 97.5])
+            tol = seuil * 2.5 * float(np.nanmean(last)) if m == "effectif_ete" else seuil
+            flat = abs(d.mean()) < tol and lo <= 0 <= hi
+            rows.append((years, g, m, float(d.mean()), float(lo), float(hi), tol,
+                         bool((-tol < lo and hi < tol) or flat)))  # fmt: skip
+    return rows
+
+
+def run_until_converged(args, reps):
+    """Toutes les populations avancent par tranches de ``args.tranche`` années ; après chaque
+    tranche, dès que deux fenêtres sont disponibles, on mesure la convergence ; on s'arrête
+    quand toutes les mesures suivies ont convergé, ou à ``args.annees_max``."""
+    rng = np.random.default_rng([args.seed, 13, 777])
+    states = {(g, r): None for g in REGIMES for r in range(reps[g])}
+    parts = {g: [] for g in REGIMES}
+    checks, done = [], 0
+    with Pool(args.jobs) as pool:
+        while done < args.annees_max:
+            n = min(args.tranche, args.annees_max - done)
+            tasks = [(g, r, args.pop, done, n, args.seed, states[(g, r)]) for g, r in states]
+            chunk = {g: np.full((len(NAMES), reps[g], n), np.nan) for g in REGIMES}
+            for regime, r, series, vie in pool.imap_unordered(one_chunk, tasks):
+                chunk[regime][:, r] = series
+                states[(regime, r)] = vie
+            for g in REGIMES:
+                parts[g].append(chunk[g])
+            done += n
+            results = {g: np.concatenate(parts[g], axis=2) for g in REGIMES}
+            if done < 2 * args.fenetre:
+                print(f"année {done} : pas encore deux fenêtres de {args.fenetre} ans", flush=True)
+                continue
+            rows = convergence_checks(results, done, args.fenetre, args.seuil, rng)
+            checks += rows
+            print(f"année {done} : variation entre les {args.fenetre} dernières années et les "
+                  f"{args.fenetre} d'avant (intervalle à 95 %)", flush=True)  # fmt: skip
+            for _, g, m, d, lo, hi, tol, ok in rows:
+                print(f"   {g:13} {m:18} {d:+8.3f} [{lo:+.3f} ; {hi:+.3f}]  seuil ±{tol:.3f}  "
+                      f"{'convergée' if ok else '—'}", flush=True)  # fmt: skip
+            if rows and all(row[-1] for row in rows):
+                print(f"arrêt : convergence à l'année {done}", flush=True)
+                break
+        else:
+            print(f"arrêt : durée maximale ({args.annees_max} ans) sans convergence complète")
+    alive = {g: np.zeros(reps[g], dtype=bool) for g in REGIMES}
+    finals = {}
+    for (g, r), vie in states.items():
+        alive[g][r] = len(vie) > 0
+        finals[f"{g}|{r}|population"] = vie.population.astype(np.int8)
+        finals[f"{g}|{r}|brain"] = vie.brain.astype(np.int8)
+    return results, alive, finals, checks
+
+
+def write_checks(path, checks) -> None:
+    with open(path, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(CHECK_COLUMNS)
+        for row in checks:
+            writer.writerow([row[0], row[1], row[2], *(round(x, 5) for x in row[3:7]),
+                             int(row[7])])  # fmt: skip
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--pop", type=int, default=300)
@@ -399,6 +507,13 @@ def main():
     parser.add_argument("--tout-manger", action="store_true", help="manger toute la case")
     parser.add_argument("--rep-neutre", type=int, default=0, help="populations du neutre")
     parser.add_argument("--sans-dechet", action="store_true", help="ni déchet ni poison")
+    parser.add_argument("--arret", action="store_true",
+                        help="par tranches, jusqu'à la convergence (ou --annees-max)")
+    parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
+    parser.add_argument("--tranche", type=int, default=5, help="arrêt : années par tranche")
+    parser.add_argument("--fenetre", type=int, default=10, help="arrêt : fenêtre, en années")
+    parser.add_argument("--seuil", type=float, default=0.02,
+                        help="arrêt : variation par fenêtre tolérée (fractions)")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
@@ -407,25 +522,29 @@ def main():
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
               args.tout_manger, args.sans_dechet)  # fmt: skip
     global STEM
-    if args.years is None:
-        args.years = round(20_000 / YEAR)
-    elif args.vide and args.years != round(20_000 / YEAR):  # simulation prolongée
-        STEM += f"_{args.years * YEAR}pas"
-
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     # nombre de populations par régime : le neutre, coûteux, peut en avoir moins
     reps = {g: args.rep for g in REGIMES} | {"neutre à saisons": args.rep_neutre or args.rep}
-    tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(reps[g])]
-    results = {g: np.full((len(NAMES), reps[g], args.years), np.nan) for g in REGIMES}
-    alive = {g: np.zeros(reps[g], dtype=bool) for g in REGIMES}
-    finals = {}  # génotypes et états des cerveaux à la fin, pour les analyses suivantes
-    with Pool(args.jobs) as pool:
-        for regime, r, series, size, final in pool.imap_unordered(one_population, tasks):
-            results[regime][:, r] = series
-            alive[regime][r] = size > 0
-            for key, value in final.items():
-                finals[f"{regime}|{r}|{key}"] = value
+    if args.arret:  # par tranches, jusqu'à la convergence ou à la durée maximale
+        results, alive, finals, checks = run_until_converged(args, reps)
+        args.years = results["saisons"].shape[2]
+    else:
+        args.years = args.years or round(20_000 / YEAR)
+        tasks = [(g, r, args.pop, args.years, args.seed) for g in REGIMES for r in range(reps[g])]
+        results = {g: np.full((len(NAMES), reps[g], args.years), np.nan) for g in REGIMES}
+        alive = {g: np.zeros(reps[g], dtype=bool) for g in REGIMES}
+        finals = {}  # génotypes et états des cerveaux à la fin, pour les analyses suivantes
+        with Pool(args.jobs) as pool:
+            for regime, r, series, size, final in pool.imap_unordered(one_population, tasks):
+                results[regime][:, r] = series
+                alive[regime][r] = size > 0
+                for key, value in final.items():
+                    finals[f"{regime}|{r}|{key}"] = value
+    if args.vide and args.years != round(20_000 / YEAR):  # autre durée que 20 000 pas
+        STEM += f"_{args.years * YEAR}pas"
+    if args.arret:
+        write_checks(out / f"{STEM}_convergence.csv", checks)
     np.savez_compressed(out / f"{STEM}_final.npz", **finals)
     for g in REGIMES:
         print(f"extinctions, {g} : {(~alive[g]).sum()}/{reps[g]}")

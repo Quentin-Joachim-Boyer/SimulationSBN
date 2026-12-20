@@ -17,6 +17,7 @@ import base64
 import csv
 import importlib.util
 import json
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -319,6 +320,60 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         "motifs": None if motors else [[motif(W, 0), motif(W, 1)] for W in matrices],
         "heading": encode(heading, np.uint8) if relatif else None,
     }
+
+
+def convergence_data(module, series, regime: str, replicate: int, window: int = 10,
+                     seuil: float = 0.02) -> dict | None:
+    """Courbes des mesures suivies pour l'arrêt à la convergence (moyenne des populations du
+    régime rejoué, cette population, neutre) et verdict à la fin : écart entre les ``window``
+    dernières années et les ``window`` d'avant (``run.convergence_checks``) ; avec l'historique
+    des vérifications quand la simulation s'est arrêtée seule (fichier ``_convergence.csv``)."""
+    rows = list(csv.DictReader(open(series)))
+    names = list(module.NAMES)
+    measures = [m for m in module.STOP_MEASURES if m in names]
+    years = sorted({int(r["year_end"]) for r in rows})
+    if not measures or len(years) < 2 * window:
+        return None
+    arrays = {}
+    for g in {r["regime"] for r in rows}:
+        reps = sorted({int(r["replicate"]) for r in rows if r["regime"] == g})
+        arr = np.full((len(names), len(reps), len(years)), np.nan)
+        for r in rows:
+            if r["regime"] != g:
+                continue
+            i, j = reps.index(int(r["replicate"])), years.index(int(r["year_end"]))
+            arr[:, i, j] = [float(r[n]) if r[n] not in ("", "nan") else np.nan for n in names]
+        arrays[g] = (reps, arr)
+    rng = np.random.default_rng(0)
+    checks = module.convergence_checks({g: a for g, (_, a) in arrays.items()}, len(years),
+                                       window, seuil, rng)  # fmt: skip
+    mean = lambda a: [None if np.isnan(v) else round(float(v), 4)  # noqa: E731
+                      for v in np.nanmean(a, axis=0)]  # fmt: skip
+    out = {"t": years, "window": window, "measures": measures, "regime": {}, "mine": {},
+           "neutre": {}, "verdict": {}}  # fmt: skip
+    reps, arr = arrays[regime]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        for m in measures:
+            k = names.index(m)
+            out["regime"][m] = mean(arr[k])
+            if replicate in reps:
+                out["mine"][m] = [None if np.isnan(v) else round(float(v), 4)
+                                  for v in arr[k, reps.index(replicate)]]  # fmt: skip
+            if "neutre à saisons" in arrays:
+                out["neutre"][m] = mean(arrays["neutre à saisons"][1][k])
+    for _year, g, m, d, lo, hi, tol, ok in checks:
+        if g == regime:
+            out["verdict"][m] = {"d": d, "lo": lo, "hi": hi, "tol": tol, "ok": ok}
+    path = series.with_name(series.stem + "_convergence.csv")
+    if path.exists():  # simulation arrêtée seule : historique des vérifications
+        hist = {}
+        for r in csv.DictReader(open(path)):
+            if r["regime"] == regime:
+                done, total = hist.get(int(r["annee"]), (0, 0))
+                hist[int(r["annee"])] = (done + int(r["convergee"]), total + 1)
+        out["history"] = [[y, *v] for y, v in sorted(hist.items())]
+    return out
 
 
 def main():
@@ -654,7 +709,11 @@ def main():
             "value": [round(mine[t], 4) for t in times],
             "neutre": [round(float(np.mean(others[t])), 4) if t in others else None for t in times],
         }
+    convergence = None
+    if args.regime == "hiver-vide-impulsion" and series is not None and series.exists():
+        convergence = convergence_data(module, series, args.sous_regime, args.replicate)
     data = {
+        "convergence": convergence,
         "regime": args.regime,
         "mu": args.mu,
         "height": monde.height,
