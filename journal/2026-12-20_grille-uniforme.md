@@ -80,7 +80,7 @@ d'hiver 72 % et repas rythmés 64 %, l'hiver sélectionne encore.
 
 Séries lancées à 20 h 27 : U3S puis U3, apport 800, le reste comme écrit plus haut.
 
-## Résultats (calcul de 20 h 27 à 20 h 39 ; analyse jusqu'à 20 h 44)
+## Résultats (calcul de 20 h 27 à 20 h 39 ; analyse jusqu'à 20 h 43)
 
 **U3S (avec signal) : arrêt à la convergence à 70 ans (8 min). U3 (sans signal) : à 30 ans
 (3 min).**
@@ -129,7 +129,7 @@ l'été. Les populations à verrou ne sont pas les meilleures l'hiver (perte 63 
 
 Hypothèse 3 : **non confirmée telle qu'écrite** (au-dessus de sans saisons, mais l'intervalle
 recoupe le neutre et la loi) ; tendance : 4 populations à verrou sur 16 contre 1 sur 19 dans S3
-(non testé à ce stade, petits nombres). Hypothèse 4 : **réfutée** : la part du verrou dans la
+(Fisher p = 0,16, non significatif). Hypothèse 4 : **réfutée** : la part du verrou dans la
 mémoire est la même qu'autour de la source (15 % contre 14 %).
 
 **Lecture** : dans la grille uniforme, les deux conduites sont nettes (l'été, manger et avancer
