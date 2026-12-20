@@ -30,7 +30,8 @@ from simsbn import attracteurs as att
 OUT = Path(__file__).resolve().parents[1] / "saisons_interne" / "out"
 BASE = "hiver_vide_25_division_100_ete300_impulsion_apport800_rampe1_depart20"
 RUNS = {"référence (3 nœuds)": ("", 3), "arcs de perception": ("_perception", 3),
-        "4 nœuds": ("_cerveau4", 4), "5 nœuds": ("_cerveau5", 5)}  # fmt: skip
+        "4 nœuds": ("_cerveau4", 4), "5 nœuds": ("_cerveau5", 5),
+        "moteurs relatifs": ("_perception_relatif", 3)}  # fmt: skip
 REGIMES = ["saisons", "sans saisons", "neutre à saisons"]
 GENOTYPE = ["cycle_visible", "mange_oscille"]  # départ : loi uniforme au temps 0
 OUTCOME = ["perte_hiver", "economie_hiver"]  # départ : année 1

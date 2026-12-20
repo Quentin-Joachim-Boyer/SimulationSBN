@@ -527,3 +527,29 @@ matrice, au lieu de la règle implicite « le stimulus entre dans s avec le poid
 Premier résultat (résultat 40, journal `2026-12-20_perception-arcs.md`) : comportement d'hiver
 inchangé ; la sélection élimine les arcs inutiles (aucun arc) et mortels (trois arcs à −E,
 qui envoient le cerveau dans l'état nul, un piège).
+
+## 20. Moteurs relatifs : avancer, tourner à droite, tourner à gauche (20 décembre)
+
+Décision de Quentin : un moteur pour avancer, un pour tourner à droite et un pour tourner à
+gauche, pour garder la symétrie sans aléatoire ; coût de 1 par moteur allumé.
+`Corps(motors=("ingérer", "avancer", "droite", "gauche"))` (`run.py --relatif`,
+`rythme.py --relatif`, `voir.py --relatif`) ; on ne les mélange pas aux directions absolues,
+qui restent l'option par défaut et inchangée (empreinte testée).
+
+- L'agent a un **cap** (nord, est, sud, ouest), état du corps hors du SBN, que le cerveau ne
+  voit pas. Il est tiré au hasard à la naissance : agents de départ, et enfant à chaque
+  division (le parent garde le sien). Ce hasard n'est tiré qu'avec ces moteurs.
+- À chaque pas, les moteurs allumés au pas précédent agissent : **d'abord les virages**
+  (droite : un quart de tour dans le sens horaire ; gauche : dans l'autre sens ; les deux
+  ensemble s'annulent), **puis l'avance** d'une case dans le cap. Demi-tour en deux pas.
+- Coût : entretien 1, plus 1 par moteur allumé (ingérer, avancer, droite, gauche), même si
+  les deux virages s'annulent.
+- Mesures : « bouger » est « avancer allumé » ; `dependance` est l'avance après un échec
+  moins après un repas ; nouvelles mesures `tourner_ete`, `tourner_hiver`,
+  `dependance_virage` et `chiralite` ((D − G) / (D + G) sur les virages nets).
+- Génome : 24 poids qui évoluent avec les arcs de perception (3 arcs, 9 du cerveau, 12
+  lectures), contre 27 avec les directions absolues.
+
+Premier résultat (résultat 42, journal `2026-12-20_moteurs-relatifs.md`) : les virages
+disparaissent (1 % des pas), les agents vont tout droit, et la moitié des populations reste
+longtemps sur une stratégie aveugle qui perd beaucoup en hiver.

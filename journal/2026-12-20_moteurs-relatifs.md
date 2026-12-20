@@ -71,3 +71,92 @@ Repères du résultat 40, seconde moitié : persistance 0,72 (saisons), 0,41 (sa
    résultat 41 : l'attente d'hiver est toujours la recherche d'été sur une case vide.
 6. **Sans prédiction** : chiralité (une population se spécialise-t-elle d'un côté ?) et
    signe de `dependance_virage`.
+
+## Résultat
+
+Exécution : 20 décembre, 11 h 00 à 11 h 12 (`run.py --perception --relatif`, `rythme.py`),
+puis `experiments/attracteurs/compare_relatif.py` et `experiments/convergence/convergence.py`.
+Contrôle court (2 600 pas) avant : aucune extinction. Contrôles du code : les nouveaux tests
+(virage puis avance, coût, cap des enfants, persistance d'une ligne droite) et l'empreinte de
+l'ancienne configuration (arcs de perception et directions absolues), relevée avant les
+modifications et inchangée.
+
+**Extinctions** : 0 sur 24 dans chaque régime (résultat 40 : 1 ; Fisher p = 1,0).
+
+**Régime saisons, seconde moitié** (directions absolues au résultat 40, moteurs relatifs, p) :
+
+| mesure | directions absolues | moteurs relatifs | p |
+|---|---|---|---|
+| effectif en fin d'été | 285 | **338** | < 0,0001 |
+| effectif en fin d'hiver | 103 | 92 | 0,22 |
+| perte d'hiver | 63,4 % | **72,8 %** | 0,001 |
+| économie d'hiver (manger) | 27,1 pts | **11,2 pts** | < 0,0001 |
+| manger l'hiver | 62,9 % | 82,7 % | 0,0001 |
+| avancer (bouger) l'été | 62,6 % | 47,6 % | 0,005 |
+| persistance | 0,71 | **0,99** | < 0,0001 |
+| cycle visible | 93,9 % | 96,0 % | 0,51 |
+| repas rythmés (`mange_oscille`) | 85,1 % | **41,0 %** | < 0,0001 |
+| arcs de perception non nuls | 74,6 % | **49,7 %** (loi 66,7) | < 0,0001 |
+| agents sans aucun arc | 0,03 % | **8,2 %** (loi 3,7) | < 0,0001 |
+
+**Virages** (saisons, sans saisons, neutre) : part des pas d'été avec un virage allumé 1,0 ;
+0,3 ; 38,1 % (p < 0,0001) ; l'hiver 0,6 contre 34,6 %. Virages après un échec moins après un
+repas : +0,9 point (neutre −7,0). Chiralité : aucune population ne se spécialise (|chiralité|
+moyenne 10 % avec saisons, 9 % au neutre, p = 0,70 ; aucune au-dessus de 50 %, 13 à droite
+et 11 à gauche) ; elle porte sur très peu de virages.
+
+**Coût d'un pas d'hiver** (génotypes finaux, sur l'attracteur d'hiver) : 2,09 (médiane 2,00 ;
+manger 0,68, moteurs de déplacement 0,41 par pas) contre 2,01 avec les directions absolues.
+
+**Rythme sur cohorte fixe** : période 2 nette dans 1 population sur 24 (résultat 40 : 12 sur
+23) ; aucune baisse.
+
+**Deux sortes de populations** (seconde moitié, une ligne par population) :
+- 11 populations **aveugles** : manger à 98-99 % des pas d'hiver, avancer un pas sur deux,
+  pas de repas rythmés (`mange_oscille` ≤ 3 %, sauf deux à 20 %), 10 à 37 % des agents sans
+  aucun arc de perception, perte d'hiver 80 à 83 %, environ 60 survivants ;
+- 13 populations **rythmées** (`mange_oscille` de 49 à 97 %) : perte de 50 à 74 %, 88 à 171
+  survivants. Les meilleures (populations 17 et 21 : perte 50 et 51 %, 170 survivants) font
+  mieux que la moyenne du résultat 40.
+
+Corrélation entre les populations : repas rythmés et survivants d'hiver ρ = 0,93
+(p < 0,0001) ; repas rythmés et arcs non nuls ρ = 0,56 (p = 0,004).
+
+**Convergence** : le rythme se répand beaucoup plus lentement. Populations où plus de la
+moitié des agents ont des repas rythmés, aux années 1, 6, 16, 36, 46 et 62 : 0, 6, 4, 6, 11,
+13 sur 24 (résultat 40 : 2, 13, 18, 21, 21, 21 sur 23 ou 24). `mange_oscille` : T50 de 26 ans
+(89 générations) contre 3 ; encore +11 points au dernier quart (p = 0,017). Les cycles
+visibles, eux, sont en place en 12 ans. **La simulation n'est pas convergée** ; la
+comparaison sur la seconde moitié est donc provisoire. 3,2 générations par an (2,5 au
+résultat 40).
+
+**Hypothèses** :
+1. **Viabilité : confirmée** (0 extinction contre 1).
+2. **Stratégie d'hiver inchangée : réfutée.** Les cycles visibles sont aussi fréquents
+   (96 %), et il n'y a toujours ni comptage ni baisse, mais les repas rythmés sont deux fois
+   moins fréquents (41 contre 85 %), l'économie d'hiver plus faible (11 contre 27 points) et
+   la perte plus forte (73 contre 63 %). Nuance : l'effectif de fin d'hiver ne diffère pas
+   nettement (92 contre 103, p = 0,22), parce que l'été est plus peuplé (338 contre 285). La
+   moitié des populations reste longtemps sur une stratégie aveugle.
+3. **Virages contre-sélectionnés : confirmée**, bien au-delà du seuil prévu (1 % contre
+   38 %).
+4. **Persistance plus haute : confirmée** (0,99 contre 0,71 ; sans saisons 0,99 contre 0,41).
+5. **Coût d'hiver vers 2 : confirmée** (2,09).
+6. **Sans prédiction** : pas de chiralité ; les virages sont presque indépendants du stimulus.
+
+**Lecture.** Avec un cap dans le corps, aller tout droit ne demande rien au cerveau, et
+les virages disparaissent : les agents marchent en ligne droite (persistance 0,99). Une
+stratégie aveugle (manger à chaque pas, avancer un pas sur deux, sans tenir compte du
+stimulus) récolte bien l'été et devient un piège durable pour la moitié des populations :
+elle perd beaucoup en hiver, et les populations n'en sortent que lentement (de 6 à 13
+populations rythmées entre 36 et 62 ans). Hypothèse après coup, non testée : avec les
+directions absolues, avancer en ligne droite demandait un moteur allumé en permanence,
+alors que l'oscillation du cerveau, utile l'hiver, faisait aussi changer de direction ;
+avec un cap, l'oscillation n'est plus nécessaire pour se déplacer, et la marche droite ne
+pousse plus vers elle. Le stimulus sert moins (arcs moins nombreux qu'au hasard, 8 % d'agents
+sans arc) : dans les populations aveugles, la perception s'efface. Sans saisons, au
+contraire, le stimulus est très utilisé : « rester quand on est nourri, avancer sinon »
+(dépendance 73 points).
+
+**Limites** : simulation non convergée ; une graine ; la page montre la population 0
+(rythmée) et la population 1 (aveugle).
