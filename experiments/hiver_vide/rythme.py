@@ -57,6 +57,8 @@ parser.add_argument("--rayon", type=int, default=2)
 parser.add_argument("--diffusion", type=float, default=0.0)
 parser.add_argument("--pourriture", type=float, default=0.0)
 parser.add_argument("--dechet", type=float, default=0.0)
+parser.add_argument("--tout-manger", action="store_true")
+parser.add_argument("--regime", default="saisons", help="régime lu (saisons ou sans saisons)")
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
@@ -65,13 +67,13 @@ si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impul
              ticks=ARGS.ticks, cerveau=ARGS.cerveau,
              perception=ARGS.perception, relatif=ARGS.relatif, sources=ARGS.sources,
              rayon=ARGS.rayon, diffusion=ARGS.diffusion, pourriture=ARGS.pourriture,
-             dechet=ARGS.dechet)  # fmt: skip
+             dechet=ARGS.dechet, tout=ARGS.tout_manger)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 
 
 def one(r: int):
-    vie = si.naissance("saisons", r)
+    vie = si.naissance(ARGS.regime, r)
     steps = si.year_end(round(20_000 / si.YEAR) - 1)
     eat_j = vie.corps.motors.index("ingérer")
     motors = vie.corps.motors
@@ -117,7 +119,7 @@ def main():
     if not pops:
         steps = si.year_end(round(20_000 / si.YEAR) - 1)
         rows = csv.DictReader(open(HERE.parent / "saisons_interne" / "out" / f"{si.STEM}.csv"))
-        pops = [int(x["replicate"]) for x in rows if x["regime"] == "saisons"
+        pops = [int(x["replicate"]) for x in rows if x["regime"] == ARGS.regime
                 and x["year_end"] == str(steps) and x["effectif_hiver"] not in ("", "nan")
                 and float(x["effectif_hiver"]) > 0]  # fmt: skip
     with Pool(2) as pool:

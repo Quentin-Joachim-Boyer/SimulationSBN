@@ -371,6 +371,8 @@ def main():
     parser.add_argument("--diffusion", type=float, default=0.0, help="hiver-vide : diffusion")
     parser.add_argument("--pourriture", type=float, default=0.0, help="hiver-vide : pourriture")
     parser.add_argument("--dechet", type=float, default=0.0, help="hiver-vide : diffusion déchet")
+    parser.add_argument("--tout-manger", action="store_true", help="hiver-vide : toute la case")
+    parser.add_argument("--sous-regime", default="saisons", help="hiver-vide : régime rejoué")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -496,15 +498,15 @@ def main():
                          cerveau=args.cerveau, perception=args.perception,
                          relatif=args.relatif, sources=args.sources, rayon=args.rayon,
                          diffusion=args.diffusion, pourriture=args.pourriture,
-                         dechet=args.dechet)  # fmt: skip
+                         dechet=args.dechet, tout=args.tout_manger)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
-            if args.regime == "hiver-vide-impulsion"
-            else None
+            if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
+            else None  # sans saisons : scènes au départ, au pas 2 000 et à la fin
         )
         if not explicit:  # l'expérience compte des années entières de 94 pas
             args.steps = module.year_end(round(20_000 / module.YEAR) - 1)
-        vie = module.naissance("saisons", args.replicate, args.seed)
+        vie = module.naissance(args.sous_regime, args.replicate, args.seed)
         monde, corps = vie.monde, vie.corps
         args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
@@ -519,7 +521,7 @@ def main():
             with open(series) as handle:
                 for row in csv.DictReader(handle):
                     if (row["regime"], int(row["replicate"]), row["year_end"]) == (
-                        "saisons", args.replicate, str(args.steps)):  # fmt: skip
+                        args.sous_regime, args.replicate, str(args.steps)):  # fmt: skip
                         expected = int(float(row["effectif_hiver"]))
     elif args.regime == "directions":
         spec = importlib.util.spec_from_file_location("directions_run", DIRECTIONS)
@@ -624,7 +626,7 @@ def main():
             "mutation-poids": ("témoin", "window_end", "neutre"),
             "saisons-interne": ("saisons", "year_end", "neutre à saisons"),
             "hiver-vide": ("saisons", "year_end", "neutre à saisons"),
-            "hiver-vide-impulsion": ("saisons", "year_end", "neutre à saisons"),
+            "hiver-vide-impulsion": (args.sous_regime, "year_end", "neutre à saisons"),
             }.get(args.regime)  # fmt: skip
     if spec and series is not None and series.exists():
         regime, tcol, neutral = spec
@@ -726,6 +728,10 @@ def main():
         suffix += f"_pourriture{args.pourriture:g}"
     if args.dechet:
         suffix += f"_dechet{args.dechet:g}"
+    if args.tout_manger:
+        suffix += "_toutmanger"
+    if args.sous_regime != "saisons":
+        suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

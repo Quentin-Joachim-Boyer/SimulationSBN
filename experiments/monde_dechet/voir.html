@@ -1028,6 +1028,7 @@ const DATA = /*DONNEES*/null;
       $("intro-text").textContent = DATA.perception ? `Chaque point est un agent dont le cerveau a ${many[DATA.brain]} nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Un nœud de perception e, hors du cerveau, reçoit le stimulus « mon énergie vient-elle de monter ? » et pèse sur chaque nœud du cerveau par un arc qui évolue : il peut l'allumer, l'éteindre ou le laisser au cerveau. Il laisse un déchet toxique là où il mange. ${many[DATA.ticks].replace(/^./, (c) => c.toUpperCase())} pas d'agent par pas du milieu.` : `Chaque point est un agent dont le cerveau a ${many[DATA.brain]} nœuds : un capteur et ${many[DATA.brain - 1]} nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. ${many[DATA.ticks].replace(/^./, (c) => c.toUpperCase())} pas d'agent par pas du milieu.`;
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
     }
+    if (DATA.regime === "hiver-vide-impulsion" && !DATA.summer) $("regime").textContent = $("regime").textContent.replace("hiver vide, ", "sans saisons, ");
     if (DATA.relatif) {  // moteurs relatifs (Quentin, 20 décembre) : un cap dans le corps
       const many = ["", "un", "deux", "trois", "quatre", "cinq"];
       const sense = DATA.perception

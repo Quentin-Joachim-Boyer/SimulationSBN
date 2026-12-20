@@ -172,3 +172,33 @@ de source et par pas (rayon 4, apport 200 ou 400), une case vidée met du temps 
 remplir : les agents bougent et tournent beaucoup, restent près des sources, et le poison
 n'a pas besoin d'être affaibli. Simulations complètes non lancées : choix de Quentin sur
 l'hiver attendu.
+
+## Série complète sans hiver (accord de Quentin, 11 h 49)
+
+**Configuration** (choisie après les essais, approuvée par Quentin) : 4 sources de rayon 4
+(196 cases), apport d'été 400 (environ 2 unités par case de source et par pas), « tout
+manger », diffusion de la nourriture 0,5, pourriture 0,03, diffusion du déchet 0,5, poison
+inchangé (tox 20) ; reste de la rampe lente inchangé. Deux simulations : moteurs relatifs et
+directions absolues (contrôle), 24 populations, 62 ans, mêmes graines. **Régime d'intérêt :
+sans saisons.** Le régime saisons (hiver vide) tourne aussi, à titre d'information ; le neutre
+reste le nul de la dérive. Rythme et virages selon le temps sans repas : `rythme.py --regime
+"sans saisons"`. Page : régime sans saisons, population 0.
+
+**Hypothèses** (remplacent celles écrites plus haut pour le monde à 4 sources de rayon 2 ; écrites
+avant les simulations complètes). Comparaisons dans le régime sans saisons, seconde moitié ;
+monde uniforme = régime sans saisons des résultats 42 (moteurs relatifs) et 40 (directions
+absolues).
+
+1. **Regroupement près des sources**, avec les deux moteurs : distance moyenne en fin d'été
+   sous 6,1 (la valeur au hasard) dans chaque population vivante.
+2. **Les virages restent** avec les moteurs relatifs : part des pas avec un virage au-dessus
+   de 3 %, contre 0,3 % dans le monde uniforme sans saisons (p < 0,05).
+3. **Signature de recherche restreinte** (moteurs relatifs) : plus de virages 1 à 2 pas après
+   le dernier stimulus qu'à 5 pas et plus, d'au moins 5 points, dans au moins la moitié des
+   populations.
+4. **Persistance plus basse** que dans le monde uniforme sans saisons avec les moteurs
+   relatifs (0,99 au résultat 42 ; p < 0,05).
+5. **Extinctions** : au plus 2 sur 24 sans saisons, avec chaque moteur ; dans le régime
+   saisons, plus de la moitié des populations s'éteignent (d'après les essais).
+6. **Sans prédiction** : moteurs relatifs contre directions absolues dans ce monde (effectif,
+   distance aux sources, persistance) ; structure des cerveaux.

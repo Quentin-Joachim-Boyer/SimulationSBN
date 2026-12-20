@@ -58,20 +58,23 @@ def build(
     rayon: int = 2,
     diffusion: float = 0.0,
     dechet: float = 0.0,
+    tout: bool = False,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
     division, dans les trois régimes."""
     sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
                    move_cost=move, food_cap=cap, inflow=inflow, sources=sources,
-                   rayon_source=rayon, diffusion=diffusion, diffusion_dechet=dechet)  # fmt: skip
+                   rayon_source=rayon, diffusion=diffusion, diffusion_dechet=dechet,
+                   tout_manger=tout)  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier, hiver_rampe=rampe,
                       hiver_depart=depart)  # fmt: skip
     return {  # nom : (monde, couleur)
         "saisons": (replace(saisons, hiver_vide=vide), ORANGE),
         "sans saisons": (sans, BLUE),
         "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0, sources=0,
-                                     diffusion=0.0, diffusion_dechet=0.0), MUTED),
+                                     diffusion=0.0, diffusion_dechet=0.0, tout_manger=False),
+                             MUTED),
     }
 
 
@@ -117,6 +120,7 @@ def configure(
     rayon: int = 2,
     diffusion: float = 0.0,
     dechet: float = 0.0,
+    tout: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -134,7 +138,7 @@ def configure(
         CORPS = replace(CORPS, motors=RELATIFS)
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
-                    depart, sources, rayon, diffusion, dechet)  # fmt: skip
+                    depart, sources, rayon, diffusion, dechet, tout)  # fmt: skip
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -175,6 +179,8 @@ def configure(
         STEM += f"_pourriture{pourriture:g}"
     if dechet:
         STEM += f"_dechet{dechet:g}"
+    if tout:  # tout manger (journal 2026-12-20_sources-diffusion)
+        STEM += "_toutmanger"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -383,12 +389,14 @@ def main():
     parser.add_argument("--rayon", type=int, default=2, help="rayon des sources")
     parser.add_argument("--diffusion", type=float, default=0.0, help="diffusion de la nourriture")
     parser.add_argument("--dechet", type=float, default=0.0, help="diffusion du déchet")
+    parser.add_argument("--tout-manger", action="store_true", help="manger toute la case")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
               args.depart, args.ticks, args.cerveau, args.perception,
-              args.relatif, args.sources, args.rayon, args.diffusion, args.dechet)  # fmt: skip
+              args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
+              args.tout_manger)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
