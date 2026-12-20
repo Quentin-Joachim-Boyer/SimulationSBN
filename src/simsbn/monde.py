@@ -29,7 +29,11 @@ from simsbn.milieu import ARCH, step_brains
 EAT, MOVE = 0, 1  # nœuds d'action, parmi les trois nœuds du cerveau
 STEPS = np.array([[-1, 0], [1, 0], [0, -1], [0, 1]])  # déplacements (ligne, colonne)
 DIRECTIONS = {"nord": (-1, 0), "sud": (1, 0), "ouest": (0, -1), "est": (0, 1)}
-ROLES = ("ingérer", "bouger", *DIRECTIONS)  # « bouger » : une case voisine au hasard
+# Moteurs relatifs (Quentin, 20 décembre) : un cap dans le corps, « droite » et « gauche »
+# le tournent d'un quart de tour, « avancer » déplace d'une case dans le cap.
+RELATIVE = ("avancer", "droite", "gauche")
+HEADINGS = np.array([[-1, 0], [0, 1], [1, 0], [0, -1]])  # nord, est, sud, ouest (sens horaire)
+ROLES = ("ingérer", "bouger", *DIRECTIONS, *RELATIVE)  # « bouger » : une case voisine au hasard
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,12 @@ class Corps:
     du cerveau n'est plus « le capteur ». La règle de l'arc unique e → s, fixe, en est le cas
     (+E, 0, 0). Le cerveau et les moteurs gardent leur place relative (lignes et colonnes 1
     et suivantes).
+
+    Moteurs relatifs (Quentin, 20 décembre, ``SIMULATION.md`` section 20) : ``avancer``,
+    ``droite``, ``gauche``, à la place des directions absolues (on ne mélange pas les deux).
+    L'agent a un cap (nord, est, sud ou ouest), tiré au hasard à sa naissance ; à chaque pas,
+    les virages tournent d'abord le cap d'un quart de tour (droite et gauche ensemble
+    s'annulent), puis « avancer » déplace d'une case dans le cap. Chaque moteur allumé coûte.
     """
 
     motors: tuple[str, ...] = ()
@@ -105,6 +115,13 @@ class Corps:
         unknown = set(self.motors) - set(ROLES)
         if unknown or len(set(self.motors)) != len(self.motors):
             raise ValueError(f"moteurs inconnus ou répétés : {self.motors}")
+        if self.relatif and set(self.motors) & {"bouger", *DIRECTIONS}:
+            raise ValueError("moteurs relatifs et directions absolues ne se mélangent pas")
+
+    @property
+    def relatif(self) -> bool:
+        """Vrai si l'agent a un cap (moteurs avancer, droite, gauche)."""
+        return bool(set(self.motors) & set(RELATIVE))
 
     @property
     def forced_ticks(self) -> int:
@@ -380,6 +397,11 @@ class Vie:
         self.poisoned = np.zeros(n, dtype=bool)
         self.sensor_prev = np.ones(n, dtype=np.int64)
         self.last_delta = np.zeros((n, 2), dtype=np.int64)  # dernier déplacement de chaque agent
+        # cap (indice dans HEADINGS), tiré seulement avec les moteurs relatifs : les autres
+        # simulations gardent le même flux de nombres aléatoires
+        self.heading = (
+            rng.integers(0, len(HEADINGS), size=n) if self.corps.relatif else np.zeros(n, int)
+        )
         if self.corps.lagged:  # un nœud ordinaire part d'un état quelconque
             self.motor = rng.integers(0, 2, size=(n, len(self.corps.motors)))
         else:
@@ -451,7 +473,7 @@ class Vie:
         # l'action a pu réagir : celui du pas d'avant, ou d'il y a deux pas avec retard.
         # Les trois suivants selon la saison (0 : hiver, 1 : été).
         names = ("agents", "eat", "move", "agents_season", "eat_season", "move_season",
-                 "served_season", "poisoned_season")  # fmt: skip
+                 "served_season", "poisoned_season", "turn", "turn_season")  # fmt: skip
         self.counts = {key: np.zeros(2) for key in names}
         self.counts |= dict.fromkeys(
             (
@@ -465,6 +487,8 @@ class Vie:
                 "persist_n",
                 "life_sum",
                 "life_n",
+                "right",
+                "left",
             ),
             0,
         )
@@ -490,6 +514,18 @@ class Vie:
                 # par poids, où une division est la fin de l'agent)
                 "longevite": c["life_sum"] / c["life_n"] if c["life_n"] else np.nan,
                 "persistance": c["persist_sum"] / c["persist_n"] if c["persist_n"] else np.nan,
+            }
+            turn = c["turn"] / c["agents"]
+            out |= {
+                "tourner_0": turn[0],
+                "tourner_1": turn[1],
+                "dependance_virage": turn[0] - turn[1],
+                "tourner_hiver": c["turn_season"][0] / c["agents_season"][0],
+                "tourner_ete": c["turn_season"][1] / c["agents_season"][1],
+                # virages nets : +1 si l'on ne tourne qu'à droite, −1 qu'à gauche
+                "chiralite": (c["right"] - c["left"]) / (c["right"] + c["left"])
+                if c["right"] + c["left"]
+                else np.nan,
             }
             eat, move = c["eat_season"] / c["agents_season"], c["move_season"] / c["agents_season"]
             out |= {
@@ -520,6 +556,7 @@ class Vie:
         n = len(self)
         # Actions du pas : ingérer, bouger au hasard, et poussées des moteurs de direction.
         wander = np.zeros(n, dtype=bool)
+        forward, right, left = (np.zeros(n, dtype=bool) for _ in range(3))
         pushes = []
         if not self.corps.motors:
             eat = self.brain[:, EAT].astype(bool)
@@ -532,16 +569,31 @@ class Vie:
                     eat = on
                 elif role == "bouger":
                     wander = on
+                elif role == "avancer":
+                    forward = on
+                elif role == "droite":
+                    right = on
+                elif role == "gauche":
+                    left = on
                 else:
                     pushes.append((on, DIRECTIONS[role]))
-        moves = wander.astype(np.int64)  # nombre de moteurs de déplacement allumés
+        moves = wander.astype(np.int64)  # nombre de moteurs de déplacement allumés (coût)
+        for on in (forward, right, left):
+            moves += on
         for on, _ in pushes:
             moves += on
+        # Moteurs relatifs : les virages d'abord (ils s'annulent ensemble), puis l'avance.
+        self.heading = (self.heading + right.astype(np.int64) - left) % len(HEADINGS)
         # Capteur auquel l'action a pu réagir : avec un seul pas d'agent et des moteurs
         # retardés, celui d'il y a deux pas ; sinon, le dernier connu.
         reacts_late = self.corps.lagged and self.corps.ticks == 1
         context = self.sensor_prev if reacts_late else self.sensor
-        for key, flags in (("agents", np.ones(n)), ("eat", eat), ("move", moves > 0)):
+        moving = forward if self.corps.relatif else moves > 0  # avancer : déplacement réel
+        turning = right | left
+        self.counts["right"] += int((right & ~left).sum())
+        self.counts["left"] += int((left & ~right).sum())
+        for key, flags in (("agents", np.ones(n)), ("eat", eat), ("move", moving),
+                           ("turn", turning)):  # fmt: skip
             self.counts[key] += np.bincount(context, weights=flags, minlength=2)
             self.counts[key + "_season"][int(w.is_summer(self.t))] += flags.sum()
         summer = w.is_summer(self.t)
@@ -578,6 +630,7 @@ class Vie:
             delta[movers] = STEPS[rng.integers(0, len(STEPS), size=len(movers))]
         for on, vector in pushes:
             delta[on] += vector
+        delta[forward] += HEADINGS[self.heading[forward]]
         # Persistance : cosinus entre deux déplacements successifs d'un même agent, compté
         # quand il se déplace aux deux pas. Une marche au hasard donne 0 en moyenne.
         both = (delta != 0).any(axis=1) & (self.last_delta != 0).any(axis=1)
@@ -664,7 +717,7 @@ class Vie:
         self.ended_divided = np.zeros(len(self.ended_ages), dtype=bool)
         names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
                  "generation", "mutations", "born_at")  # fmt: skip
-        for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta"):
+        for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta", "heading"):
             setattr(self, name, getattr(self, name)[alive])
         parents = np.flatnonzero(self.energy >= w.divide_at)
         if len(parents):
@@ -730,6 +783,11 @@ class Vie:
                 values = getattr(self, name)
                 setattr(self, name, np.concatenate([values, values[parents]]))
             self.last_delta = np.concatenate([self.last_delta, np.zeros((len(parents), 2), int)])
+            if self.corps.relatif:  # l'enfant reçoit un cap au hasard, le parent garde le sien
+                born = rng.integers(0, len(HEADINGS), size=len(parents))
+            else:
+                born = np.zeros(len(parents), dtype=np.int64)
+            self.heading = np.concatenate([self.heading, born])
             self.counts["births"] += len(parents)
         self.counts["life_sum"] += int(self.ended_ages.sum())
         self.counts["life_n"] += len(self.ended_ages)

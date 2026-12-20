@@ -331,6 +331,7 @@ const DATA = /*DONNEES*/null;
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
       state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
       geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null,
+      heading: raw.heading ? bytes(raw.heading) : null,
       ages: Object.fromEntries(AGES.map(([key]) => [key, raw[key] ? filled(raw[key]) : null])), mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
       offset: new Int32Array(F + 1), slot: new Int32Array(F * A).fill(-1),
       first: new Int32Array(A).fill(-1), last: new Int32Array(A).fill(-1),
@@ -502,6 +503,12 @@ const DATA = /*DONNEES*/null;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       if (bits & BIT.EAT || bits & BIT.BORN) { ctx.fillStyle = color; ctx.fill(); }
       else { ctx.strokeStyle = color; ctx.lineWidth = 1.7; ctx.stroke(); }
+      if (sc.heading) {  // cap de l'agent (moteurs relatifs) : un trait vers l'avant
+        const [hx, hy] = HEAD_VECTORS[sc.heading[k]];
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.moveTo(x + hx * (r - 1), y + hy * (r - 1));
+        ctx.lineTo(x + hx * (r + 4.5), y + hy * (r + 4.5)); ctx.stroke(); ctx.globalAlpha = 1;
+      }
       if (bits & BIT.POISONED) {
         ctx.strokeStyle = C.waste; ctx.lineWidth = 2; ctx.globalAlpha = 1 - 0.6 * u;
         ctx.beginPath(); ctx.arc(x, y, r + 2.6, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
@@ -754,6 +761,8 @@ const DATA = /*DONNEES*/null;
         bits & BIT.BORN ? chip("Vient de naître", "on") : "",
         chip(bits & BIT.EAT ? "A tenté d'ingérer" : "N'a pas ingéré", bits & BIT.EAT ? "on" : ""),
         chip(bits & BIT.MOVE ? "S'est déplacé" : "Est resté", bits & BIT.MOVE ? "on" : ""),
+        DATA.relatif && bits & BIT.HIDDEN ? chip("Virage allumé", "on") : "",
+        sc.heading ? chip(`Cap : ${HEAD_NAMES[sc.heading[k]]}`) : "",
         bits & BIT.FED ? chip("Nourri", "on") : "",
         bits & BIT.POISONED ? chip("Empoisonné", "poison") : "",
       ].join("");
@@ -777,7 +786,7 @@ const DATA = /*DONNEES*/null;
     $("brain").innerHTML = html + "</tbody>";
     const m = raw.motifs && raw.motifs[g], word = (s) => (s === "variable" ? "selon l'état de départ" : s);
     if (!m) $("motif").textContent = DATA.perception
-      ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} Les cinq moteurs lisent les ${n} nœuds du cerveau, jamais e.`
+      ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} ${DATA.relatif ? "Les quatre moteurs (ingérer, avancer, tourner à droite, tourner à gauche)" : "Les cinq moteurs"} lisent les ${n} nœuds du cerveau, jamais e.`
       : DATA.interne
       ? `Le capteur est un nœud du cerveau : le stimulus y entre avec un poids de ${DATA.strength}, plus que tout ce que le cerveau peut y ajouter ; sans stimulus, c'est le cerveau qui l'allume ou non.${DATA.forcage === 1 ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} Les cinq moteurs lisent les ${n} nœuds, capteur compris.`
       : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
@@ -785,7 +794,7 @@ const DATA = /*DONNEES*/null;
     // état d'avant le pas : bits 0 à n − 1, et bit n si l'agent existait déjà
     const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
     // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
-    if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (I ingérer, N S E O directions, – rien).">Action suivante : <b>${decided}</b></span>`;
+    if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (${DATA.relatif ? "I ingérer, A avancer, D tourner à droite, G tourner à gauche" : "I ingérer, N S E O directions"}, – rien).">Action suivante : <b>${decided}</b></span>`;
     $("flags").innerHTML = DATA.kinds.map((kind, i) => `<li><span>${KIND_LABELS[kind] || kind}</span><b>${raw.flags[g][i] ? "oui" : "non"}</b></li>`).join("");
     drawStrip();
   }
@@ -875,7 +884,9 @@ const DATA = /*DONNEES*/null;
   // Graphe de transition du cerveau, à la manière du stage : les huit états sur un cube
   // projeté, une flèche par état, une couleur par attracteur, attracteurs en plein.
   const CUBE_COLORS = ["--well", "--waste", "--unwell", "--food"];
-  const MOTOR_LETTERS = { "ingérer": "I", "bouger": "B", nord: "N", sud: "S", est: "E", ouest: "O" };
+  const MOTOR_LETTERS = { "ingérer": "I", "bouger": "B", nord: "N", sud: "S", est: "E", ouest: "O", avancer: "A", droite: "D", gauche: "G" };
+  const HEAD_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // nord, est, sud, ouest, à l'écran
+  const HEAD_NAMES = ["nord", "est", "sud", "ouest"];
   function renderCubes(weights, path) {
     const n = DATA.brain, nc = DATA.ncols || n, w = (i, j) => weights[i * nc + j];
     const shift = DATA.interne && !DATA.perception ? 0 : 1, wb = (i, j) => w(i + shift, j);  // ligne du nœud i du cerveau
@@ -983,7 +994,7 @@ const DATA = /*DONNEES*/null;
       + (DATA.perception ? ` Stimulus présent, chaque arc de e force son nœud (+ : allumé, − : éteint, 0 : le cerveau décide) ; stimulus absent, le cerveau est un SBN ordinaire de ${n} nœuds.`
         : DATA.interne ? ` Stimulus présent, le capteur s'allume quoi qu'il arrive ; stimulus absent, le cerveau est un SBN ordinaire de ${n} nœuds.` : "")
       + (impulse ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${ticks} pas d'agent. Un pas du milieu avec stimulus fait donc une flèche dans le cube « stimulus présent », puis ${ticks - 1} dans le cube « stimulus absent » ; sans stimulus, toutes dans le cube « stimulus absent ».` : "")
-      + (nc > n ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger." : "")
+      + (nc > n ? (DATA.relatif ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger.") : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
       + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
     return path && nc > n ? lit(read) : null;
@@ -1008,6 +1019,23 @@ const DATA = /*DONNEES*/null;
       const many = ["", "un", "deux", "trois", "quatre", "cinq"];
       $("intro-text").textContent = DATA.perception ? `Chaque point est un agent dont le cerveau a ${many[DATA.brain]} nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Un nœud de perception e, hors du cerveau, reçoit le stimulus « mon énergie vient-elle de monter ? » et pèse sur chaque nœud du cerveau par un arc qui évolue : il peut l'allumer, l'éteindre ou le laisser au cerveau. Il laisse un déchet toxique là où il mange. ${many[DATA.ticks].replace(/^./, (c) => c.toUpperCase())} pas d'agent par pas du milieu.` : `Chaque point est un agent dont le cerveau a ${many[DATA.brain]} nœuds : un capteur et ${many[DATA.brain - 1]} nœuds sans étiquette, tous lus par cinq moteurs (ingérer, et quatre directions absolues dont les effets s'additionnent). Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même. Il laisse un déchet toxique là où il mange. ${many[DATA.ticks].replace(/^./, (c) => c.toUpperCase())} pas d'agent par pas du milieu.`;
       document.querySelector("#strip-labels li:nth-child(1)").textContent = "Stimulus (va bien)";
+    }
+    if (DATA.relatif) {  // moteurs relatifs (Quentin, 20 décembre) : un cap dans le corps
+      const many = ["", "un", "deux", "trois", "quatre", "cinq"];
+      const sense = DATA.perception
+        ? "Un nœud de perception e, hors du cerveau, reçoit le stimulus « mon énergie vient-elle de monter ? » et pèse sur chaque nœud du cerveau par un arc qui évolue : il peut l'allumer, l'éteindre ou le laisser au cerveau."
+        : "Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même.";
+      $("intro-text").textContent = `Chaque point est un agent dont le cerveau a ${many[DATA.brain]} nœuds, tous lus par quatre moteurs : ingérer, avancer, tourner à droite, tourner à gauche. L'agent a un cap, le trait sur le point : un virage le tourne d'un quart de tour, « avancer » le déplace d'une case droit devant. ${sense} Il laisse un déchet toxique là où il mange. ${many[DATA.ticks].replace(/^./, (c) => c.toUpperCase())} pas d'agent par pas du milieu.`;
+      $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent tourne d'abord d'un quart de tour à droite ou à gauche (les deux virages ensemble s'annulent), puis avance d'une case dans son cap si « avancer » est allumé, puis ingère si « ingérer » l'est : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case. Pendant ce temps, le cerveau et les moteurs se mettent à jour " + ["", "une fois", "deux fois", "trois fois", "quatre fois", "cinq fois"][DATA.ticks] + ". Le cap de départ est tiré au hasard, comme celui de l'enfant à chaque division ; le parent garde le sien.";
+      const k = DATA.costs || { gain: 4, upkeep: 1, eat: 1, move: 1, poison: 4 };
+      const same = k.upkeep === k.eat && k.eat === k.move;
+      const costs = same ? `−${k.upkeep} par pas, par ingestion tentée et par moteur de déplacement allumé (avancer, droite, gauche)`
+        : `−${k.upkeep} par pas, <b>−${k.eat} par ingestion tentée</b>, <b>−${k.move} par moteur de déplacement allumé</b> (avancer, droite, gauche)`;
+      $("energy-text").innerHTML = `<b>L'énergie.</b> +${k.gain} par unité ingérée ; ${costs} (même si les deux virages s'annulent) ; −${k.poison} par empoisonnement. Mort à 0, division à <span id="divide">${DATA.divide_at}</span>. Aucune cible, aucune note : seule la survie trie.`;
+      document.querySelector("#strip-labels li:nth-child(3)").textContent = "Avance";
+      document.querySelector("#strip-labels li:nth-child(4)").textContent = "Virage allumé";
+      $("legend").insertAdjacentHTML("beforeend", '<li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="11" r="4" fill="var(--well)"/><path d="M11 7V1.5" stroke="var(--ink)" stroke-width="1.4"/></svg><span><b>Trait</b> : le cap de l\'agent (ici, nord)</span></li>');
+      $("regime").textContent += ", moteurs relatifs (avancer, droite, gauche)";
     }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;

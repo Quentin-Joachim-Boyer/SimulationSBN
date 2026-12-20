@@ -181,6 +181,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     interne = vie.corps.capteur_interne
     grid = np.zeros((frames, monde.cells), dtype=np.uint8)
     counts, index, cell, state, energy = [], [], [], [], []
+    heading = []  # cap de chaque agent après le pas (moteurs relatifs)
+    relatif = vie.corps.relatif
     generation, mutations = [], []  # par agent et par pas : divisions et mutations de la lignée
     local: dict[int, int] = {}  # numéro d'agent -> rang dans la scène
     agents, genotypes, matrices = [], {}, []
@@ -215,6 +217,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         if motors:  # actions portées par les moteurs : ce qu'ils valaient au début du pas
             eat_j = motors.index("ingérer")
             ways = [j for j, name in enumerate(motors) if name != "ingérer"]
+            if relatif:  # bit « caché » : un virage allumé (droite ou gauche)
+                ways = [j for j, name in enumerate(motors) if name in ("droite", "gauche")]
             acted = {
                 ident: (int(row[eat_j]), 0, int(any(row[j] for j in ways)))
                 for ident, row in zip(vie.ident.tolist(), vie.motor.tolist(), strict=True)
@@ -247,7 +251,7 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
             if ident in acted:
                 e, m, h = acted[ident]
                 if motors:  # déplacement net : nord et sud allumés ensemble s'annulent
-                    m = int(vie.last_delta[k].any())
+                    m = int(vie.last_delta[k].any())  # avec un cap : « avancer » a déplacé
                 bits |= EAT * e | MOVE * m | HIDDEN * h
             else:
                 bits |= BORN
@@ -274,6 +278,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
                 x = step_brains(during, vie.sensor[old], x)
         assert np.array_equal(x, vie.brain[old]), "trajet du cerveau incohérent"
         cell.extend(vie.cell.tolist())
+        if relatif:
+            heading.extend(vie.heading.tolist())
         energy.extend(vie.energy.tolist())
         generation.extend(vie.generation.tolist())
         mutations.extend(vie.mutations.tolist())
@@ -311,6 +317,7 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         "weights": [list(key) for key in genotypes],
         "flags": flags.astype(int).tolist(),
         "motifs": None if motors else [[motif(W, 0), motif(W, 1)] for W in matrices],
+        "heading": encode(heading, np.uint8) if relatif else None,
     }
 
 
@@ -358,6 +365,7 @@ def main():
     parser.add_argument("--ticks", type=int, default=3, help="hiver-vide : pas internes (k)")
     parser.add_argument("--cerveau", type=int, default=3, help="hiver-vide : nœuds du cerveau")
     parser.add_argument("--perception", action="store_true", help="hiver-vide : arcs de e")
+    parser.add_argument("--relatif", action="store_true", help="hiver-vide : avancer, D, G")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -480,7 +488,8 @@ def main():
                          inflow=args.apport, summer=args.ete, taux=args.taux,
                          premier=args.premier_ete, rampe=args.rampe,
                          depart=args.depart, ticks=args.ticks,
-                         cerveau=args.cerveau, perception=args.perception)  # fmt: skip
+                         cerveau=args.cerveau, perception=args.perception,
+                         relatif=args.relatif)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion"
@@ -656,6 +665,7 @@ def main():
         "nodes": nodes,
         "ncols": len(nodes) if interne and not vie.corps.perception_arcs else len(nodes) - 1,
         "perception": vie.corps.perception_arcs,
+        "relatif": vie.corps.relatif,
         "interne": interne,
         "strength": vie.strength,
         "kinds": kinds,
@@ -692,6 +702,8 @@ def main():
         suffix += f"_cerveau{args.cerveau}"
     if args.perception:
         suffix += "_perception"
+    if args.relatif:
+        suffix += "_relatif"
     if args.hiver != 14:
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:

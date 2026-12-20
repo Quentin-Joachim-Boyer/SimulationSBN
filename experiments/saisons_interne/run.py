@@ -106,6 +106,7 @@ def configure(
     ticks: int = 3,
     cerveau: int = 3,
     perception: bool = False,
+    relatif: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -117,7 +118,9 @@ def configure(
     # mêmes flux : mêmes populations au départ ; ticks = k (journal 2026-12-19_rythme-k)
     CORPS = replace(ci.CORPS, forcage=forcage, ticks=ticks, cerveau=cerveau,
                     perception_arcs=perception)  # fmt: skip
-    set_brain(cerveau, perception)  # mesures de structure selon la taille du cerveau
+    if relatif:  # avancer, tourner à droite, à gauche (journal 2026-12-20_moteurs-relatifs)
+        CORPS = replace(CORPS, motors=RELATIFS)
+    set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart)  # fmt: skip
     if vide:
@@ -152,6 +155,13 @@ def configure(
         STEM += f"_cerveau{cerveau}"
     if perception:  # arcs de perception −E, 0, +E (journal 2026-12-20_perception-arcs)
         STEM += "_perception"
+    if relatif:
+        STEM += "_relatif"
+
+
+RELATIFS = ("ingérer", "avancer", "droite", "gauche")
+# moteurs relatifs : virages l'été et l'hiver, après un échec moins après un repas, chiralité
+RELATIF_KINDS = ["tourner_ete", "tourner_hiver", "dependance_virage", "chiralite"]
 
 
 PERCEPTION_KINDS = ["arcs_controles", "arcs_aucun", "arcs_tous", "arcs_positifs"]
@@ -167,13 +177,13 @@ def perception_measures(population, n: int) -> list[float]:
     return [on.mean(), (~on).all(axis=1).mean(), on.all(axis=1).mean(), positive]
 
 
-def set_brain(n: int, perception: bool = False) -> None:
+def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     """Noms des mesures et classement de structure pour un cerveau de ``n`` nœuds (pour
     n = 3, ceux de la version de référence, inchangés), et mesures des arcs de perception."""
-    global N_BRAIN, STRUCT, NAMES, POINTS, TESTED, PANELS, _classify, PERCEPTION
-    N_BRAIN, PERCEPTION = n, perception
+    global N_BRAIN, STRUCT, NAMES, POINTS, TESTED, PANELS, _classify, PERCEPTION, RELATIF
+    N_BRAIN, PERCEPTION, RELATIF = n, perception, relatif
     STRUCT = list(CERVEAU_KINDS) if n == 3 else cerveau_kinds_n(n)
-    extra = PERCEPTION_KINDS if perception else []
+    extra = (PERCEPTION_KINDS if perception else []) + (RELATIF_KINDS if relatif else [])
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
@@ -254,6 +264,7 @@ def one_population(task):
             *att.measures(core(vie), vie.brain, CORPS.ticks),  # attracteurs, fin d'hiver
             *att.action_measures(core(vie), vie.brain, CORPS.ticks, eat_column()),
             *(perception_measures(vie.population, N_BRAIN) if PERCEPTION else []),
+            *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
         ]  # fmt: skip
     final = {"population": vie.population.astype(np.int8), "brain": vie.brain.astype(np.int8)}
     return regime, r, series, len(vie), final
@@ -343,11 +354,13 @@ def main():
     parser.add_argument("--ticks", type=int, default=3, help="pas internes par pas du milieu (k)")
     parser.add_argument("--cerveau", type=int, default=3, help="nœuds du cerveau (capteur compris)")
     parser.add_argument("--perception", action="store_true", help="arcs de perception −E, 0, +E")
+    parser.add_argument("--relatif", action="store_true", help="avancer, droite, gauche")
     args = parser.parse_args()
     configure(args.pourriture, args.hiver, args.vide, args.division,
               1 if args.impulsion else None, args.manger, args.bouger, args.cap,
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
-              args.depart, args.ticks, args.cerveau, args.perception)  # fmt: skip
+              args.depart, args.ticks, args.cerveau, args.perception,
+              args.relatif)  # fmt: skip
     global STEM
     if args.years is None:
         args.years = round(20_000 / YEAR)
