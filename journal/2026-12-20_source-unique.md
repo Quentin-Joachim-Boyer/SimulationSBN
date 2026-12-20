@@ -34,3 +34,42 @@ l'hiver sur la source.
 3. **Moteurs relatifs contre directions absolues**, sans saisons : comme au résultat 44,
    effectif plus grand et agents plus près du centre avec les moteurs relatifs.
 4. **Neutre** : mesures de génotype au niveau de la loi uniforme.
+
+## Résultat (résultat 46 ; 20 décembre, 12 h 51 à 12 h 57)
+
+Deux simulations de 2 minutes chacune (contre 12 pour la série précédente), puis
+`rythme.py` et `experiments/attracteurs/compare_source_unique.py`.
+
+**Extinctions** : sans saisons 0 sur 24 (moteurs relatifs) et 1 sur 24 (directions absolues) ;
+**avec l'hiver, 24 sur 24 pour les deux moteurs**, dès la première ou la deuxième année : le
+premier hiver (20 pas) fait passer environ 200 agents à 1.
+
+**Sans saisons, seconde moitié (années 11 à 20)** : moteurs relatifs, directions absolues, p ;
+neutre (8 populations) :
+
+| mesure | relatifs | absolus | p | neutre |
+|---|---|---|---|---|
+| effectif en fin d'été | **226** | 112 | < 0,0001 | 798 |
+| distance au centre (hasard 12,25) | 5,38 | 5,72 | 0,003 | — |
+| persistance | 0,32 | 0,05 | 0,015 | 0,54 |
+| avance après échec − après repas | 42 pts | 6 pts | < 0,0001 | −5 pts |
+| virages (pas avec un virage) | 36 % | — | — | 38 % |
+| virages après échec − après repas | **39 pts** | — | — | −7 pts |
+| cycles visibles (loi 25,2) | **91 %** | 50 % | < 0,0001 | 26 % |
+| générations à 20 ans | 272 | 151 | < 0,0001 | 39 |
+| PTBN (loi 9,3) | 6,3 % | 4,1 % | 0,29 | 11,9 % |
+
+Virages selon les pas depuis le dernier stimulus : après un repas 6 à 20 % ; au premier pas
+sans stimulus 16 à 91 % (la plupart des populations au-dessus de 70 %) ; alternance de période
+2 ensuite chez beaucoup ; critère (1-2 pas au-dessus de 5 pas et plus d'au moins 5 points) :
+24 sur 24.
+
+**Hypothèses** :
+1. **Sans saisons, moteurs relatifs : confirmée** (virages 39 points, cycles 91 %,
+   persistance 0,32, distance 5,4 contre 12,25 dans les 24 populations, aucune extinction).
+2. **Hiver mortel avec la division à 50 : confirmée**, et au-delà (toutes les populations, dès
+   le premier ou le deuxième hiver).
+3. **Relatifs meilleurs que absolus : confirmée**, avec un écart plus grand qu'avec quatre
+   sources (effectif double : 226 contre 112).
+4. **Neutre proche de la loi** : cycles 26 % (loi 25) ; structure un peu au-dessus de la loi
+   (PTBN 11,9 contre 9,3 ; 8 populations, écart-type 3), sans test formel.
