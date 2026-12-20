@@ -106,3 +106,22 @@ référence) et de 15 pas ; division à 50 avec un hiver de 6 pas. Hypothèse : 
 100, l'hiver de 25 pas laisse vivre la plupart des populations (comme au résultat 44 : 6
 extinctions sur 24 avec quatre sources) ; avec la division à 50 et 6 pas, au plus 2
 extinctions sur 12.
+
+**Résultat de l'essai complémentaire** (13 h 02 à 13 h 04) :
+
+| division, hiver final | extinctions / 12 | effectif été → hiver | perte | repas rythmés | cycles | virages (pts) | persistance |
+|---|---|---|---|---|---|---|---|
+| 100, 25 pas | 8 | 174 → 15 | 74 % | 82 % | 89 % | 4 | 0,63 |
+| **100, 15 pas** | **0** | 249 → 46 | 82 % | **79 %** | **94 %** | **25** | 0,56 |
+| 50, 6 pas | 0 | 228 → 36 | 84 % | 27 % | 86 % | 29 | 0,42 |
+
+Hypothèses : division à 100 et hiver de 25 pas viable pour la plupart : **réfutée** (8
+extinctions sur 12 ; une seule source est plus dure que quatre pour l'hiver) ; division à 50 et
+6 pas, au plus 2 extinctions : **confirmée** (0), mais un hiver aussi court ne fait presque plus
+apparaître le rythme des repas.
+
+**Lecture** : deux mondes viables avec l'hiver. Division à 100 et hiver de 15 pas : aucune
+extinction, repas rythmés en hiver (79 %) et recherche autour de la source l'été (25 points) ;
+évolution environ deux fois plus lente en générations par pas. Division à 50 et hiver de 6 pas :
+aucune extinction, plus rapide, mais l'hiver ne sélectionne presque plus le rythme. Le choix
+revient à Quentin.
