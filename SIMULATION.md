@@ -474,6 +474,14 @@ L / pgcd(L, k) : période 2 à k = 3 et 5, jamais à k = 4 ; période 3 à k = 4
 k = 3. À k = 4, 18 populations sur 24 s'éteignent (journaux `2026-12-19_attracteurs.md` et
 `2026-12-19_rythme-k.md`).
 
+**Coût minimal d'une attente** (journal `2026-12-20_convergence.md`). Le stimulus n'arrive
+qu'après un repas réussi : pour savoir que la nourriture est revenue, l'agent doit essayer de
+manger au moins une fois par période de son attracteur. À 3 nœuds (B = 2) et k = 3, avec la
+lecture des moteurs (poids dans [−2, 2], sans biais), la plus petite part de pas à manger qui
+respecte cette condition est 1/5 (période 5). Un pas d'hiver coûte donc au moins 1,2 (1,25 en
+période 4, 1,5 en période 2 sans bouger). Les agents évolués de la rampe lente paient
+environ 2,0.
+
 ## 18. Cerveau de n nœuds (20 décembre)
 
 Avec le capteur interne, `Corps(cerveau=n)` donne un cerveau de n nœuds (s, c1, …,

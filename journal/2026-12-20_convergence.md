@@ -77,4 +77,128 @@ quand la case de l'agent est vide.
 
 ## Résultat
 
-(à compléter après le calcul)
+Scripts : `experiments/convergence/convergence.py` (protocole 1) et
+`experiments/convergence/hiver_possible.py` (protocole 2) ; contrôle du second dans
+`tests/test_hiver_possible.py`.
+
+### Deux changements de méthode, décidés avant de lire les résultats
+
+Le premier passage du protocole 1, tel qu'écrit plus haut, a montré deux défauts. Je les ai
+corrigés avant d'interpréter quoi que ce soit.
+
+- **Tendance résiduelle.** Le test de Spearman par population suppose des années
+  indépendantes. Or l'autocorrélation d'une année à la suivante, dans une même population,
+  vaut 0,2 à 0,8 selon la mesure. Le critère prévu donnait des tendances significatives dans
+  les deux sens à la fois (`mange_oscille` : 9 populations sur 19 en hausse, 3 en baisse ;
+  `perte_hiver` : 3 et 8) : c'est la signature d'une dérive autocorrélée, pas d'une
+  tendance. Il est remplacé par un **écart apparié** : pour chaque population, moyenne du
+  dernier quart (années 47 à 62) moins celle du troisième (32 à 46), testé en inversant les
+  signes au hasard (100 000 tirages). Les populations, elles, sont indépendantes.
+- **Vitesse.** L'ajustement exponentiel est instable : τ de 1 à 500 ans, intervalles de
+  bootstrap jusqu'à la borne. Il est remplacé par des **temps de premier passage** T50 et
+  T90 : première année où la moyenne des populations, lissée sur 3 ans, a fait 50 % (90 %)
+  du chemin entre le départ et le plateau (moyenne de la seconde moitié), avec intervalle
+  par bootstrap sur les populations (2 000 tirages). Pour les mesures de génotype, le départ
+  est la loi uniforme au temps 0 (la population initiale), plutôt que l'année 1, déjà à mi-
+  chemin. τ reste imprimé, pour mémoire.
+
+### Protocole 1 : vitesse de convergence (régime saisons)
+
+| simulation | mesure | départ → plateau | T50 | T90 | dernier − 3e quart |
+|---|---|---|---|---|---|
+| référence (3 nœuds) | `cycle_visible` | 25 → 98 % | 2 ans [2–3] (6 gén.) | 17 ans [6–23] (45 gén.) | +0,8 pt (p = 0,29) |
+| | `mange_oscille` | 6 → 76 % | 5 ans [3–7] (14 gén.) | 18 ans [6–33] (48 gén.) | +2,1 pts (p = 0,69) |
+| | `economie_hiver` | −20 → 23 pts | 3 ans | 8 ans [4–24] (22 gén.) | +0,6 pt (p = 0,74) |
+| | `perte_hiver` | 75 → 63 % | 3 ans [2–19] | 34 ans [3–43] | −1,7 pt (p = 0,30) |
+| arcs de perception | `mange_oscille` | 6 → 85 % | 3 ans [2–10] | 31 ans [14–35] (80 gén.) | **+2,6 pts (p = 0,023)** |
+| | `perte_hiver` | 71 → 63 % | 2 ans | 21 ans [2–42] | **−2,1 pts (p = 0,009)** |
+| 4 nœuds | `mange_oscille` | 9 → 80 % | 15 ans [8–18] (46 gén.) | 28 ans [19–37] (85 gén.) | **+5,7 pts (p = 0,049)** |
+| 5 nœuds | `mange_oscille` | 11 → 79 % | 11 ans [7–19] (36 gén.) | 34 ans [23–37] (106 gén.) | **+4,1 pts (p = 0,018)** |
+| | `perte_hiver` | 70 → 65 % | 34 ans | 42 ans | **−1,8 pt (p = 0,013)** |
+
+Générations par an dans le régime saisons : 2,4 (3 nœuds), 2,5 (perception), 2,8 (4 nœuds),
+2,9 (5 nœuds) ; sans saisons 1,1 à 1,4 ; neutre 0,6. Écarts tardifs dans le régime saisons :
+aucun dans la référence ; 10 sur 12 à p ≤ 0,05 pour la perception, 4 et 5 nœuds réunis,
+tous dans le sens d'une amélioration (plus de repas rythmés, plus d'économie, moins de
+pertes). Le hasard n'en donnerait qu'environ 0,6. Sans saisons, `cycle_visible` monte
+encore dans la référence (+3,1 pts, p = 0,004). Neutre : plateau à la loi (`cycle_visible`
+26,2 % pour une loi de 25,2 % ; 36,7 pour 35,9 à 4 nœuds ; 44,8 pour 45,5 à 5 nœuds), aucun
+écart tardif (p ≥ 0,13).
+
+**Hypothèses** :
+1. **T90 < 10 ans : réfutée.** La moitié du chemin est rapide (T50 de 2 à 5 ans, 6 à 14
+   générations), les derniers 10 % sont lents (T90 de 17 et 18 ans, 45 et 48 générations,
+   intervalles larges).
+2. **Pas de tendance résiduelle : confirmée pour la référence seulement** (critère apparié).
+   La perception, 4 et 5 nœuds ne sont pas tout à fait convergés au bout de 62 ans : ils
+   gagnent encore 2 à 6 points de repas rythmés au dernier quart.
+3. **Neutre à la loi : confirmée.**
+4. **Taille du cerveau (descriptif)** : `cycle_visible` converge aussi vite (T50 de 3 ans),
+   mais les repas rythmés sont plus lents : T50 de 5, 15 et 11 ans, T90 de 18, 28 et 34 ans,
+   à 3, 4 et 5 nœuds. C'est plus lent aussi en générations, puisque les grands cerveaux en
+   font plus par an.
+5. **Perception du même ordre : confirmée** (T50 de 3 ans contre 5 ; T90 de 31 ans contre 18,
+   intervalles qui se recouvrent), avec un reste de lente amélioration.
+
+### Protocole 2 : ce qu'un cerveau de 3 nœuds peut faire en hiver
+
+Calcul exact, 1 953 125 cerveaux, k = 3. Périodes visibles possibles sur un attracteur non
+nul : 1 (53,2 % des cerveaux pour la plus longue), 2 (24,3 %), 4 (0,73 %), 5 (0,11 %) ; aucun
+cycle de 7, comme la section 17 de `SIMULATION.md` l'établissait déjà ; 21,6 % des cerveaux
+n'ont que le piège de l'état nul. **La plus petite part de pas à manger, avec au moins un
+repas par période, vaut 1/5.** 25,2 % des cerveaux permettent de manger au plus un pas sur
+deux, 0,83 % au plus un pas sur quatre, 0,11 % un pas sur cinq.
+
+Coût minimal d'un pas d'hiver (entretien 1, ingérer 1, chaque moteur de direction 1, hors
+poison) : **1,2** (période 5, un repas, sans bouger) ; 1,25 (période 4) ; **1,5** (manger un
+pas sur deux sans bouger, possible pour un quart des cerveaux).
+
+Agents évolués, fin du dernier hiver (ils sont sur leur attracteur d'hiver) :
+
+| | référence (1 990 agents) | arcs de perception (2 492) |
+|---|---|---|
+| part des pas à manger | 0,574 | 0,564 |
+| moteurs de direction allumés par pas | 0,38 | 0,45 |
+| **coût d'un pas d'hiver** | **1,95** (médiane 2,00) | **2,01** (médiane 2,00) |
+| période 1 / 2 / 4 / 5 | 5,4 / 78,7 / 13,3 / 2,6 % | 5,7 / 74,8 / 19,5 / 0 % |
+| mangent au plus 1/4 des pas | 0 % | 0 % |
+| jamais de repas (piège) | 1,1 % | 1,0 % |
+| aucune direction en hiver | 32,6 % | 24,1 % |
+
+Contrôle : la part des pas à manger est exactement `mange_part` mesuré par la simulation
+(0,574 et 0,564). Sur un hiver de 25 pas, un agent évolué dépense environ 49 unités ; une
+attente à 1,5 en dépenserait 37,5, et une à 1,2 en dépenserait 30, pour un seuil de
+division de 100.
+
+**Hypothèses** :
+6. **Confirmée** : des attracteurs à un repas par période de 4 ou 5 pas existent, et le coût
+   minimal (1,2) est bien en dessous du coût observé (2,0). Une période de 3 est impossible.
+7. **Rareté confirmée (0,83 %), mais ce n'est pas elle qui limite** : les agents évolués ont
+   des attracteurs de période 4 ou 5 bien plus souvent que la loi (16 % contre 0,84 %), et
+   ils s'en servent pour manger plus d'un pas sur deux, pas pour économiser.
+
+### Lecture
+
+**Vitesse de convergence.** Dans le monde de référence, la moitié de l'évolution se fait en 2
+à 5 ans (6 à 14 générations) et 90 % en 8 à 34 ans selon la mesure (20 à 90 générations).
+La référence est convergée à 62 ans ; les variantes plus riches (arcs de perception, 4 et 5
+nœuds) s'améliorent encore lentement à la fin. Leurs comparaisons sur la seconde moitié
+restent valables pour l'ordre de grandeur, mais pas pour de petites différences.
+
+**Remarque de Quentin.** L'argument tient. Le stimulus exige un repas réussi : un agent qui
+cesse d'agir ne peut plus savoir que le printemps est revenu, et l'état nul est un piège
+(les agents évolués ne s'y trouvent presque jamais : 1 %). Il faut ajouter une seconde
+contrainte : sans stimulus, un cerveau de 3 nœuds ne peut pas compter plus de 3 pas
+(transitoire ≤ 7 pas internes). Le régime d'attente de l'hiver est donc aussi celui de
+l'été sur une case vide. L'alternance manger / bouger est un compromis entre chercher
+(utile l'été) et attendre (seul utile l'hiver).
+
+En revanche, « on ne peut pas faire mieux à 3 nœuds » n'est pas établi. Des attentes
+nettement moins chères sont réalisables (1,5 ou 1,2 par pas au lieu de 2,0). Leur prix
+serait payé l'été, puisqu'un agent sur une case vide ne chercherait plus ailleurs. Ce calcul
+ne dit pas si ce prix est plus grand que le gain : seul un test dans le monde le dira (par
+exemple des agents construits à la main, qui attendent sans bouger, face aux agents
+évolués). Ce qui est vraiment impossible à 3 nœuds : compter une sécheresse de plus de 3 pas,
+manger moins d'un pas sur cinq tout en guettant, et la période 3. Les cerveaux de 4 et 5
+nœuds lèvent ces limites, mais aucun comptage n'y est apparu (résultat 39), et ils ne sont
+pas tout à fait convergés.
