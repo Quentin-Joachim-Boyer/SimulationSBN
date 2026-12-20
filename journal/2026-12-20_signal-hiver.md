@@ -187,7 +187,7 @@ hypothèse de plus, écrite avant de lire S3 :
    saisons), c'est surtout sans nœud de contrôle : la pluripotence fonctionnelle viendrait
    d'abord sans pluripotence structurelle, parce que c'est la voie la plus fréquente au hasard.
 
-## Résultat S3 : 3 nœuds avec signal (18 h 42 à 18 h 47 ; analyse jusqu'à 18 h 50)
+## Résultat S3 : 3 nœuds avec signal (calcul de 18 h 42 à 18 h 47 ; analyse jusqu'à 18 h 49)
 
 **Arrêt à la convergence à 40 ans** (5 min de calcul ; les six mesures suivies ont convergé).
 Comparaison avec le résultat 49 (même monde, sans signal) sur les mêmes 40 premières années,
