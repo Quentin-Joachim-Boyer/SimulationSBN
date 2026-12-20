@@ -52,3 +52,30 @@ Hypothèses :
 
 Ce qui réfuterait l'idée : un verrou pas plus fréquent que dans S3, la mémoire du signal encore
 portée surtout par la dynamique.
+
+## Contrôle de viabilité (20 h 25 à 20 h 27)
+
+Avec signal, 4 populations par régime, 10 ans :
+
+| apport | saisons vivantes à 10 ans | sans saisons vivantes | effectif d'été (saisons) |
+|---|---|---|---|
+| 400 | 1 sur 4 | 4 sur 4 | 206 |
+| 800 | **3 sur 4** | 4 sur 4 | 430 à 560 |
+| 1200 | 3 sur 4 | 4 sur 4 | 645 |
+
+À 400, les populations meurent au printemps qui suit les hivers de 13 et 14 pas (années 4 et
+5) : 20 à 35 agents sortent de l'hiver, et tous meurent avant l'hiver suivant. Lecture : au
+printemps, la grille repart vide et ne se remplit que de 0,39 unité par case et par pas ; un
+agent qui avance et mange paie 7 par pas et ne trouve de repas rentable (au moins 2 unités,
+8 d'énergie) qu'au bout de 4 à 5 pas, trop tard pour des agents épuisés. Autour de la source,
+l'apport arrivait à 2 unités par case et par pas, et les repas rentables dès le premier pas.
+
+Sans saisons, comme prévu : les agents avancent à 98 % des pas, mangent à 97 %, tournent à 1 %
+(persistance 0,99) : avancer et manger.
+
+**Apport retenu : 800**, le plus petit qui passe le critère (choix de Claude : le critère ne
+disait pas lequel prendre ; le plus petit change le moins le monde). Réserve : au résultat 28,
+un été faste avait effacé l'économie d'hiver dans l'ancien monde uniforme ; ici, à 10 ans, perte
+d'hiver 72 % et repas rythmés 64 %, l'hiver sélectionne encore.
+
+Séries lancées à 20 h 28 : U3S puis U3, apport 800, le reste comme écrit plus haut.
