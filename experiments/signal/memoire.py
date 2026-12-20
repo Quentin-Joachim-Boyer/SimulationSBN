@@ -42,11 +42,11 @@ run = plafond.run
 BURN, STEPS, LATE, MEAL = 30, 15, slice(3, 15), 0.5
 
 
-def configure(cerveau: int) -> None:
+def configure(cerveau: int, printemps: bool = False) -> None:
     run.configure(winter=15, vide=True, division=100, forcage=1, eat_cost=5, inflow=400,
                   summer=300, rampe=1, depart=10, perception=True, relatif=True, sources=1,
                   rayon=8, diffusion=0.5, pourriture=0.03, tout=True, sans_dechet=True,
-                  signal=True, cerveau=cerveau)  # fmt: skip
+                  signal=True, cerveau=cerveau, printemps=printemps)  # fmt: skip
 
 
 def world_step(pop, brain, cue, stimulus=None):
@@ -109,6 +109,70 @@ def memory(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str
             "memoire_cout": np.concatenate(kept_cost)}  # fmt: skip
 
 
+WINTER, QUIET, WAKE = 15, 5, 3
+
+
+def wake(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str, np.ndarray]:
+    """Signal de printemps (journal 2026-12-20_signal-hiver, 19 h 39) : un été à repas au
+    hasard, ``WINTER`` pas sans repas ni signal, puis le signal ou non, sans repas. Par
+    agent : part des départs où il dort (aucun moteur pendant les ``QUIET`` derniers pas
+    d'hiver), et où le signal le réveille (il dort, tente de manger dans les ``WAKE`` pas
+    après le signal, et pas sans le signal)."""
+    corps = run.CORPS
+    n = corps.arch.n_brain
+    states = (np.arange(2**n)[:, None] >> np.arange(n)) & 1
+    eat = corps.motors.index("ingérer")
+    asleep, woken = [], []
+    rng = np.random.default_rng(seed)
+    for start in range(0, len(population), chunk):
+        pop = np.repeat(population[start : start + chunk], 2**n, axis=0)
+        brain = np.tile(states, (len(pop) // 2**n, 1))
+        zero = np.zeros(len(pop), dtype=np.int64)
+        for _ in range(BURN):
+            meals = (rng.random(len(pop)) < MEAL).astype(np.int64)
+            brain, _ = world_step(pop, brain, zero, meals)
+        quiet = np.ones(len(pop), dtype=bool)
+        for t in range(WINTER):
+            brain, motor = world_step(pop, brain, zero)
+            if t >= WINTER - QUIET:
+                quiet &= ~motor.any(axis=1)
+        ate = []
+        for pulse in (0, 1):
+            b, tried = brain.copy(), np.zeros(len(pop), dtype=bool)
+            for t in range(WAKE):
+                b, motor = world_step(pop, b, zero + pulse * (t == 0))
+                tried |= motor[:, eat] > 0
+            ate.append(tried)
+        up = quiet & ate[1] & ~ate[0]
+        asleep.append(quiet.reshape(-1, 2**n).mean(axis=1))
+        woken.append(up.reshape(-1, 2**n).mean(axis=1))
+    return {"dort": np.concatenate(asleep), "reveil": np.concatenate(woken)}
+
+
+def main_spring(stem: str, cerveau: int) -> None:
+    configure(cerveau, printemps=True)
+    data = np.load(run.HERE / "out" / f"{stem}_final.npz")
+    law = run.CORPS.random(np.random.default_rng(0), 20_000, 2).astype(np.int64)
+    by = {"loi (hasard)": [wake(law)]}
+    regimes = [k.split("|")[0] for k in data.files if k.endswith("|population")]
+    for regime in dict.fromkeys(regimes):
+        keys = [k for k in data.files if k.startswith(f"{regime}|") and k.endswith("|population")]
+        by[regime] = [wake(data[k].astype(np.int64)) for k in keys if len(data[k])]
+    share = {}
+    for name, pops in by.items():
+        sleep = np.array([(p["dort"] >= 0.5).mean() for p in pops])
+        up = np.array([(p["reveil"] >= 0.5).mean() for p in pops])
+        share[name] = up
+        print(
+            f"{name:24} dort {sleep.mean():.3f}  hiberne (réveillé par le signal) "
+            f"{up.mean():.3f}   par population : {' '.join(f'{v:.2f}' for v in up)}"
+        )
+    for other in [k for k in share if k not in ("saisons", "loi (hasard)")]:
+        if "saisons" in share:
+            p = permutation_test(share["saisons"], share[other], np.random.default_rng(0))
+            print(f"hiberne, saisons contre {other} : p {format_p(p)} (permutation)")
+
+
 def summary(name: str, values: dict[str, np.ndarray]) -> None:
     eff, mem, latch, ctrl = (values[m] for m in ("effet", "memoire", "verrou_lu", "controle"))
     held = mem >= 0.5
@@ -128,7 +192,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stem")
     parser.add_argument("--cerveau", type=int, default=3)
+    parser.add_argument("--printemps", action="store_true", help="signal au début de l'été")
     args = parser.parse_args()
+    if args.printemps:
+        return main_spring(args.stem, args.cerveau)
     configure(args.cerveau)
     data = np.load(run.HERE / "out" / f"{args.stem}_final.npz")
     law = run.CORPS.random(np.random.default_rng(0), 20_000, 2).astype(np.int64)

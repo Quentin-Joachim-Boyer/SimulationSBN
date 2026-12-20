@@ -456,6 +456,7 @@ def main():
     parser.add_argument("--division", type=int, default=100, help="hiver-vide : seuil")
     parser.add_argument("--sans-dechet", action="store_true", help="hiver-vide : ni déchet")
     parser.add_argument("--signal", action="store_true", help="hiver-vide : signal d'hiver h")
+    parser.add_argument("--signal-printemps", action="store_true", help="hiver-vide : signal d'été")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -582,7 +583,9 @@ def main():
                          relatif=args.relatif, sources=args.sources, rayon=args.rayon,
                          diffusion=args.diffusion, pourriture=args.pourriture,
                          dechet=args.dechet, tout=args.tout_manger,
-                         sans_dechet=args.sans_dechet, signal=args.signal)  # fmt: skip
+                         sans_dechet=args.sans_dechet,
+                         signal=args.signal or args.signal_printemps,
+                         printemps=args.signal_printemps)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -771,6 +774,7 @@ def main():
         "ncols": len(nodes) if interne and not vie.corps.perception_arcs
         else len(nodes) - vie.corps.arch.n_in if vie.corps.perception_arcs else len(nodes) - 1,
         "signal": vie.corps.signal_hiver,
+        "moment_signal": vie.corps.moment_signal,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
         "dechet": monde.dechet,
@@ -831,8 +835,8 @@ def main():
         suffix += "_toutmanger"
     if args.sans_dechet:
         suffix += "_sansdechet"
-    if args.signal:
-        suffix += "_signal"
+    if args.signal or args.signal_printemps:
+        suffix += "_signalprintemps" if args.signal_printemps else "_signal"
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:

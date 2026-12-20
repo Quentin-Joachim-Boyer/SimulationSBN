@@ -855,7 +855,7 @@ const DATA = /*DONNEES*/null;
     $("brain").innerHTML = html + "</tbody>";
     const m = raw.motifs && raw.motifs[g], word = (s) => (s === "variable" ? "selon l'état de départ" : s);
     if (!m) $("motif").textContent = DATA.perception
-      ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} ${DATA.relatif ? "Les quatre moteurs (ingérer, avancer, tourner à droite, tourner à gauche)" : "Les cinq moteurs"} lisent les ${n} nœuds du cerveau, jamais e.${DATA.signal ? " Un second nœud de perception, h (ligne h), reçoit une impulsion au premier pas de chaque hiver, pour tous les agents ; ses arcs valent eux aussi −, 0 ou + et évoluent. Les graphes de transitions ci-dessous ne montrent que e (h est éteint presque tout le temps)." : ""}`
+      ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} ${DATA.relatif ? "Les quatre moteurs (ingérer, avancer, tourner à droite, tourner à gauche)" : "Les cinq moteurs"} lisent les ${n} nœuds du cerveau, jamais e.${DATA.signal ? " Un second nœud de perception, h (ligne h), reçoit une impulsion au premier pas de chaque ${DATA.moment_signal === "printemps" ? "été" : "hiver"}, pour tous les agents ; ses arcs valent eux aussi −, 0 ou + et évoluent. Les graphes de transitions ci-dessous ne montrent que e (h est éteint presque tout le temps)." : ""}`
       : DATA.interne
       ? `Le capteur est un nœud du cerveau : le stimulus y entre avec un poids de ${DATA.strength}, plus que tout ce que le cerveau peut y ajouter ; sans stimulus, c'est le cerveau qui l'allume ou non.${DATA.forcage === 1 ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} Les cinq moteurs lisent les ${n} nœuds, capteur compris.`
       : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
@@ -1109,8 +1109,11 @@ const DATA = /*DONNEES*/null;
       $("regime").textContent += ", moteurs relatifs (avancer, droite, gauche)";
     }
     if (DATA.signal) {  // signal d'hiver (journal 2026-12-20_signal-hiver)
-      $("intro-text").textContent += " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque hiver, pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; la fin de l'hiver n'est pas annoncée : l'agent la découvre par un repas réussi.";
-      $("regime").textContent += ", signal au début de l'hiver";
+      const spring = DATA.moment_signal === "printemps";
+      $("intro-text").textContent += spring
+        ? " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque été (le printemps), pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; le début de l'hiver n'est pas annoncé : l'agent ne le voit qu'à ses échecs."
+        : " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque hiver, pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; la fin de l'hiver n'est pas annoncée : l'agent la découvre par un repas réussi.";
+      $("regime").textContent += spring ? ", signal au début de l'été" : ", signal au début de l'hiver";
     }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;
@@ -1118,7 +1121,7 @@ const DATA = /*DONNEES*/null;
     if (DATA.premier_ete) $("season-note").textContent += `Le premier été dure ${fr.format(DATA.premier_ete)} pas. `;
     if (DATA.hiver_rampe) $("season-note").textContent += `Les hivers sont progressifs : ${DATA.hiver_depart || DATA.hiver_rampe} pas la première année, puis ${DATA.hiver_rampe === 1 ? "un pas" : DATA.hiver_rampe + " pas"} de plus chaque année jusqu'à ${DATA.winter}. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";
-    if (DATA.signal) $("season-note").textContent = $("season-note").textContent.replace("l'agent ne perçoit pas la saison", "l'agent ne perçoit que le début de l'hiver (nœud h)");
+    if (DATA.signal) $("season-note").textContent = $("season-note").textContent.replace("l'agent ne perçoit pas la saison", DATA.moment_signal === "printemps" ? "l'agent ne perçoit que le début de l'été (nœud h)" : "l'agent ne perçoit que le début de l'hiver (nœud h)");
     if (DATA.dechet === false) {  // monde simplifié : ni déchet ni poison (20 décembre)
       const k = DATA.costs;
       for (const id of ["intro-text", "step-text"]) {

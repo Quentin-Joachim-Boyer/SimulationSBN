@@ -83,3 +83,21 @@ def test_arcs_mutate_within_values():
     assert len(v) > 0 and v.mutations.max() > 0
     assert np.isin(v.population[:, :2, 2:5], (-7, 0, 7)).all()
     assert (v.population[:, :2, :2] == 0).all() and (v.population[:, :2, 5:] == 0).all()
+
+
+def test_cue_at_spring():
+    c = Corps(MOTEURS, ticks=3, capteur_interne=True, forcage=1, perception_arcs=True,
+              signal_hiver=True, moment_signal="printemps")  # fmt: skip
+    rng = np.random.default_rng(1)
+    v = Vie(c.random(rng, 10, 2), monde(), rng, 1 / 96, 2, c, par_poids=True)
+    starts = []
+    for _ in range(80):
+        before = v.counts["cues"]
+        t = v.t
+        v.step()
+        if v.counts["cues"] > before:
+            starts.append(t)
+    assert starts == [25, 50, 75]  # été 20, hiver 5 : premier pas de chaque été, sauf le premier
+    with pytest.raises(ValueError):
+        Corps(MOTEURS, ticks=3, capteur_interne=True, forcage=1, perception_arcs=True,
+              signal_hiver=True, moment_signal="automne")  # fmt: skip

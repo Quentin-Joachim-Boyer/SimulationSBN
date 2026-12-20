@@ -101,6 +101,9 @@ class Corps:
     # arcs h → cerveau valent −E, 0 ou +E et évoluent, comme ceux de e. Exige les arcs de
     # perception ; h est l'entrée 1, le cerveau commence à la ligne 2.
     signal_hiver: bool = False
+    # Moment du signal (Quentin, 20 décembre, 19 h 39) : « hiver », premier pas de l'hiver ;
+    # « printemps », premier pas de l'été (le début de l'hiver n'est alors pas annoncé).
+    moment_signal: str = "hiver"
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -117,6 +120,8 @@ class Corps:
             raise ValueError("le cerveau a au moins un nœud")
         if self.signal_hiver and not self.perception_arcs:
             raise ValueError("le signal d'hiver exige les arcs de perception")
+        if self.moment_signal not in ("hiver", "printemps"):
+            raise ValueError(f"moment du signal inconnu : {self.moment_signal}")
         if self.perception_arcs and not self.capteur_interne:
             raise ValueError("les arcs de perception demandent le capteur interne")
         unknown = set(self.motors) - set(ROLES)
@@ -801,9 +806,12 @@ class Vie:
         first = self.corps.arch.n_in
         silent = np.zeros_like(self.sensor)
         cue = None
-        if self.corps.signal_hiver:  # impulsion au premier pas de l'hiver, pour tous
+        if self.corps.signal_hiver:  # impulsion au premier pas de l'hiver (ou de l'été), pour tous
             calendar = w if self.cue_world is None else self.cue_world
-            start = self.t > 0 and calendar.is_summer(self.t - 1) and not calendar.is_summer(self.t)
+            before, now = calendar.is_summer(self.t - 1), calendar.is_summer(self.t)
+            if self.corps.moment_signal == "printemps":
+                before, now = not before, not now
+            start = self.t > 0 and before and not now
             cue = np.full(len(self.sensor), int(start), dtype=np.int64)
             self.counts["cues"] += int(start)
             self.last_cue = int(start)

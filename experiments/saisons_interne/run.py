@@ -126,6 +126,7 @@ def configure(
     tout: bool = False,
     sans_dechet: bool = False,
     signal: bool = False,
+    printemps: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -143,6 +144,8 @@ def configure(
         CORPS = replace(CORPS, motors=RELATIFS)
     if signal:  # signal d'hiver (journal 2026-12-20_signal-hiver)
         CORPS = replace(CORPS, signal_hiver=True)
+        if printemps:  # signal au premier pas de l'été (même journal, 19 h 39)
+            CORPS = replace(CORPS, moment_signal="printemps")
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart, sources, rayon, diffusion, dechet, tout, sans_dechet)  # fmt: skip
@@ -191,7 +194,7 @@ def configure(
     if sans_dechet:  # monde simplifié (journal 2026-12-20_monde-simplifie)
         STEM += "_sansdechet"
     if signal:
-        STEM += "_signal"
+        STEM += "_signalprintemps" if printemps else "_signal"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -559,6 +562,7 @@ def main():
     parser.add_argument("--rep-neutre", type=int, default=0, help="populations du neutre")
     parser.add_argument("--sans-dechet", action="store_true", help="ni déchet ni poison")
     parser.add_argument("--signal", action="store_true", help="signal au premier pas de l'hiver")
+    parser.add_argument("--signal-printemps", action="store_true", help="signal au début de l'été")
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -572,7 +576,8 @@ def main():
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
               args.depart, args.ticks, args.cerveau, args.perception,
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
-              args.tout_manger, args.sans_dechet, args.signal)  # fmt: skip
+              args.tout_manger, args.sans_dechet, args.signal or args.signal_printemps,
+              args.signal_printemps)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)
