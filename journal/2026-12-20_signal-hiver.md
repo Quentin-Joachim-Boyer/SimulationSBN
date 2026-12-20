@@ -159,3 +159,30 @@ Hypothèses :
    qu'un nœud de contrôle). Indice : `bouger_hiver` de S3 plus bas que celui du résultat 49
    (0,25) sans que `verrou_lu` monte. Si c'est le cas, c'est une pluripotence fonctionnelle sans
    pluripotence structurelle, et on regardera les génotypes un par un.
+
+## Mesure de la mémoire du signal (écrite pendant S3, avant d'en lire les résultats)
+
+`verrou_lu` ne voit qu'une façon de retenir le signal. Pour voir les autres :
+`experiments/signal/memoire.py`. Chaque agent part de chacun des 2^n états de son cerveau, vit 30
+pas d'un été où un repas réussit au hasard une fois sur deux, puis reçoit ou non le signal, et
+vit 15 pas sans repas (un hiver). L'agent **retient le signal** si, pour au moins la moitié des
+départs, il bouge au moins 0,2 de moins avec le signal que sans, entre les pas 3 et 14 après le
+signal (12 pas, multiple des périodes 2, 3 et 4 : un simple décalage de phase d'un cycle ne
+compte pas). On classe ceux qui retiennent : verrou lu, autre nœud de contrôle, aucun nœud de
+contrôle (le signal fait passer la dynamique sur un autre attracteur, sans nœud qui garde sa
+valeur : mémoire dans la dynamique).
+
+Contrôles : l'agent A construit à la main retient le signal (verrou), B non. Loi (20 000
+génotypes au hasard) :
+
+| | retient | dont verrou | autre contrôle | sans nœud de contrôle | nœud de contrôle (tous) |
+|---|---|---|---|---|---|
+| 3 nœuds | 9,0 % | 0,6 | 0,7 | 7,8 | 9,5 |
+| 4 nœuds | 8,8 % | 0,2 | 0,2 | 8,4 | 3,2 |
+
+Au hasard, la mémoire dans la dynamique est 10 fois plus fréquente que le verrou. D'où une
+hypothèse de plus, écrite avant de lire S3 :
+
+4. Si le signal est retenu par les évolués (S3 ou S4, saisons, au-dessus de la loi et de sans
+   saisons), c'est surtout sans nœud de contrôle : la pluripotence fonctionnelle viendrait
+   d'abord sans pluripotence structurelle, parce que c'est la voie la plus fréquente au hasard.

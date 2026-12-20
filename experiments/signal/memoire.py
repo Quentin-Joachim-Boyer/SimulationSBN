@@ -1,0 +1,129 @@
+"""Le signal d'hiver est-il gardé en mémoire ? (journal 2026-12-20_signal-hiver)
+
+Pour chaque agent des populations finales : son cerveau part de chacun de ses 2^n états, vit
+``BURN`` pas du milieu d'un été où un repas réussit au hasard une fois sur deux (``MEAL``), puis
+reçoit, ou non, le signal d'hiver, et vit ``STEPS`` pas sans stimulus (un hiver sans repas).
+Mesures par agent :
+
+- ``effet`` : mouvement (avancer ou tourner) sans signal moins mouvement avec signal, sur les
+  ``STEPS`` pas ;
+- ``memoire`` : part des départs pour lesquels le signal retient durablement le mouvement :
+  entre les pas 3 et 14 après le signal (12 pas, un multiple des périodes 2, 3 et 4, pour
+  qu'un simple décalage de phase d'un cycle ne compte pas), l'agent bouge au moins 0,2 de
+  moins que sans signal ; un agent « retient » le signal si c'est vrai pour la moitié des
+  départs au moins ;
+- ``verrou_lu`` : la même mesure que dans run.py, agent par agent ; ``controle`` : le cerveau
+  a au moins un nœud de contrôle (qui garde sa valeur sans entrée), verrou ou non.
+
+Les mêmes mesures sur des génotypes tirés au hasard donnent la loi.
+
+    PYTHONPATH=src python experiments/signal/memoire.py SORTIE [--cerveau 4]
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plafond  # noqa: E402
+
+from simsbn.monde import read_motors, step_brains_perception  # noqa: E402
+
+run = plafond.run
+BURN, STEPS, LATE, MEAL = 30, 15, slice(3, 15), 0.5
+
+
+def configure(cerveau: int) -> None:
+    run.configure(winter=15, vide=True, division=100, forcage=1, eat_cost=5, inflow=400,
+                  summer=300, rampe=1, depart=10, perception=True, relatif=True, sources=1,
+                  rayon=8, diffusion=0.5, pourriture=0.03, tout=True, sans_dechet=True,
+                  signal=True, cerveau=cerveau)  # fmt: skip
+
+
+def world_step(pop, brain, cue, stimulus=None):
+    corps = run.CORPS
+    silent = np.zeros(len(pop), dtype=np.int64)
+    stimulus = silent if stimulus is None else stimulus
+    motor = None
+    for tick in range(corps.ticks):
+        forced = tick < corps.forced_ticks
+        previous = brain
+        sense, pulse = (stimulus, cue) if forced else (silent, silent)
+        brain = step_brains_perception(pop, sense, previous, pulse)
+        read = previous if corps.delay else brain
+        motor = read_motors(pop, read, corps.arch.n_in)
+    return brain, motor
+
+
+def memory(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str, np.ndarray]:
+    corps = run.CORPS
+    n = corps.arch.n_brain
+    states = (np.arange(2**n)[:, None] >> np.arange(n)) & 1
+    moving = [i for i, m in enumerate(corps.motors) if m in ("avancer", "droite", "gauche")]
+    effect, kept = [], []
+    rng = np.random.default_rng(seed)
+    for start in range(0, len(population), chunk):
+        pop = np.repeat(population[start : start + chunk], 2**n, axis=0)
+        brain = np.tile(states, (len(pop) // 2**n, 1))
+        zero = np.zeros(len(pop), dtype=np.int64)
+        for _ in range(BURN):  # un été : repas au hasard
+            meals = (rng.random(len(pop)) < MEAL).astype(np.int64)
+            brain, _ = world_step(pop, brain, zero, meals)
+        runs = []
+        for pulse in (0, 1):
+            b, seq = brain.copy(), []
+            for t in range(STEPS):
+                b, motor = world_step(pop, b, zero + pulse * (t == 0))
+                seq.append(motor)
+            runs.append(np.stack(seq, axis=1))  # (agents × états, pas, moteurs)
+        moves = [r[:, :, moving].any(axis=2) for r in runs]
+        move = [m.mean(axis=1) for m in moves]
+        differ = moves[0][:, LATE].mean(axis=1) - moves[1][:, LATE].mean(axis=1) >= 0.2
+        effect.append((move[0] - move[1]).reshape(-1, 2**n).mean(axis=1))
+        kept.append(differ.reshape(-1, 2**n).mean(axis=1))
+    k = corps.arch.n_in
+    e, h = population[:, 0, k : k + n], population[:, 1, k : k + n]
+    core = population[:, k:, k:]
+    control = run.control_nodes(core, n)
+    out = core[:, :n, :] != 0
+    out[:, np.arange(n), np.arange(n)] = False
+    latch = (control & (h * e < 0) & out.any(axis=2)).any(axis=1)
+    return {"effet": np.concatenate(effect), "memoire": np.concatenate(kept), "verrou_lu": latch,
+            "controle": control.any(axis=1)}  # fmt: skip
+
+
+def summary(name: str, values: dict[str, np.ndarray]) -> None:
+    eff, mem, latch, ctrl = (values[m] for m in ("effet", "memoire", "verrou_lu", "controle"))
+    held = mem >= 0.5
+    print(f"{name:24} agents {len(eff):6}  effet {eff.mean():+.3f}  retient {held.mean():.3f}"
+          f"  dont verrou {(held & latch).mean():.3f}, autre contrôle "
+          f"{(held & ctrl & ~latch).mean():.3f}, sans nœud de contrôle {(held & ~ctrl).mean():.3f}"
+          f"  | verrou_lu {latch.mean():.3f}  contrôle {ctrl.mean():.3f}")  # fmt: skip
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stem")
+    parser.add_argument("--cerveau", type=int, default=3)
+    args = parser.parse_args()
+    configure(args.cerveau)
+    data = np.load(run.HERE / "out" / f"{args.stem}_final.npz")
+    law = run.CORPS.random(np.random.default_rng(0), 20_000, 2).astype(np.int64)
+    summary("loi (hasard)", memory(law))
+    for regime in ("saisons", "sans saisons", "neutre"):
+        keys = [k for k in data.files if k.startswith(f"{regime}|") and k.endswith("|population")]
+        per_pop = [memory(data[k].astype(np.int64)) for k in keys if len(data[k])]
+        if not per_pop:
+            continue
+        pooled = {m: np.concatenate([p[m] for p in per_pop]) for m in per_pop[0]}
+        summary(f"{regime} ({len(per_pop)} pop.)", pooled)
+        held = np.array([(p["memoire"] >= 0.5).mean() for p in per_pop])
+        print(f"   par population, mémoire : {' '.join(f'{v:.2f}' for v in held)}")
+
+
+if __name__ == "__main__":
+    main()
