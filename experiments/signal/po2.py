@@ -141,5 +141,61 @@ def main():
              shape=np.array(shape), pool=pool, defined=defined, inverse=inverse)  # fmt: skip
 
 
+
+
+def same_behaviour(rank: int = 2) -> np.ndarray:
+    """Génotypes évolués (9 × 9, h sans arcs) du comportement de rang ``rank``."""
+    z = np.load(OUT / "po2_comportements.npz")
+    j = np.argsort(-z["counts"])[rank - 1]
+    agents = np.flatnonzero(z["defined"])[z["inverse"] == j]
+    pick = z["pool"][agents]
+    out = np.zeros((len(pick), 9, 9), dtype=np.int64)
+    old = [0, 2, 3, 4, 5, 6, 7, 8]
+    out[np.ix_(range(len(pick)), old, old)] = pick
+    return out
+
+
+def duel(args):
+    """Sans mutation : 150 clones de A (ou de B, sans verrou) contre 150 évolués du même
+    comportement d'été ; part de A (ou B) à la fin de chaque année."""
+    import plafond
+    from simsbn.monde import Vie
+
+    mine, r = args
+    plafond.configure()
+    run = plafond.run
+    rng = np.random.default_rng([2026, 12, 20, 21, r])
+    g = plafond.hand_built(mine == "A")
+    rivals = same_behaviour()
+    half = plafond.N // 2
+    population = np.concatenate([np.repeat(g[None], half, 0),
+                                 rivals[rng.integers(0, len(rivals), half)]])  # fmt: skip
+    vie = Vie(population, run.REGIMES["saisons"][0], rng, 0.0, 2, run.CORPS, par_poids=True)
+    vie.cue_world = run.REGIMES["saisons"][0]
+    share = []
+    for year in range(plafond.YEARS):
+        run.live_years(vie, year, 1)
+        share.append((vie.population == g).all(axis=(1, 2)).mean() if len(vie) else np.nan)
+    return mine, r, share
+
+
+def competition():
+    import sys
+    from multiprocessing import Pool
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    with Pool(2) as pool:
+        out = pool.map(duel, [(k, r) for k in ("B", "A") for r in range(6)])
+    for mine in ("B", "A"):
+        rows = np.array([s for k, _, s in sorted(out, key=lambda x: x[1]) if k == mine])
+        label = "A (verrou)" if mine == "A" else "B (sans verrou)"
+        print(f"{label} contre les évolués du même comportement d'été : part par année")
+        print("   moyenne", " ".join(f"{v:.2f}" for v in np.nanmean(rows, axis=0)))
+        print("   fin    ", " ".join(f"{v:.2f}" for v in rows[:, -1]))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    competition() if "--competition" in sys.argv else main()
