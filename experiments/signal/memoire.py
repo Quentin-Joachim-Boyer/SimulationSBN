@@ -12,6 +12,10 @@ Mesures par agent :
   qu'un simple décalage de phase d'un cycle ne compte pas), l'agent bouge au moins 0,2 de
   moins que sans signal ; un agent « retient » le signal si c'est vrai pour la moitié des
   départs au moins ;
+- ``economie`` et ``memoire_cout`` (ajoutées après la lecture de S4, où le signal fait surtout
+  manger moins l'hiver) : la même chose sur le coût d'un pas (manger 5, chaque moteur de
+  mouvement 1) ; l'agent « économise » si, pour la moitié des départs au moins, un pas coûte
+  au moins 0,5 de moins avec le signal entre les pas 3 et 14 ;
 - ``verrou_lu`` : la même mesure que dans run.py, agent par agent ; ``controle`` : le cerveau
   a au moins un nœud de contrôle (qui garde sa valeur sans entrée), verrou ou non.
 
@@ -65,7 +69,9 @@ def memory(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str
     n = corps.arch.n_brain
     states = (np.arange(2**n)[:, None] >> np.arange(n)) & 1
     moving = [i for i, m in enumerate(corps.motors) if m in ("avancer", "droite", "gauche")]
-    effect, kept = [], []
+    effect, kept, saving, kept_cost = [], [], [], []
+    world = run.REGIMES["saisons"][0]
+    eat = corps.motors.index("ingérer")
     rng = np.random.default_rng(seed)
     for start in range(0, len(population), chunk):
         pop = np.repeat(population[start : start + chunk], 2**n, axis=0)
@@ -86,6 +92,11 @@ def memory(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str
         differ = moves[0][:, LATE].mean(axis=1) - moves[1][:, LATE].mean(axis=1) >= 0.2
         effect.append((move[0] - move[1]).reshape(-1, 2**n).mean(axis=1))
         kept.append(differ.reshape(-1, 2**n).mean(axis=1))
+        costs = [world.eat_cost * r[:, :, eat] + world.move_cost * r[:, :, moving].sum(axis=2)
+                 for r in runs]  # fmt: skip
+        late = costs[0][:, LATE].mean(axis=1) - costs[1][:, LATE].mean(axis=1)
+        saving.append(late.reshape(-1, 2**n).mean(axis=1))
+        kept_cost.append((late >= 0.5).reshape(-1, 2**n).mean(axis=1))
     k = corps.arch.n_in
     e, h = population[:, 0, k : k + n], population[:, 1, k : k + n]
     core = population[:, k:, k:]
@@ -94,7 +105,8 @@ def memory(population: np.ndarray, chunk: int = 4000, seed: int = 0) -> dict[str
     out[:, np.arange(n), np.arange(n)] = False
     latch = (control & (h * e < 0) & out.any(axis=2)).any(axis=1)
     return {"effet": np.concatenate(effect), "memoire": np.concatenate(kept), "verrou_lu": latch,
-            "controle": control.any(axis=1)}  # fmt: skip
+            "controle": control.any(axis=1), "economie": np.concatenate(saving),
+            "memoire_cout": np.concatenate(kept_cost)}  # fmt: skip
 
 
 def summary(name: str, values: dict[str, np.ndarray]) -> None:
@@ -104,6 +116,12 @@ def summary(name: str, values: dict[str, np.ndarray]) -> None:
           f"  dont verrou {(held & latch).mean():.3f}, autre contrôle "
           f"{(held & ctrl & ~latch).mean():.3f}, sans nœud de contrôle {(held & ~ctrl).mean():.3f}"
           f"  | verrou_lu {latch.mean():.3f}  contrôle {ctrl.mean():.3f}")  # fmt: skip
+    eco, cost = values["economie"], values["memoire_cout"] >= 0.5
+    print(
+        f"{'':24} coût : économie {eco.mean():+.3f} par pas  économise {cost.mean():.3f}"
+        f"  dont verrou {(cost & latch).mean():.3f}, autre contrôle "
+        f"{(cost & ctrl & ~latch).mean():.3f}, sans nœud de contrôle {(cost & ~ctrl).mean():.3f}"
+    )
 
 
 def main():
@@ -125,13 +143,20 @@ def main():
         pooled = {m: np.concatenate([p[m] for p in per_pop]) for m in per_pop[0]}
         summary(f"{regime} ({len(per_pop)} pop.)", pooled)
         held = np.array([(p["memoire"] >= 0.5).mean() for p in per_pop])
-        held_by[regime] = held
+        saved = np.array([(p["memoire_cout"] >= 0.5).mean() for p in per_pop])
+        eco = np.array([p["economie"].mean() for p in per_pop])
+        held_by[regime] = {"retient": held, "économise": saved, "économie": eco}
         print(f"   par population, retient : {' '.join(f'{v:.2f}' for v in held)}")
-    if "saisons" in held_by and "sans saisons" in held_by:
-        a, b = held_by["saisons"], held_by["sans saisons"]
-        p = permutation_test(a, b, np.random.default_rng(0))
-        print(f"retient, moyenne des populations : saisons {a.mean():.3f}, sans saisons "
-              f"{b.mean():.3f}, p {format_p(p)} (permutation)")  # fmt: skip
+        print(f"   par population, économise : {' '.join(f'{v:.2f}' for v in saved)}")
+    neutral = [r for r in held_by if r.startswith("neutre")]
+    for other in ["sans saisons", *neutral]:
+        if "saisons" not in held_by or other not in held_by:
+            continue
+        for m in ("retient", "économise", "économie"):
+            a, b = held_by["saisons"][m], held_by[other][m]
+            p = permutation_test(a, b, np.random.default_rng(0))
+            print(f"{m}, moyenne des populations : saisons {a.mean():+.3f}, {other} "
+                  f"{b.mean():+.3f}, p {format_p(p)} (permutation)")  # fmt: skip
 
 
 if __name__ == "__main__":

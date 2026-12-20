@@ -248,3 +248,13 @@ le plus près. Ce qui reste à voir : laquelle des deux mémoires résiste le mi
 (l'idée de dormance de Quentin), et si 4 nœuds changent la proportion (S4).
 
 Les extinctions (5 contre 1) ne sont pas significatives ; à surveiller dans S4.
+
+## Changement de mesure après la lecture de S4 (19 h 07)
+
+Au premier regard sur S4 (4 nœuds) contre S4′ : avec le signal, les agents mangent moins l'hiver
+(0,566 contre 0,591, p = 0,002) sans bouger nettement moins (0,237 contre 0,253, p = 0,13).
+`memoire.py` ne regardait que le mouvement. Ajout, déclaré ici avant de le calculer : la même
+lecture sur **le coût d'un pas** (manger 5, chaque moteur de mouvement 1) ; un agent
+**économise** si, pour la moitié des départs au moins, un pas lui coûte au moins 0,5 de moins
+avec le signal, entre les pas 3 et 14 ; et l'économie moyenne par pas, sans seuil. Appliqué à S3
+et S4 ; la lecture par le mouvement est gardée.
