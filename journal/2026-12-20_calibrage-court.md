@@ -78,7 +78,7 @@ effet, × 4 nuisible ; une seule source de rayon 8 la plus rapide), une variante
 Hypothèse : S1V1 est la plus rapide, 90 % du plateau pour les virages et les cycles en 6 ans
 ou moins, avec au moins 150 agents.
 
-## Résultat (20 décembre, 12 h 40 à 12 h 55)
+## Résultat (20 décembre, 12 h 37 à 12 h 44)
 
 12 populations, 20 ans, régime sans saisons, moteurs relatifs ; moyennes des années 9-10 et
 19-20 ; « 90 % » : première année où la moyenne lissée atteint 90 % du chemin vers le plateau
