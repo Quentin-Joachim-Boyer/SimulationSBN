@@ -40,6 +40,7 @@ VARIANTES = {  # nom : (réglages de configure, réglages du monde)
     # rôle du déchet (journal 2026-12-20_role-dechet) : sans poison, déchet qui ne diffuse pas
     "P0": ({"division": 50}, {"sources": 1, "rayon_source": 8, "poison": 0}),
     "D0": ({"division": 50}, {"sources": 1, "rayon_source": 8, "diffusion_dechet": 0.0}),
+    "E5": ({"division": 50, "eat_cost": 5}, {"sources": 1, "rayon_source": 8, "poison": 0}),
 }
 MESURES = ["dependance_virage", "cycle_visible", "persistance", "distance_source", "effectif_ete",
            "tourner_ete", "dependance", "poison_ete"]  # fmt: skip
