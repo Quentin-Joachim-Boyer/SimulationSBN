@@ -84,7 +84,7 @@ la dérive. Seconde moitié, tests de permutation ; Fisher pour les extinctions.
 6. **Sans prédiction** : moteurs relatifs contre directions absolues dans le monde à sources
    (survie, effectifs, distance aux sources).
 
-## Résultat du calibrage : négatif (20 décembre, 11 h 40 à 12 h 05)
+## Résultat du calibrage : négatif (20 décembre, 11 h 30 à 11 h 36)
 
 **Le monde choisi n'est pas viable.** Essais courts de 2 600 pas, 24 populations : 24
 extinctions sur 24 dans le régime saisons avec les deux moteurs, et aussi sans saisons (24
