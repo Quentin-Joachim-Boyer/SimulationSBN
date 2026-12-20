@@ -258,3 +258,74 @@ lecture sur **le coût d'un pas** (manger 5, chaque moteur de mouvement 1) ; un 
 **économise** si, pour la moitié des départs au moins, un pas lui coûte au moins 0,5 de moins
 avec le signal, entre les pas 3 et 14 ; et l'économie moyenne par pas, sans seuil. Appliqué à S3
 et S4 ; la lecture par le mouvement est gardée.
+
+## Résultats S4 et S4′ : 4 nœuds, avec et sans signal (calcul de 18 h 47 à 19 h 04 ; analyse jusqu'à 19 h 07)
+
+**Arrêt à la convergence : S4 à 65 ans (9 min), S4′ à 60 ans (8 min).** Comparaison sur les 60
+premières années, seconde moitié (années 31 à 60).
+
+| régime saisons, 4 nœuds | avec signal (S4) | sans signal (S4′) | p |
+|---|---|---|---|
+| extinctions | 1/24 | 0/24 | |
+| effectif d'été | 281 [274 ; 289] | 277 [274 ; 281] | |
+| effectif de fin d'hiver | 64,7 [58,7 ; 70,8] | 55,7 [52,6 ; 58,8] | 0,003 |
+| perte d'hiver | 0,772 [0,758 ; 0,787] | 0,800 [0,791 ; 0,809] | 0,0004 |
+| bouger l'hiver | 0,237 [0,222 ; 0,252] | 0,253 [0,238 ; 0,268] | 0,13 |
+| manger l'hiver | 0,566 [0,552 ; 0,580] | 0,591 [0,583 ; 0,600] | 0,002 |
+| repas rythmés l'hiver | 0,77 [0,74 ; 0,79] | 0,86 [0,85 ; 0,87] | < 0,0001 |
+| nœud de contrôle (PTBN) | 0,4 % [0,0 ; 0,9] | 0,0 % | 0,003 |
+| `verrou_lu` | 0,1 % [0,0 ; 0,2] | — | |
+
+S4, sans saisons : `verrou_lu` 0,2 %, PTBN 1,5 % ; neutre : 0,3 % et 2,2 % ; loi à 4 nœuds :
+0,8 % et 3,2 %. **Aucune population n'a de verrou** (au plus 1 % des agents).
+
+**Mémoire du signal** (populations finales ; mouvement, puis coût d'un pas, voir le changement de
+mesure ci-dessus) :
+
+| | S3 saisons | S3 sans saisons | S3 neutre | S4 saisons | S4 sans saisons | S4 neutre |
+|---|---|---|---|---|---|---|
+| retient (mouvement), moyenne des pop. | 18,9 % | 8,0 | 8,4 | 8,2 % | 4,8 | 8,6 |
+| économise (coût), moyenne des pop. | **31,8 %** | 8,6 | 10,3 | 12,5 % | 5,8 | 11,5 |
+| économie moyenne par pas | **+1,05** | +0,21 | −0,06 | +0,37 | +0,14 | −0,05 |
+| part des agents qui économisent sans nœud de contrôle | 25,0 sur 30,4 | | | 12,2 sur 12,3 | | |
+
+Loi : économisent 11,0 % (3 nœuds) et 11,7 % (4 nœuds), dont 9,3 et 11,0 sans nœud de contrôle.
+Tests (permutation sur les populations) : S3, économise, saisons contre sans saisons
+p < 0,0001, contre neutre p = 0,05 ; économie moyenne contre neutre p = 0,007. S4, économise,
+contre sans saisons p = 0,005, contre neutre p = 0,80 ; économie moyenne contre neutre
+p = 0,002.
+
+Hypothèses :
+2. `verrou_lu` enrichi à 4 nœuds, et moins de mouvement d'hiver qu'en S4′ : **réfutée**. Les
+   nœuds de contrôle sont même appauvris (0,4 % contre 2,2 % au neutre, p = 0,0008), et le
+   mouvement d'hiver ne baisse pas nettement (p = 0,13) ; le signal fait surtout manger moins
+   l'hiver.
+4. Mémoire surtout sans nœud de contrôle : **confirmée** à 4 nœuds (toute la mémoire).
+
+**Lecture** : à 4 nœuds aussi, le signal sert (perte d'hiver 77 contre 80 %, effectif de fin
+d'hiver +16 %), autant qu'à 3 nœuds (78 contre 82 %), mais **par la dynamique seule** : aucune
+population n'a construit de verrou, et les nœuds de contrôle restent purgés. Un cerveau plus
+grand ne rend pas la PC plus probable : le verrou est plus rare au hasard à 4 nœuds (0,8 contre
+2,1 %), la mémoire dans la dynamique aussi fréquente (environ 11 %). L'économie mesurée hors du
+monde est plus faible à 4 nœuds (+0,37 contre +1,05 par pas) pour un même gain dans le monde :
+la mesure ne capte pas tout (4 nœuds économisent peut-être autrement, par exemple sur les repas
+déjà rythmés), non vérifié.
+
+## Bilan de l'expérience (19 h 07)
+
+Le signal d'hiver unique est le premier contexte de ce projet où **la pluripotence
+fonctionnelle évolue de façon nette** : face aux mêmes échecs, le même cerveau cherche l'été et
+économise l'hiver, après une impulsion qu'il doit retenir jusqu'au premier repas. Elle est
+portée surtout par **une mémoire dans la dynamique** (le signal fait changer d'attracteur), et
+rarement par une **partie contrôle** : une population sur 19 à 3 nœuds (un verrou PC1/PO2 qui
+donne le meilleur hiver et un été moins bon), aucune à 4 nœuds. Sur la question centrale, ce
+contexte ne fait donc pas de la pluripotence structurelle la solution naturelle : il fait
+apparaître la fonction, et l'évolution la loge là où elle est la plus fréquente au hasard.
+
+Pistes, à discuter avec Quentin : (a) robustesse comparée des deux mémoires aux mutations (sa
+remarque sur la dormance : une PC garde-t-elle mieux la fonction d'hiver qu'une mémoire dans la
+dynamique ?), mesurable maintenant que les deux existent, par exemple par la perte d'économie
+des mutants à un poids ; (b) ce qui pourrait favoriser le verrou : un hiver de longueur variable
+(une mémoire dynamique peut se défaire au bout de quelques pas, un verrou non), ou un signal
+bruité ; (c) le compromis été / hiver vu deux fois (A contre D, réplicat 18) : un verrou coûte à
+l'été dans un petit cerveau.
