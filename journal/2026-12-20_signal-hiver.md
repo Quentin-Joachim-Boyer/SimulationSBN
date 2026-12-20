@@ -276,7 +276,7 @@ premières années, seconde moitié (années 31 à 60).
 | nœud de contrôle (PTBN) | 0,4 % [0,0 ; 0,9] | 0,0 % | 0,003 |
 | `verrou_lu` | 0,1 % [0,0 ; 0,2] | — | |
 
-S4, sans saisons : `verrou_lu` 0,2 %, PTBN 1,5 % ; neutre : 0,3 % et 2,2 % ; loi à 4 nœuds :
+S4 sur ses 65 ans (seconde moitié), sans saisons : `verrou_lu` 0,2 %, PTBN 1,5 % ; neutre : 0,3 % et 2,2 % ; loi à 4 nœuds :
 0,8 % et 3,2 %. **Aucune population n'a de verrou** (au plus 1 % des agents).
 
 **Mémoire du signal** (populations finales ; mouvement, puis coût d'un pas, voir le changement de
