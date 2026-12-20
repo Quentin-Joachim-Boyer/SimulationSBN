@@ -141,8 +141,6 @@ def main():
              shape=np.array(shape), pool=pool, defined=defined, inverse=inverse)  # fmt: skip
 
 
-
-
 def same_behaviour(rank: int = 2) -> np.ndarray:
     """Génotypes évolués (9 × 9, h sans arcs) du comportement de rang ``rank``."""
     z = np.load(OUT / "po2_comportements.npz")
@@ -159,6 +157,7 @@ def duel(args):
     """Sans mutation : 150 clones de A (ou de B, sans verrou) contre 150 évolués du même
     comportement d'été ; part de A (ou B) à la fin de chaque année."""
     import plafond
+
     from simsbn.monde import Vie
 
     mine, r = args

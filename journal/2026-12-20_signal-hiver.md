@@ -350,3 +350,48 @@ ont ce comportement (D*), et le témoin B′ (la même PO sans verrou) contre D*
 D* reste vers 50 % (même comportement : la copie est fidèle dans le monde) ; A′ l'emporte sur D*
 (même été, meilleur hiver). Si A′ ne l'emporte pas, un verrou d'hiver ne paie pas à 3 nœuds,
 même sans rien coûter à l'été.
+
+### Résultat de la recherche (calcul de 19 h 23 ; noté à 19 h 29)
+
+Note : cette section devait être écrite avant la compétition ; la commande qui l'écrivait a été
+arrêtée par une erreur de style, et la compétition est partie quand même (19 h 27). Les
+hypothèses de la compétition, elles, étaient écrites avant (section précédente, 19 h 23).
+
+Sur 1 197 agents évolués, 73,7 % ont un comportement défini après un repas ; 174 comportements
+distincts. **Une PO de deux nœuds en refait 27, portés par 18,5 % des agents évolués.** Les plus
+fréquents (lettres : I ingérer, A avancer, D droite, G gauche, – rien ; après un repas puis des
+échecs ; tous mangent à chaque pas tant que les repas réussissent) :
+
+| rang | agents (populations) | repas puis échecs | PO de deux nœuds |
+|---|---|---|---|
+| 1 | 90 (8) | I I AD I AD I AD I | non (au mieux 90 % d'accord) |
+| 2 | 67 (13) | I AD I AD I AD I AD | oui (240 PO) |
+| 3 | 62 (7) | I – I AD I – I AD | non (97,6 %) |
+| 4 | 57 (6) | I – I AG I – I AG | non (97,6 %) |
+| 5 | 46 (5) | I IA D IA D IA D IA | non (93,4 %) |
+
+**L'agent A construit à la main a exactement le comportement 2** (sans l'avoir cherché) ; B
+aussi. A avait donc l'été d'une partie des évolués, mais pas celui des plus économes (rangs 1,
+3, 4 : un pas de plus avant de bouger, ou un mouvement sur quatre pas), qu'une PO de deux nœuds
+ne sait pas faire. C'est pour cela que le mélange D l'éliminait.
+
+Hypothèse « une PO de deux nœuds refait le comportement le plus fréquent » : **réfutée** (elle
+refait le deuxième). Comme A a déjà ce comportement, A′ = A et B′ = B ; D* : les 67 évolués du
+comportement 2 (13 populations).
+
+### Résultat de la compétition contre les évolués du même été (19 h 27)
+
+| part (moyenne des 6 pop.) | an 1 | an 2 | an 5 | an 10 | fin, par population |
+|---|---|---|---|---|---|
+| B (sans verrou) contre D* | 0,48 | 0,45 | 0,47 | 0,39 | 0,44 0,57 0,00 0,15 0,64 0,57 |
+| A (verrou) contre D* | 0,62 | 0,73 | 0,83 | **0,98** | 0,99 0,98 0,97 0,98 0,98 1,00 |
+
+Les deux hypothèses sont **confirmées** : B, qui fait la même chose que D*, reste autour de la
+moitié (dérive, une population à 0) ; **A élimine D* dans les 6 populations** (98 % après 10
+ans).
+
+**Lecture** : à été égal, une PC d'un nœud qui retient le mouvement d'hiver l'emporte nettement
+à 3 nœuds, bien plus que la greffe à 4 nœuds (68 %). Le monde récompense donc bien la PC. Ce qui
+la freine dans l'évolution à 3 nœuds, c'est son prix : elle prend un nœud, et les deux qui
+restent ne savent faire que 27 des 174 comportements d'été évolués (18,5 % des agents), pas les
+plus économes. La population 18 du résultat 50 est dans ce cas : meilleur hiver, été moins bon.
