@@ -51,7 +51,7 @@ saisons : tout converge à 45 ans.
 
 Ce qui a retardé l'arrêt : **avec l'hiver, l'organisation des virages baisse lentement après 30
 ans** (de −2,5 à −3,8 points par décennie entre 35 et 55 ans) ; sans hiver, elle montait encore
-jusqu'à 40 ans (+7 points entre 20-30 et 30-40 ans), puis se stabilise.
+à 30 ans (+7 points entre les années 10-20 et 20-30), puis se stabilise (convergée à 40 ans).
 
 Seconde moitié (années 31 à 60), moteurs relatifs : saisons et sans saisons ; neutre (8) :
 effectif d'été 271 et 220 (809) ; perte d'hiver 82 % ; repas rythmés 88 et 7 % (6 %) ; cycles
