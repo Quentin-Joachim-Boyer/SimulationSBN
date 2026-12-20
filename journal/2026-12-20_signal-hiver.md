@@ -395,3 +395,30 @@ ans).
 la freine dans l'évolution à 3 nœuds, c'est son prix : elle prend un nœud, et les deux qui
 restent ne savent faire que 27 des 174 comportements d'été évolués (18,5 % des agents), pas les
 plus économes. La population 18 du résultat 50 est dans ce cas : meilleur hiver, été moins bon.
+
+## Signal au début de l'été (demande de Quentin, 19 h 39 ; écrit avant)
+
+Même monde, même nœud h, mais l'impulsion arrive **au premier pas de chaque été** (le printemps)
+au lieu du premier pas de l'hiver (`Corps(moment_signal="printemps")`, `run.py
+--signal-printemps`). Série **P3** : 3 nœuds, `--arret`, comme S3 ; comparaison avec le
+résultat 49 (sans signal) et S3 (signal d'hiver), sur les mêmes 40 premières années.
+
+Ce qui change pour l'agent : le début de l'hiver n'est plus annoncé, il doit le deviner aux
+échecs, comme sans signal ; le signal peut seulement finir un mode d'hiver. Une voie sans PC
+s'ouvre : se taire (aucun moteur, l'état nul par exemple, qui ne coûte que l'entretien) après
+des échecs, et laisser le signal réveiller le cerveau. Mais à 3 nœuds, un cerveau sans stimulus
+arrive sur son attracteur en au plus 3 pas : se taire après 3 échecs tuerait aussi l'été, où le
+réveil n'arrive qu'au printemps suivant.
+
+Mesure ajoutée (`memoire.py --printemps`) : chaque agent vit 30 pas d'un été à repas au hasard,
+15 pas d'hiver sans repas ni signal, puis reçoit ou non le signal, sans repas ensuite. Il
+**dort** si aucun moteur ne s'allume pendant les 5 derniers pas d'hiver ; **le signal le
+réveille** s'il dort et qu'il tente de manger dans les 3 pas après le signal, et pas sans le
+signal ; un agent hiberne si c'est vrai pour la moitié des départs au moins.
+
+Hypothèses :
+1. Le signal de printemps sert moins que celui d'hiver : perte d'hiver de P3 au moins 80 %
+   (49 : 82 % ; S3 : 78 %), mouvement d'hiver au niveau du résultat 49.
+2. Hibernation réveillée par le signal rare : pas plus de 5 points au-dessus de sans saisons
+   et du hasard.
+3. Pas de PC : `verrou_h` et PTBN non enrichis par rapport à sans saisons et au neutre.
