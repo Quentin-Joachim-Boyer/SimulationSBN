@@ -1,6 +1,6 @@
 # 2026-12-20 — Quel contexte minimal fait émerger la pluripotence ? Premier palier : un signal au début de l'hiver
 
-Branche `signal-hiver` (depuis `arret-convergence`).
+Branche `signal-hiver` (depuis `arret-convergence`). Résultat 50 de l'état du projet.
 
 ## Contexte et décision de Quentin
 

@@ -651,4 +651,4 @@ qui retient le mouvement ; une PO de deux nœuds en battement) bat le même agen
 compétition, mais perd contre les évolués du résultat 49, meilleurs l'été. Greffé sur les
 évolués comme quatrième nœud, le même verrou coupe le mouvement d'hiver (0,26 → 0,02), baisse la
 perte d'hiver (80 → 73 %) et l'emporte faiblement en compétition (68 % des agents après 10 ans,
-5 populations sur 6).
+5 populations sur 6). Évolution avec le signal : résultat 50 (journal).
