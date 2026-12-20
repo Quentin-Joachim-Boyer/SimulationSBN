@@ -53,3 +53,33 @@ résultat 49 (régime saisons, tirés au hasard ; arcs de h nuls : ils ignorent 
 Hypothèse : A fait mieux que B et que D (effectif de fin d'hiver plus grand sur les années 6 à
 10, aucune extinction). Si A ne fait pas mieux que D, le monde ne récompense pas la PC et il
 faut le revoir avant de lancer l'évolution.
+
+### Résultat du test du plafond (18 h 37)
+
+| 6 pop. × 300, années 6 à 10 | A pluripotent | B sans PC | D évolués (49) |
+|---|---|---|---|
+| extinctions | 0/6 | 0/6 | 0/6 |
+| effectif en fin d'hiver | **94,8** | 50,7 | 59,1 |
+| perte d'hiver | **0,64** | 0,80 | 0,79 |
+| effectif d'été | 260,1 | 257,5 | **279,5** |
+| bouger l'hiver / l'été | 0,03 / 0,33 | 0,48 / 0,33 | 0,25 / 0,15 |
+
+Hypothèse confirmée : avec la PC, l'effectif de fin d'hiver est 1,6 fois celui des évolués du
+résultat 49 et 1,9 fois celui du même agent sans PC. Mais les évolués font mieux l'été (279 contre
+260) : ils tournent moins (0,12 contre 0,33). Le monde récompense la PC l'hiver, mais rien ne dit
+encore que la sélection la préfère au total.
+
+Défaut de la mesure `verrou` vu sur B : elle vaut 1 alors que les moteurs de B ne lisent pas f.
+Ajout de **`verrou_lu`** (le verrou agit sur un autre nœud du cerveau ou sur un moteur). Loi des
+mesures du signal (200 000 génotypes tirés au hasard) : `signal_arcs` 66,6 %, `verrou` 2,14 %,
+`verrou_lu` 2,14 %, `verrou_h` 6,28 %.
+
+## Compétition (écrite avant)
+
+Même monde, sans mutation, 6 populations de 300 : (1) 150 A + 150 D ; (2) 150 A + 150 B. Part
+des descendants de A à la fin de chaque année (sans mutation, le génotype désigne la lignée).
+
+Hypothèses : A l'emporte sur B (plus de 50 % après 10 ans dans les 6 populations), puisque A et B
+ne diffèrent que par la lecture de f ; contre D, le résultat est ouvert (A gagne l'hiver, D
+l'été) : si D l'emporte, la PC est utile mais pas sélectionnée face à une bonne conduite d'été,
+et il faudra le savoir avant de lire la série d'évolution.

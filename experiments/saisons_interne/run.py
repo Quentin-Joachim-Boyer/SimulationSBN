@@ -216,8 +216,9 @@ def perception_measures(population, n: int) -> list[float]:
 
 # Signal d'hiver (journal 2026-12-20_signal-hiver) : arcs h → cerveau non nuls ; verrou : un
 # nœud de contrôle du cerveau (il garde sa valeur sans entrée) que h et e poussent en sens
-# contraires (l'un l'allume, l'autre l'éteint) ; verrou par h : un nœud de contrôle que h force.
-SIGNAL_KINDS = ["signal_arcs", "verrou", "verrou_h"]
+# contraires (l'un l'allume, l'autre l'éteint) ; verrou lu : un verrou qui agit sur un autre
+# nœud (cerveau ou moteur) ; verrou par h : un nœud de contrôle que h force.
+SIGNAL_KINDS = ["signal_arcs", "verrou", "verrou_lu", "verrou_h"]
 SIGNAL = False
 
 
@@ -235,8 +236,22 @@ def signal_measures(population, core, n: int) -> list[float]:
     e, h = population[:, 0, 2 : 2 + n], population[:, 1, 2 : 2 + n]
     control = control_nodes(core, n)
     latch = control & (h * e < 0)
+    out = np.asarray(core)[:, :n, :] != 0
+    out[:, np.arange(n), np.arange(n)] = False  # la boucle sur soi ne compte pas
+    read = latch & out.any(axis=2)
     by_h = control & (h != 0)
-    return [(h != 0).mean(), latch.any(axis=1).mean(), by_h.any(axis=1).mean()]
+    return [(h != 0).mean(), latch.any(axis=1).mean(), read.any(axis=1).mean(),
+            by_h.any(axis=1).mean()]  # fmt: skip
+
+
+def signal_law(samples: int = 200_000) -> dict[str, float]:
+    """Mesures du signal sur des génotypes tirés au hasard (Monte-Carlo, graine fixe)."""
+    if not SIGNAL:
+        return {}
+    population = CORPS.random(np.random.default_rng(0), samples, ci.BOUND)
+    k = CORPS.arch.n_in
+    values = signal_measures(population, population[:, k:, k:], N_BRAIN)
+    return dict(zip(SIGNAL_KINDS, values, strict=True))
 
 
 def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
@@ -276,11 +291,11 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
 def null_law() -> dict[str, float]:
     """Loi uniforme des mesures : exacte pour 3 nœuds, estimée sur 200 000 cerveaux sinon."""
     if N_BRAIN == 3:
-        return ci.null_law() | att.null_law(ci.BOUND, CORPS.ticks) | perception_law()
+        return ci.null_law() | att.null_law(ci.BOUND, CORPS.ticks) | perception_law() | signal_law()
     positive = ci.BOUND / (2 * ci.BOUND + 1)
     law = sampled_brain_law(N_BRAIN, ci.BOUND) | att.sampled_law(ci.BOUND, CORPS.ticks, N_BRAIN)
     law |= {"imagination": 1 - (1 - positive) ** (N_BRAIN - 1), "boucles": positive}
-    return {m: v for m, v in law.items() if not m.endswith("_se")} | perception_law()
+    return {m: v for m, v in law.items() if not m.endswith("_se")} | perception_law() | signal_law()
 
 
 def perception_law() -> dict[str, float]:
