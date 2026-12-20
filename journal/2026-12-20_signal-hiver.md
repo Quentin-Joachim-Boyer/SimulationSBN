@@ -428,7 +428,7 @@ dans l'état nul et que h rallume est compté comme hibernant ; le même sans ar
 (20 000 génotypes au hasard) : 50,8 % dorment (un cerveau au hasard tombe souvent dans l'état
 nul), 8,8 % hibernent (réveillés par le signal).
 
-### Résultat P3 : signal au début de l'été (calcul de 19 h 40 à 19 h 52 ; analyse jusqu'à 19 h 55)
+### Résultat P3 : signal au début de l'été (calcul de 19 h 40 à 19 h 52 ; analyse jusqu'à 19 h 53)
 
 **Arrêt à la convergence à 100 ans, la durée maximale** (12 min) : le mouvement d'hiver baissait
 encore lentement jusqu'à 85 ans. Comparaison sur les 40 premières années, seconde moitié :
