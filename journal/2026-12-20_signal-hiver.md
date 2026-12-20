@@ -422,3 +422,8 @@ Hypothèses :
 2. Hibernation réveillée par le signal rare : pas plus de 5 points au-dessus de sans saisons
    et du hasard.
 3. Pas de PC : `verrou_h` et PTBN non enrichis par rapport à sans saisons et au neutre.
+
+Contrôle de la mesure (19 h 43, avant les résultats de P3) : un agent construit pour dormir
+dans l'état nul et que h rallume est compté comme hibernant ; le même sans arc de h, non. Loi
+(20 000 génotypes au hasard) : 50,8 % dorment (un cerveau au hasard tombe souvent dans l'état
+nul), 8,8 % hibernent (réveillés par le signal).
