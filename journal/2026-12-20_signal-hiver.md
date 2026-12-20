@@ -249,7 +249,7 @@ le plus près. Ce qui reste à voir : laquelle des deux mémoires résiste le mi
 
 Les extinctions (5 contre 1) ne sont pas significatives ; à surveiller dans S4.
 
-## Changement de mesure après la lecture de S4 (19 h 07)
+## Changement de mesure après la lecture de S4 (19 h 06)
 
 Au premier regard sur S4 (4 nœuds) contre S4′ : avec le signal, les agents mangent moins l'hiver
 (0,566 contre 0,591, p = 0,002) sans bouger nettement moins (0,237 contre 0,253, p = 0,13).
