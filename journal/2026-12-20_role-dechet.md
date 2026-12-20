@@ -40,7 +40,7 @@ moteurs relatifs), 12 populations, 20 ans :
 3. **Sans diffusion (D0)**, le déchet reste là où l'on mange : sans prédiction ferme sur le
    comportement (il pourrait à nouveau pousser à quitter l'endroit d'un repas).
 
-## Résultat (13 h 15 à 13 h 22)
+## Résultat (13 h 12 à 13 h 17)
 
 | variante (12 populations, 20 ans) | effectif | empoisonnées (été / hiver) | virages après échec − après repas | cycles | persistance | distance |
 |---|---|---|---|---|---|---|
@@ -81,7 +81,7 @@ Hypothèse : E5 reproduit la référence l'été (virages après échec − apr�
 points, cycles au moins 80 %, effectif entre 150 et 300) ; et l'hiver de 15 pas avec division
 à 100 (au plus 2 extinctions sur 12, repas rythmés au moins 60 %).
 
-**Résultat de l'essai** (13 h 24 à 13 h 26) :
+**Résultat de l'essai** (13 h 18 à 13 h 20) :
 
 | variante | effectif | virages après échec − après repas | cycles | persistance | distance | 90 % du plateau (virages, cycles) |
 |---|---|---|---|---|---|---|
