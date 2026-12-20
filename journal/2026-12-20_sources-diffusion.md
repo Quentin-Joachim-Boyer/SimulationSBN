@@ -133,3 +133,42 @@ suite touche au dessin du monde, et la décision revient à Quentin.
 
 Code ajouté pendant le calibrage : `part_sources` (part de l'apport qui va aux sources, le
 reste réparti partout ; 1 par défaut), testé.
+
+## Tout manger (proposition de Quentin, 20 décembre, 11 h 41)
+
+Règle (`Monde(tout_manger=True)`) : un agent qui mange prend toute la nourriture de sa case
+(jusqu'à 5 unités, soit 20 d'énergie), partagée à parts égales entre ceux qui y mangent au
+même pas ; le reste de la division (en énergie) va au hasard ; chaque unité mangée laisse une
+unité de déchet. Sans effet dans le neutre. Testé (partage, reste, conservation de
+l'énergie) ; empreintes des anciennes configurations inchangées.
+
+Attentes, écrites avant les essais courts : (1) le monde à sources devient viable avec 4
+sources de rayon 2 : un repas sur une source pleine rapporte 20 au lieu de 4, et les
+survivants du départ se multiplient vite ; (2) le gradient compte enfin en énergie : une case
+du halo à 1 unité rapporte 4, une case de la source 20 ; (3) le déchet monte plus vite aux
+sources (5 unités par repas), mais un empoisonnement (−4) pèse peu face à un repas de 20 ;
+(4) dans le monde uniforme, les populations deviennent bien plus grandes (l'apport, et non
+plus la vitesse de manger, limite la population), donc les simulations plus lentes.
+
+**Essais avec « tout manger »** (11 h 45 à 11 h 55 ; 4 populations, moteurs relatifs ;
+`calibrage.py`, puis `essai(..., detail=True)` pour l'activité des 300 derniers pas après un
+repas) :
+
+| variante | régime | effectifs | distance | avance / virage après un repas |
+|---|---|---|---|---|
+| r2, apport 800 | sans saisons | 123 à 167 | 1,3 à 1,6 | 1 à 65 % / 2 à 68 % |
+| r2, apport 800, déchet 0,5 | sans saisons | 113 à 157 | 1,4 | — |
+| r2, apport 800 | saisons (2 600 pas) | 218 ; 0 ; 0 ; 0 | 1,6 | — |
+| r2, apport 800, déchet 0,5 | saisons (2 600 pas) | 10 ; 5 ; 5 ; 0 | 1,0 à 2,0 | — |
+| r4, apport 200 | sans saisons | 119 à 146 | 3,0 à 4,4 | 95 à 98 % / 10 à 45 % |
+| r4, apport 200, déchet 0,5 | sans saisons | 122 à 141 | 2,6 à 2,9 | 57 à 80 % / 56 à 77 % |
+| r4, apport 400, déchet 0,5 | sans saisons | 190 à 208 | 2,7 à 2,8 | 47 à 89 % / 55 à 91 % |
+
+Lecture : attente (1) confirmée sans hiver, pas avec l'hiver. Mais avec un apport de 800 sur
+52 cases, chaque case de source se remplit à chaque pas : un agent peut rester assis sur une
+source et toucher 20 par repas, sans bouger ni tourner (avance de 1 % dans trois populations
+sur quatre). Avec des sources plus grandes et un apport d'environ une à deux unités par case
+de source et par pas (rayon 4, apport 200 ou 400), une case vidée met du temps à se
+remplir : les agents bougent et tournent beaucoup, restent près des sources, et le poison
+n'a pas besoin d'être affaibli. Simulations complètes non lancées : choix de Quentin sur
+l'hiver attendu.

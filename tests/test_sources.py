@@ -83,3 +83,41 @@ def test_background_share():
     on[w.source_cells()] = True
     assert v.food[~on].sum() > 0  # le fond arrive partout
     assert v.food[on].mean() > 5 * v.food[~on].mean()
+
+
+def test_tout_manger_shares_the_cell_and_conserves_energy():
+    w = Monde(tout_manger=True, inflow=0.0, divide_at=1000)
+    c = Corps(("ingérer", "avancer", "droite", "gauche"), ticks=3, capteur_interne=True,
+              forcage=1, perception_arcs=True)  # fmt: skip
+    rng = np.random.default_rng(3)
+    v = Vie(c.random(rng, 3, 2), w, rng, 1 / 96, 2, c, par_poids=True)
+    v.cell[:] = [10, 10, 20]  # deux agents sur la case 10, un seul sur la case 20
+    v.food[:] = 0
+    v.food[10], v.food[20] = 5, 3
+    v.motor[:] = 0
+    v.motor[:, 0] = 1  # tous mangent, aucun ne bouge
+    v.waste[:] = 0  # pas de poison
+    energy, total = v.energy.copy(), v.energie_totale()
+    v.step()
+    got = v.energy - energy + 2  # + entretien et ingestion
+    assert sorted(got[:2].tolist()) == [10, 10] and got[2] == 12  # 5 × 4 partagés, 3 × 4
+    assert v.food[10] == 0 and v.food[20] == 0
+    assert v.waste[10] == 5 and v.waste[20] == 3
+    assert v.energie_totale() - total == -(v.bilan["sortie"])
+
+
+def test_tout_manger_remainder_is_shared():
+    w = Monde(tout_manger=True, inflow=0.0, divide_at=1000)
+    c = Corps(("ingérer", "avancer", "droite", "gauche"), ticks=3, capteur_interne=True,
+              forcage=1, perception_arcs=True)  # fmt: skip
+    rng = np.random.default_rng(4)
+    v = Vie(c.random(rng, 3, 2), w, rng, 1 / 96, 2, c, par_poids=True)
+    v.cell[:] = 7
+    v.food[:] = 0
+    v.food[7] = 5  # 20 unités d'énergie pour trois : 7, 7, 6
+    v.motor[:] = 0
+    v.motor[:, 0] = 1
+    v.waste[:] = 0
+    energy = v.energy.copy()
+    v.step()
+    assert sorted((v.energy - energy + 2).tolist()) == [6, 7, 7]

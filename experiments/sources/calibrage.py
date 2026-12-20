@@ -53,7 +53,7 @@ VARIANTES = [  # (nom, régime, pas, réglages du monde, fondateurs évolués ?)
 ]  # fmt: skip
 
 
-def essai(regime: str, steps: int, reglages: dict, fondateurs: bool) -> str:
+def essai(regime: str, steps: int, reglages: dict, fondateurs: bool, detail: bool = False) -> str:
     run.configure(winter=25, vide=True, division=100, forcage=1, inflow=800, summer=300,
                   rampe=1, depart=20, perception=True, relatif=True, sources=4, rayon=2,
                   diffusion=0.5, pourriture=0.03)  # fmt: skip
@@ -76,8 +76,15 @@ def essai(regime: str, steps: int, reglages: dict, fondateurs: bool) -> str:
                 vie.step()
             if t % 300 == 0 or t == 50:
                 sizes.append(len(vie))
+            if t == steps - 300:
+                vie.stats()  # remise à zéro : l'activité des 300 derniers pas
         d = w.distance_source(vie.cell).mean() if len(vie) else np.nan
-        out.append(f"{'/'.join(map(str, sizes))} (distance {d:.1f})")
+        more = ""
+        if detail and len(vie):
+            st = vie.stats()
+            more = (f", avance {100 * st['bouger_1']:.0f} %, virage {100 * st['tourner_1']:.0f} %"
+                    f", servi {100 * st['servies']:.0f} %")
+        out.append(f"{'/'.join(map(str, sizes))} (distance {d:.1f}{more})")
     rand = w.distance_source(np.arange(w.cells)).mean()
     return f"[hasard {rand:.1f}, {len(w.source_cells())} cases] " + " ; ".join(out)
 

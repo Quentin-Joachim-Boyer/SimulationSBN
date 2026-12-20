@@ -270,6 +270,11 @@ class Monde:
     part_sources: float = 1.0  # part de l'apport qui va aux sources ; le reste sur toutes les cases
     # Le déchet diffuse aussi (sans plafond) : probabilité par pas qu'une unité passe à côté.
     diffusion_dechet: float = 0.0
+    # Tout manger (Quentin, 20 décembre) : un agent qui mange prend toute la nourriture de sa
+    # case, partagée à parts égales entre ceux qui y mangent au même pas (en énergie, le reste
+    # de la division tiré au hasard) ; chaque unité mangée laisse une unité de déchet. Sans
+    # effet dans le neutre, où la nourriture vient de hors des cases.
+    tout_manger: bool = False
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture", "diffusion_dechet",
@@ -709,6 +714,7 @@ class Vie:
 
         # 3. Ingestion : nourriture tirée au sort par case, poison selon le déchet présent.
         units = np.zeros(n, dtype=np.int64)
+        gained = None  # énergie reçue, quand elle n'est pas « gain × unités »
         poisoned = np.zeros(n, dtype=bool)
         if w.neutral:
             units[rng.permutation(n)[: rng.poisson(w.inflow if summer else 0.0)]] = 1
@@ -723,10 +729,21 @@ class Vie:
                 position = np.arange(len(order))
                 first = np.r_[True, sorted_cells[1:] != sorted_cells[:-1]]
                 rank = position - np.maximum.accumulate(np.where(first, position, 0))
-                winners = askers[order[rank < self.food[sorted_cells]]]
-                units[winners] = 1
-                np.subtract.at(self.food, self.cell[winners], 1)
-                np.add.at(self.waste, self.cell[winners], 1)
+                if w.tout_manger:  # toute la case, partagée entre ceux qui y mangent
+                    stock = self.food[sorted_cells]
+                    count = np.bincount(where, minlength=w.cells)[sorted_cells]
+                    total = w.gain * stock
+                    gained = np.zeros(n, dtype=np.int64)
+                    gained[askers[order]] = total // count + (rank < total % count)
+                    units[askers[order]] = stock > 0  # servi : a reçu quelque chose
+                    eaten = np.unique(where)
+                    self.waste[eaten] += self.food[eaten]  # une unité de déchet par unité mangée
+                    self.food[eaten] = 0
+                else:
+                    winners = askers[order[rank < self.food[sorted_cells]]]
+                    units[winners] = 1
+                    np.subtract.at(self.food, self.cell[winners], 1)
+                    np.add.at(self.waste, self.cell[winners], 1)
             cost = w.upkeep + w.eat_cost * eat + w.move_cost * moves + w.poison * poisoned
         self.counts["served"] += int(units.sum())
         self.counts["poisoned"] += int(poisoned.sum())
@@ -737,7 +754,7 @@ class Vie:
         #    d'avant la mise à jour, comme tout nœud d'un SBN synchrone.
         if w.neutral:  # la nourriture du neutre vient de hors des cases
             self.bilan["entree"] += w.gain * int(units.sum())
-        before = self.energy + w.gain * units
+        before = self.energy + (w.gain * units if gained is None else gained)
         energy = before - cost
         spent = int(np.minimum(cost, before).sum())  # un mourant ne paie que ce qu'il a
         self.bilan["depense"] += spent
