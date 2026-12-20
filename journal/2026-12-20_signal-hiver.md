@@ -114,3 +114,48 @@ Hypothèses : le verrou réduit le mouvement d'hiver et la perte d'hiver, sans r
 les greffés l'emportent (plus de 50 % après 10 ans). Si les greffés ne l'emportent pas, le monde
 ne récompense pas un verrou d'hiver même sur une bonne PO, et c'est le monde qu'il faut revoir
 avant de lancer l'évolution.
+
+### Résultat de la greffe (18 h 40)
+
+| 6 pop. × 300, années 6 à 10 | témoins (f isolé) | greffés (verrou) |
+|---|---|---|
+| extinctions | 0/6 | 0/6 |
+| effectif d'été | 276,8 | 271,2 |
+| effectif en fin d'hiver | 56,0 | **72,5** |
+| perte d'hiver | 0,80 | **0,73** |
+| manger l'été / l'hiver | 0,75 / 0,58 | 0,78 / 0,61 |
+| bouger l'été / l'hiver | 0,155 / 0,255 | 0,155 / **0,015** |
+
+Compétition, part des greffés (moyenne des 6 populations) : 0,50 0,51 0,56 0,59 0,56 0,61 0,63
+0,64 0,67 0,68 ; à 10 ans, par population : 0,70 0,15 1,00 0,63 0,82 0,79.
+
+Hypothèses confirmées : le poids −2 suffit à retenir le mouvement d'hiver (0,255 → 0,015), l'été
+ne change pas, la perte d'hiver baisse (80 → 73 %), et les greffés l'emportent dans 5
+populations sur 6 (68 % en moyenne à 10 ans). Mais l'avantage est faible : le logit de la part des
+greffés passe de 0 à 0,75 en 10 ans, environ 0,08 par an (un avantage relatif d'environ 8 % par
+an), et la dérive peut le défaire (une population sur six va dans l'autre sens).
+
+**Lecture** : le monde récompense un verrou d'hiver posé sur une bonne PO, faiblement. Il ne le
+récompense pas s'il coûte un nœud de la PO (A à 3 nœuds contre D). On peut donc lancer
+l'évolution, en attendant peu à 3 nœuds et un peu plus à 4.
+
+## Série d'évolution (écrite avant)
+
+Monde simplifié (section 22), commande du résultat 49 plus `--signal`, `--arret` (fenêtre 10,
+tranche 5, seuil 0,02, au plus 100 ans) ; 24 populations par régime, 8 au neutre. Ajout décidé
+avant la série : avec le signal, l'arrêt suit aussi `bouger_hiver` et `verrou_lu`.
+
+- **S3** : 3 nœuds, signal. Comparaison : résultat 49 (même monde, sans signal), sans saisons
+  (même calendrier de signal, inutile), neutre, loi.
+- **S4** : 4 nœuds, signal. **S4′** : 4 nœuds, sans signal (le témoin du signal à 4 nœuds).
+
+Hypothèses :
+1. S3 : `verrou_lu` n'est pas enrichi avec l'hiver (pas plus de 5 points au-dessus de sans
+   saisons ni de la loi, 2,1 %) : à 3 nœuds, un verrou coûte un nœud de la PO.
+2. S4 : `verrou_lu` est enrichi avec l'hiver, au-dessus de sans saisons, du neutre et de la loi
+   (intervalles disjoints), et `bouger_hiver` est plus bas qu'en S4′.
+3. Ouvert : à 3 nœuds, le signal peut servir sans verrou (une impulsion qui fait passer le
+   cerveau sur un autre attracteur jusqu'au premier repas : une mémoire dans la dynamique plutôt
+   qu'un nœud de contrôle). Indice : `bouger_hiver` de S3 plus bas que celui du résultat 49
+   (0,25) sans que `verrou_lu` monte. Si c'est le cas, c'est une pluripotence fonctionnelle sans
+   pluripotence structurelle, et on regardera les génotypes un par un.

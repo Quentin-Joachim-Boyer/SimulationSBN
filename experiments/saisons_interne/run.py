@@ -453,7 +453,7 @@ def convergence_checks(results, years: int, window: int, seuil: float, rng) -> l
     for g, arr in results.items():
         if g == "neutre à saisons":
             continue
-        for m in STOP_MEASURES:
+        for m in STOP_MEASURES + (["bouger_hiver", "verrou_lu"] if SIGNAL else []):
             if m not in NAMES:
                 continue
             k = NAMES.index(m)

@@ -330,7 +330,8 @@ def convergence_data(module, series, regime: str, replicate: int, window: int = 
     des vérifications quand la simulation s'est arrêtée seule (fichier ``_convergence.csv``)."""
     rows = list(csv.DictReader(open(series)))
     names = list(module.NAMES)
-    measures = [m for m in module.STOP_MEASURES if m in names]
+    signal = ["bouger_hiver", "verrou_lu"] if "verrou_lu" in names else []
+    measures = [m for m in module.STOP_MEASURES + signal if m in names]
     years = sorted({int(r["year_end"]) for r in rows})
     if not measures or len(years) < 2 * window:
         return None
