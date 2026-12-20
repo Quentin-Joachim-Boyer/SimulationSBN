@@ -652,3 +652,10 @@ compétition, mais perd contre les évolués du résultat 49, meilleurs l'été.
 évolués comme quatrième nœud, le même verrou coupe le mouvement d'hiver (0,26 → 0,02), baisse la
 perte d'hiver (80 → 73 %) et l'emporte faiblement en compétition (68 % des agents après 10 ans,
 5 populations sur 6). Évolution avec le signal : résultat 50 (journal).
+
+**Signal au début de l'été** (Quentin, 20 décembre, 19 h 39) : `Corps(moment_signal="printemps")`
+(`run.py --signal-printemps`, `voir.py --signal-printemps`) : la même impulsion arrive au
+premier pas de chaque été ; le début de l'hiver n'est plus annoncé. Mesure de l'hibernation
+(`memoire.py --printemps`) : l'agent dort s'il n'allume aucun moteur pendant les 5 derniers pas
+d'un hiver sans repas, et le signal le réveille s'il tente alors de manger dans les 3 pas qui
+suivent, et pas sans lui. Résultat : le signal d'été ne sert pas (résultat 50, journal).
