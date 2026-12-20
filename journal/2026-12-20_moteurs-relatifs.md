@@ -112,12 +112,14 @@ manger 0,68, moteurs de déplacement 0,41 par pas) contre 2,01 avec les directio
 23) ; aucune baisse.
 
 **Deux sortes de populations** (seconde moitié, une ligne par population) :
-- 11 populations **aveugles** : manger à 98-99 % des pas d'hiver, avancer un pas sur deux,
-  pas de repas rythmés (`mange_oscille` ≤ 3 %, sauf deux à 20 %), 10 à 37 % des agents sans
-  aucun arc de perception, perte d'hiver 80 à 83 %, environ 60 survivants ;
-- 13 populations **rythmées** (`mange_oscille` de 49 à 97 %) : perte de 50 à 74 %, 88 à 171
-  survivants. Les meilleures (populations 17 et 21 : perte 50 et 51 %, 170 survivants) font
-  mieux que la moyenne du résultat 40.
+- 11 populations **aveugles** : manger à 95-99 % des pas d'hiver, avancer un pas sur deux,
+  pas de repas rythmés (`mange_oscille` ≤ 3 %, sauf une à 20 %), 2 à 37 % des agents sans
+  aucun arc de perception, perte d'hiver 80 à 83 %, 57 à 66 survivants ;
+- 12 populations **rythmées** (`mange_oscille` de 49 à 97 %) : perte de 50 à 74 %, 91 à 171
+  survivants. Les meilleures (populations 17 et 21 : perte 51 et 50 %, 171 et 170
+  survivants) font mieux que la moyenne du résultat 40 ;
+- 1 population à part (11) : manger 91 %, avancer 25 % l'hiver, repas rythmés 20 %, perte
+  61 %, 88 survivants, mais un été peu peuplé (226).
 
 Corrélation entre les populations : repas rythmés et survivants d'hiver ρ = 0,93
 (p < 0,0001) ; repas rythmés et arcs non nuls ρ = 0,56 (p = 0,004).
@@ -149,7 +151,7 @@ les virages disparaissent : les agents marchent en ligne droite (persistance 0,9
 stratégie aveugle (manger à chaque pas, avancer un pas sur deux, sans tenir compte du
 stimulus) récolte bien l'été et devient un piège durable pour la moitié des populations :
 elle perd beaucoup en hiver, et les populations n'en sortent que lentement (de 6 à 13
-populations rythmées entre 36 et 62 ans). Hypothèse après coup, non testée : avec les
+populations au-dessus de 50 % de repas rythmés entre 36 et 62 ans). Hypothèse après coup, non testée : avec les
 directions absolues, avancer en ligne droite demandait un moteur allumé en permanence,
 alors que l'oscillation du cerveau, utile l'hiver, faisait aussi changer de direction ;
 avec un cap, l'oscillation n'est plus nécessaire pour se déplacer, et la marche droite ne
