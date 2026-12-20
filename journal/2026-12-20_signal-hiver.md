@@ -351,7 +351,7 @@ D* reste vers 50 % (même comportement : la copie est fidèle dans le monde) ; A
 (même été, meilleur hiver). Si A′ ne l'emporte pas, un verrou d'hiver ne paie pas à 3 nœuds,
 même sans rien coûter à l'été.
 
-### Résultat de la recherche (calcul de 19 h 23 ; noté à 19 h 29)
+### Résultat de la recherche (calcul de 19 h 23 ; noté à 19 h 28)
 
 Note : cette section devait être écrite avant la compétition ; la commande qui l'écrivait a été
 arrêtée par une erreur de style, et la compétition est partie quand même (19 h 27). Les
