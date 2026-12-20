@@ -83,3 +83,34 @@ Hypothèses : A l'emporte sur B (plus de 50 % après 10 ans dans les 6 populatio
 ne diffèrent que par la lecture de f ; contre D, le résultat est ouvert (A gagne l'hiver, D
 l'été) : si D l'emporte, la PC est utile mais pas sélectionnée face à une bonne conduite d'été,
 et il faudra le savoir avant de lire la série d'évolution.
+
+### Résultat de la compétition (18 h 38)
+
+| part de A (moyenne des 6 pop.) | an 1 | an 2 | an 3 | an 5 | an 10 | fin, par population |
+|---|---|---|---|---|---|---|
+| A contre B | 0,59 | 0,65 | 0,71 | 0,84 | 0,97 | 1,00 1,00 0,90 1,00 0,98 0,94 |
+| A contre D | 0,38 | 0,18 | 0,11 | 0,03 | 0,00 | 0 dans les 6 |
+
+A l'emporte sur B (hypothèse confirmée) : à conduite d'été égale, la PC est sélectionnée. Mais D
+élimine A en 5 à 8 ans, dès la première année (38 % de A après un an). La conduite d'été de A
+(tourner et avancer un pas sur deux après un échec) est bien moins bonne que celle des évolués, et
+l'été pèse plus que l'hiver : la PC de A ne rattrape pas ce qu'elle perd l'été. Le test du plafond
+était donc mal posé : il comparait une bonne PC sur une mauvaise PO à une bonne PO sans PC.
+
+## Greffe d'un verrou sur les évolués (écrite avant)
+
+Question : un verrou ajouté à une bonne PO est-il sélectionné ? Les génotypes D du résultat 49
+reçoivent un **quatrième nœud f** (cerveau de 4 nœuds) : f s'entretient (+2), h → f = +E, e → f =
+−E, et f → avancer, droite, gauche = −2 (le plus fort poids permis ; il peut ne pas suffire à
+couper un moteur qu'un autre nœud pousse de plus de 2). Témoin : les mêmes génotypes avec un f
+isolé (aucun arc). Sans mutation, 6 populations de 300.
+
+1. Seuls : effectif de fin d'hiver, perte d'hiver et mouvement d'hiver, années 6 à 10.
+2. Compétition : 150 génotypes D tirés au hasard, chacun présent en deux copies, l'une greffée,
+   l'autre témoin ; part des greffés à la fin de chaque année.
+
+Hypothèses : le verrou réduit le mouvement d'hiver et la perte d'hiver, sans rien changer à l'été
+(f est éteint l'été, sauf du premier pas de l'hiver au premier repas réussi) ; en compétition,
+les greffés l'emportent (plus de 50 % après 10 ans). Si les greffés ne l'emportent pas, le monde
+ne récompense pas un verrou d'hiver même sur une bonne PO, et c'est le monde qu'il faut revoir
+avant de lancer l'évolution.
