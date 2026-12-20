@@ -329,3 +329,24 @@ des mutants à un poids ; (b) ce qui pourrait favoriser le verrou : un hiver de 
 (une mémoire dynamique peut se défaire au bout de quelques pas, un verrou non), ou un signal
 bruité ; (c) le compromis été / hiver vu deux fois (A contre D, réplicat 18) : un verrou coûte à
 l'été dans un petit cerveau.
+
+## Une PO de deux nœuds qui refait l'été des évolués (demande de Quentin, 19 h 21 ; écrit avant)
+
+Quentin trouve les tests du plafond trop alambiqués et demande une PO de deux nœuds qui refasse
+le comportement des agents évolués l'été. Méthode (`experiments/signal/po2.py`) : le
+comportement d'un cerveau est ce que décident ses moteurs à chaque pas après un repas, pour
+toutes les suites de repas et d'échecs des 7 pas suivants (128 suites), calculé avec les
+fonctions de la simulation (contrôlé contre la simulation pas à pas) ; il n'est défini que si
+la réponse ne dépend pas de l'état d'avant le repas. On groupe les agents évolués du résultat 49
+(régime saisons) par comportement, et on cherche, pour chacun, une PO de deux nœuds a, b (poids
+dans [−2, 2], arcs de e −E, 0 ou +E, moteurs lisant a et b) qui donne exactement le même.
+
+Attendu : une PO de deux nœuds refait le comportement le plus fréquent (les évolués ont surtout
+des cycles de période 2, qu'un battement de deux nœuds peut porter).
+
+Puis, sans mutation, dans le monde avec signal : l'agent A′ (cette PO + le verrou f de A : h
+l'allume, un repas l'éteint, il retient les trois moteurs de mouvement) contre les évolués qui
+ont ce comportement (D*), et le témoin B′ (la même PO sans verrou) contre D*. Attendu : B′ contre
+D* reste vers 50 % (même comportement : la copie est fidèle dans le monde) ; A′ l'emporte sur D*
+(même été, meilleur hiver). Si A′ ne l'emporte pas, un verrou d'hiver ne paie pas à 3 nœuds,
+même sans rien coûter à l'été.
