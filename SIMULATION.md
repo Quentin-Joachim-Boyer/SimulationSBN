@@ -659,3 +659,16 @@ premier pas de chaque été ; le début de l'hiver n'est plus annoncé. Mesure d
 (`memoire.py --printemps`) : l'agent dort s'il n'allume aucun moteur pendant les 5 derniers pas
 d'un hiver sans repas, et le signal le réveille s'il tente alors de manger dans les 3 pas qui
 suivent, et pas sans lui. Résultat : le signal d'été ne sert pas (résultat 50, journal).
+
+## 24. Grille uniforme sans déchet, avec le signal d'hiver (20 décembre)
+
+Décision de Quentin (journal `2026-12-20_grille-uniforme.md`) : la source complexifie le
+contexte ; revenir à une grille uniforme sans déchet pour avoir deux comportements gagnants
+clairs. Monde simplifié (section 22) sans la source : l'apport d'été tombe sur des cases au
+hasard dans toute la grille, sans diffusion ni pourriture (choix de Claude), plafond 5, tout
+manger, manger coûte 5, division à 100, hiver vide de 15 pas (rampe), moteurs relatifs, arcs de
+perception, signal au début de l'hiver (section 23). **Apport 800** : à 400, les populations
+meurent au printemps (la grille repart vide et un repas rentable demande 4 à 5 pas) ; 800 est
+le plus petit apport qui passe le contrôle de viabilité. Commande : `run.py --vide --hiver 15
+--division 100 --impulsion --manger 5 --apport 800 --ete 300 --rampe 1 --depart 10 --perception
+--relatif --tout-manger --sans-dechet --signal --rep-neutre 8 --arret`. Résultat 51.
