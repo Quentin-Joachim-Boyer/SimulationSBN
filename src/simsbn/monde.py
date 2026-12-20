@@ -96,6 +96,11 @@ class Corps:
     forcage: int | None = None
     cerveau: int = ARCH.n_brain
     perception_arcs: bool = False
+    # Signal d'hiver (Quentin, 20 décembre, ``SIMULATION.md`` section 23) : un second nœud de
+    # perception h, hors du cerveau, reçoit une impulsion au premier pas de chaque hiver ; ses
+    # arcs h → cerveau valent −E, 0 ou +E et évoluent, comme ceux de e. Exige les arcs de
+    # perception ; h est l'entrée 1, le cerveau commence à la ligne 2.
+    signal_hiver: bool = False
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -110,6 +115,8 @@ class Corps:
             raise ValueError("un cerveau d'une autre taille demande le capteur interne")
         if self.cerveau < 1:
             raise ValueError("le cerveau a au moins un nœud")
+        if self.signal_hiver and not self.perception_arcs:
+            raise ValueError("le signal d'hiver exige les arcs de perception")
         if self.perception_arcs and not self.capteur_interne:
             raise ValueError("les arcs de perception demandent le capteur interne")
         unknown = set(self.motors) - set(ROLES)
@@ -130,25 +137,38 @@ class Corps:
 
     @property
     def arch(self) -> Architecture:
-        n_in = 1 if self.perception_arcs else 0 if self.capteur_interne else ARCH.n_in
+        if self.perception_arcs:
+            n_in = self.n_perception
+        else:
+            n_in = 0 if self.capteur_interne else ARCH.n_in
         return Architecture(n_in, self.cerveau, len(self.motors))
+
+    @property
+    def n_perception(self) -> int:
+        """Nœuds de perception hors du cerveau : e, et h avec le signal d'hiver."""
+        return (1 + self.signal_hiver) if self.perception_arcs else 0
 
     def random(self, rng: np.random.Generator, n: int, bound: int) -> np.ndarray:
         """Population de départ : poids uniformes dans [-bound, bound] (``Architecture.random``) ;
-        avec les arcs de perception, chaque arc e → cerveau vaut −E, 0 ou +E au hasard."""
+        avec les arcs de perception, chaque arc e → cerveau (et h → cerveau) vaut −E, 0 ou +E
+        au hasard."""
         if not self.perception_arcs:
             return self.arch.random(rng, n, bound)
         population = self.arch.random(rng, n, bound)
-        population[:, 0, 0] = 0  # e n'a pas d'arc entrant, pas même vers lui-même
+        k = self.n_perception
         strength = stimulus_strength(bound, self.cerveau)
-        population[:, 0, 1 : 1 + self.cerveau] = strength * rng.integers(-1, 2, (n, self.cerveau))
+        for i in range(k):
+            population[:, i, i] = 0  # aucun arc entrant, pas même vers lui-même
+            population[:, i, k : k + self.cerveau] = strength * rng.integers(
+                -1, 2, (n, self.cerveau)
+            )
         return population
 
     def perception_mask(self) -> np.ndarray:
-        """Poids des arcs e → cerveau (vide sans arcs de perception)."""
+        """Poids des arcs de perception → cerveau (vide sans arcs de perception)."""
         m = np.zeros((self.arch.d, self.arch.d), dtype=bool)
-        if self.perception_arcs:
-            m[0, 1 : 1 + self.cerveau] = True
+        k = self.n_perception
+        m[:k, k : k + self.cerveau] = True
         return m
 
     @property
@@ -189,14 +209,18 @@ def stimulus_strength(bound: int, n_brain: int = ARCH.n_brain) -> int:
     return n_brain * bound + 1
 
 
-def step_brains_perception(population, stimulus, brain) -> np.ndarray:
-    """État suivant de cerveaux ``(N, n)`` avec arcs de perception : le cerveau occupe les
-    lignes et colonnes 1 à n de la matrice, et le stimulus ``(N,)`` (0 ou 1) entre dans chaque
-    nœud j avec le poids de l'arc e → j (ligne 0), −E, 0 ou +E."""
+def step_brains_perception(population, stimulus, brain, cue=None) -> np.ndarray:
+    """État suivant de cerveaux ``(N, n)`` avec arcs de perception : le stimulus ``(N,)`` (0 ou
+    1) entre dans chaque nœud j avec le poids de l'arc e → j (ligne 0), −E, 0 ou +E. Avec le
+    signal d'hiver ``cue`` (0 ou 1), h est la ligne 1 et le cerveau commence à la ligne 2 ;
+    sans lui, le cerveau commence à la ligne 1."""
     n = np.shape(brain)[1]
-    weights = population[:, 1 : 1 + n, 1 : 1 + n]
+    k = 1 if cue is None else 2
+    weights = population[:, k : k + n, k : k + n]
     sums = np.einsum("ni,nij->nj", brain, weights)
-    sums += np.asarray(stimulus)[:, None] * population[:, 0, 1 : 1 + n]
+    sums += np.asarray(stimulus)[:, None] * population[:, 0, k : k + n]
+    if cue is not None:
+        sums += np.asarray(cue)[:, None] * population[:, 1, k : k + n]
     return (sums > 0).astype(np.int64)
 
 
@@ -416,8 +440,9 @@ class Vie:
         self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
         self.strength = stimulus_strength(bound, n_brain)
         if self.corps.perception_arcs:  # aucun nœud n'est le capteur ; e domine chaque nœud
-            core = self.population[:, 1 : 1 + n_brain, 1 : 1 + n_brain]
-            arcs = self.population[:, 0, 1 : 1 + n_brain]
+            k = self.corps.n_perception
+            core = self.population[:, k : k + n_brain, k : k + n_brain]
+            arcs = self.population[:, :k, k : k + n_brain]
             if not np.isin(arcs, (-self.strength, 0, self.strength)).all():
                 raise ValueError("arcs de perception hors de {−E, 0, +E}")
             if len(core) and np.abs(core).sum(axis=1).max() >= self.strength:
@@ -464,6 +489,8 @@ class Vie:
         self.pool = 0
         self.bilan = {"entree": 0, "sortie": 0, "depense": 0}
         self.t = 0
+        # calendrier du signal d'hiver : celui du monde, ou un autre (contrôle sans saisons)
+        self.cue_world = None
         self._reset_counts()
 
     def energie_totale(self) -> int:
@@ -550,6 +577,7 @@ class Vie:
                 "life_n",
                 "right",
                 "left",
+                "cues",
             ),
             0,
         )
@@ -771,11 +799,19 @@ class Vie:
         self.fed, self.poisoned = units > 0, poisoned
         first = self.corps.arch.n_in
         silent = np.zeros_like(self.sensor)
+        cue = None
+        if self.corps.signal_hiver:  # impulsion au premier pas de l'hiver, pour tous
+            calendar = w if self.cue_world is None else self.cue_world
+            start = self.t > 0 and calendar.is_summer(self.t - 1) and not calendar.is_summer(self.t)
+            cue = np.full(len(self.sensor), int(start), dtype=np.int64)
+            self.counts["cues"] += int(start)
         for tick in range(self.corps.ticks):
             previous = self.brain
             if self.corps.perception_arcs:
-                stimulus = self.sensor if tick < self.corps.forced_ticks else silent
-                self.brain = step_brains_perception(self.population, stimulus, previous)
+                forced = tick < self.corps.forced_ticks
+                stimulus = self.sensor if forced else silent
+                pulse = None if cue is None else (cue if forced else silent)
+                self.brain = step_brains_perception(self.population, stimulus, previous, pulse)
             elif self.corps.capteur_interne:
                 stimulus = self.sensor if tick < self.corps.forced_ticks else silent
                 self.brain = step_brains_interne(self.population, stimulus, previous, self.strength)

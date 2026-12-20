@@ -125,13 +125,14 @@ def configure(
     dechet: float = 0.0,
     tout: bool = False,
     sans_dechet: bool = False,
+    signal: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
     global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX, EXTRA, RAMPE, DEPART
-    global SOURCES
-    SOURCES = sources
+    global SOURCES, SIGNAL
+    SOURCES, SIGNAL = sources, signal
     TAUX, RAMPE, DEPART = taux, rampe, depart
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
@@ -140,6 +141,8 @@ def configure(
                     perception_arcs=perception)  # fmt: skip
     if relatif:  # avancer, tourner à droite, à gauche (journal 2026-12-20_moteurs-relatifs)
         CORPS = replace(CORPS, motors=RELATIFS)
+    if signal:  # signal d'hiver (journal 2026-12-20_signal-hiver)
+        CORPS = replace(CORPS, signal_hiver=True)
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart, sources, rayon, diffusion, dechet, tout, sans_dechet)  # fmt: skip
@@ -187,6 +190,8 @@ def configure(
         STEM += "_toutmanger"
     if sans_dechet:  # monde simplifié (journal 2026-12-20_monde-simplifie)
         STEM += "_sansdechet"
+    if signal:
+        STEM += "_signal"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -202,10 +207,36 @@ def perception_measures(population, n: int) -> list[float]:
     """Arcs de perception (ligne 0) : part des arcs non nuls (nœuds que le stimulus force),
     part des agents sans aucun arc (stimulus sans effet), avec tous les arcs (le stimulus
     remet tout le cerveau dans un même état), part des arcs non nuls qui valent +E."""
-    arcs = np.asarray(population)[:, 0, 1 : 1 + n]
+    k = CORPS.n_perception
+    arcs = np.asarray(population)[:, 0, k : k + n]
     on = arcs != 0
     positive = (arcs > 0).sum() / max(on.sum(), 1)
     return [on.mean(), (~on).all(axis=1).mean(), on.all(axis=1).mean(), positive]
+
+
+# Signal d'hiver (journal 2026-12-20_signal-hiver) : arcs h → cerveau non nuls ; verrou : un
+# nœud de contrôle du cerveau (il garde sa valeur sans entrée) que h et e poussent en sens
+# contraires (l'un l'allume, l'autre l'éteint) ; verrou par h : un nœud de contrôle que h force.
+SIGNAL_KINDS = ["signal_arcs", "verrou", "verrou_h"]
+SIGNAL = False
+
+
+def control_nodes(core, n: int) -> np.ndarray:
+    """``(N, n)`` : le nœud j garde sa valeur dans tous les états, sans entrée."""
+    maps = att.absent_maps(core, n)  # (N, 2^n) état suivant
+    states = np.arange(2**n)
+    bits = (states[:, None] >> np.arange(n)) & 1  # (2^n, n)
+    nxt = (maps[:, :, None] >> np.arange(n)) & 1  # (N, 2^n, n)
+    return (nxt == bits[None]).all(axis=1)
+
+
+def signal_measures(population, core, n: int) -> list[float]:
+    population = np.asarray(population)
+    e, h = population[:, 0, 2 : 2 + n], population[:, 1, 2 : 2 + n]
+    control = control_nodes(core, n)
+    latch = control & (h * e < 0)
+    by_h = control & (h != 0)
+    return [(h != 0).mean(), latch.any(axis=1).mean(), by_h.any(axis=1).mean()]
 
 
 def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
@@ -217,6 +248,7 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     extra = (PERCEPTION_KINDS if perception else []) + (RELATIF_KINDS if relatif else [])
     # monde à sources : distance aux sources, part des tentatives de manger empoisonnées
     extra += ["distance_source", "poison_ete", "poison_hiver"] if SOURCES else []
+    extra += SIGNAL_KINDS if SIGNAL else []
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
@@ -267,7 +299,10 @@ def naissance(regime: str, r: int, seed: int = 0, pop: int = 300) -> Vie:
     """La population ``r`` du régime au pas 0 (aussi utilisée par la visualisation)."""
     rng = np.random.default_rng([seed, r, list(REGIMES).index(regime), SEED_ID])
     population = CORPS.random(rng, pop, ci.BOUND)
-    return Vie(population, REGIMES[regime][0], rng, TAUX * mp.RATE, ci.BOUND, CORPS, par_poids=True)
+    vie = Vie(population, REGIMES[regime][0], rng, TAUX * mp.RATE, ci.BOUND, CORPS, par_poids=True)
+    if SIGNAL:  # le calendrier du signal est celui du régime saisons, pour tous les régimes
+        vie.cue_world = REGIMES["saisons"][0]
+    return vie
 
 
 def one_population(task):
@@ -320,6 +355,7 @@ def live_years(vie, first: int, years: int) -> np.ndarray:
             *(perception_measures(vie.population, N_BRAIN) if PERCEPTION else []),
             *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
             *([near, st["empoisonnees_ete"], st["empoisonnees_hiver"]] if SOURCES else []),
+            *(signal_measures(vie.population, core(vie), N_BRAIN) if SIGNAL else []),
         ]  # fmt: skip
     return series
 
@@ -507,6 +543,7 @@ def main():
     parser.add_argument("--tout-manger", action="store_true", help="manger toute la case")
     parser.add_argument("--rep-neutre", type=int, default=0, help="populations du neutre")
     parser.add_argument("--sans-dechet", action="store_true", help="ni déchet ni poison")
+    parser.add_argument("--signal", action="store_true", help="signal au premier pas de l'hiver")
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -520,7 +557,7 @@ def main():
               args.apport, args.ete, args.taux, args.premier_ete, args.rampe,
               args.depart, args.ticks, args.cerveau, args.perception,
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
-              args.tout_manger, args.sans_dechet)  # fmt: skip
+              args.tout_manger, args.sans_dechet, args.signal)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)
