@@ -375,6 +375,7 @@ def main():
     parser.add_argument("--sous-regime", default="saisons", help="hiver-vide : régime rejoué")
     parser.add_argument("--years", type=int, default=0, help="hiver-vide : durée en années")
     parser.add_argument("--division", type=int, default=100, help="hiver-vide : seuil")
+    parser.add_argument("--sans-dechet", action="store_true", help="hiver-vide : ni déchet")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -500,7 +501,8 @@ def main():
                          cerveau=args.cerveau, perception=args.perception,
                          relatif=args.relatif, sources=args.sources, rayon=args.rayon,
                          diffusion=args.diffusion, pourriture=args.pourriture,
-                         dechet=args.dechet, tout=args.tout_manger)  # fmt: skip
+                         dechet=args.dechet, tout=args.tout_manger,
+                         sans_dechet=args.sans_dechet)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -681,6 +683,7 @@ def main():
         "ncols": len(nodes) if interne and not vie.corps.perception_arcs else len(nodes) - 1,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
+        "dechet": monde.dechet,
         "sources": {
             "centers": monde.source_centers().tolist(),
             "radius": monde.rayon_source,
@@ -736,6 +739,8 @@ def main():
         suffix += f"_dechet{args.dechet:g}"
     if args.tout_manger:
         suffix += "_toutmanger"
+    if args.sans_dechet:
+        suffix += "_sansdechet"
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:

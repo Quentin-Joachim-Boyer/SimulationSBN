@@ -61,6 +61,7 @@ parser.add_argument("--tout-manger", action="store_true")
 parser.add_argument("--regime", default="saisons", help="régime lu (saisons ou sans saisons)")
 parser.add_argument("--years", type=int, default=0, help="durée de la simulation lue, en années")
 parser.add_argument("--division", type=int, default=100)
+parser.add_argument("--sans-dechet", action="store_true")
 ARGS = parser.parse_args()
 si.configure(winter=ARGS.hiver, vide=True, division=ARGS.division,
              forcage=1 if ARGS.impulsion else None,
@@ -70,7 +71,8 @@ si.configure(winter=ARGS.hiver, vide=True, division=ARGS.division,
              ticks=ARGS.ticks, cerveau=ARGS.cerveau,
              perception=ARGS.perception, relatif=ARGS.relatif, sources=ARGS.sources,
              rayon=ARGS.rayon, diffusion=ARGS.diffusion, pourriture=ARGS.pourriture,
-             dechet=ARGS.dechet, tout=ARGS.tout_manger)  # fmt: skip
+             dechet=ARGS.dechet, tout=ARGS.tout_manger,
+             sans_dechet=ARGS.sans_dechet)  # fmt: skip
 LAST, MAX = 4000, max(16, ARGS.hiver + 2)
 COHORT = 24  # longueur des suites sans stimulus gardées dans la cohorte
 

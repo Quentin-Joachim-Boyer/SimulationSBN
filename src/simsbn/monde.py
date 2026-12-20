@@ -275,6 +275,9 @@ class Monde:
     # de la division tiré au hasard) ; chaque unité mangée laisse une unité de déchet. Sans
     # effet dans le neutre, où la nourriture vient de hors des cases.
     tout_manger: bool = False
+    # Monde simplifié (Quentin, 20 décembre) : ``dechet=False`` supprime le déchet et le poison
+    # (rien n'est laissé là où l'on mange) ; un coût de manger plus élevé le remplace.
+    dechet: bool = True
 
     def __post_init__(self):
         for name in ("recyclage", "diffusion", "accident", "pourriture", "diffusion_dechet",
@@ -667,7 +670,7 @@ class Vie:
                 self.food = kept
             if w.diffusion:
                 self._diffuse()
-            if w.diffusion_dechet:
+            if w.diffusion_dechet and w.dechet:
                 self._diffuse_waste()
             if w.conservation:  # la réserve revient en nourriture, sur des cases au hasard
                 placed = self.pool // w.gain
@@ -723,7 +726,8 @@ class Vie:
             askers = np.flatnonzero(eat)
             if len(askers):
                 where = self.cell[askers]
-                poisoned[askers] = rng.random(len(askers)) < self.waste[where] / w.tox
+                if w.dechet:
+                    poisoned[askers] = rng.random(len(askers)) < self.waste[where] / w.tox
                 order = np.lexsort((rng.random(len(askers)), where))  # par case, puis au hasard
                 sorted_cells = where[order]
                 position = np.arange(len(order))
@@ -737,13 +741,15 @@ class Vie:
                     gained[askers[order]] = total // count + (rank < total % count)
                     units[askers[order]] = stock > 0  # servi : a reçu quelque chose
                     eaten = np.unique(where)
-                    self.waste[eaten] += self.food[eaten]  # une unité de déchet par unité mangée
+                    if w.dechet:  # une unité de déchet par unité mangée
+                        self.waste[eaten] += self.food[eaten]
                     self.food[eaten] = 0
                 else:
                     winners = askers[order[rank < self.food[sorted_cells]]]
                     units[winners] = 1
                     np.subtract.at(self.food, self.cell[winners], 1)
-                    np.add.at(self.waste, self.cell[winners], 1)
+                    if w.dechet:
+                        np.add.at(self.waste, self.cell[winners], 1)
             cost = w.upkeep + w.eat_cost * eat + w.move_cost * moves + w.poison * poisoned
         self.counts["served"] += int(units.sum())
         self.counts["poisoned"] += int(poisoned.sum())

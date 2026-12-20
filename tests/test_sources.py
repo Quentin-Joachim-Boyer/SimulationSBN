@@ -121,3 +121,21 @@ def test_tout_manger_remainder_is_shared():
     energy = v.energy.copy()
     v.step()
     assert sorted((v.energy - energy + 2).tolist()) == [6, 7, 7]
+
+
+def test_sans_dechet():
+    w = Monde(sources=1, rayon_source=8, inflow=400.0, tout_manger=True, dechet=False,
+              eat_cost=5, divide_at=100)  # fmt: skip
+    c = Corps(("ingérer", "avancer", "droite", "gauche"), ticks=3, capteur_interne=True,
+              forcage=1, perception_arcs=True)  # fmt: skip
+    rng = np.random.default_rng(5)
+    v = Vie(c.random(rng, 200, 2), w, rng, 1 / 96, 2, c, par_poids=True)
+    total = v.energie_totale()
+    for _ in range(200):
+        flows = dict(v.bilan)
+        v.step()
+        assert not v.poisoned.any()
+        assert v.waste.sum() == 0
+        delta = {k: v.bilan[k] - flows[k] for k in flows}
+        assert v.energie_totale() - total == delta["entree"] - delta["sortie"]
+        total = v.energie_totale()
