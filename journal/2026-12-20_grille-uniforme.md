@@ -78,4 +78,4 @@ disait pas lequel prendre ; le plus petit change le moins le monde). Réserve : 
 un été faste avait effacé l'économie d'hiver dans l'ancien monde uniforme ; ici, à 10 ans, perte
 d'hiver 72 % et repas rythmés 64 %, l'hiver sélectionne encore.
 
-Séries lancées à 20 h 28 : U3S puis U3, apport 800, le reste comme écrit plus haut.
+Séries lancées à 20 h 27 : U3S puis U3, apport 800, le reste comme écrit plus haut.
