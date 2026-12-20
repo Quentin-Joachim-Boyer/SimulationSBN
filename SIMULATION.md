@@ -624,3 +624,31 @@ tolérance, ou si l'écart moyen y tient sans tendance nette. Arrêt quand tout 
 la durée maximale. Vérifications imprimées et gardées dans `<nom>_convergence.csv` ; la page
 affiche un panneau « Convergence de l'expérience » (courbes et verdict, recalculé même pour
 une simulation de durée fixe). Monde simplifié : arrêt à 60 ans (résultat 49).
+
+## 23. Signal d'hiver (20 décembre)
+
+Décision de Quentin (journal `2026-12-20_signal-hiver.md`) : chercher le contexte minimal qui
+fait émerger la pluripotence, en commençant par **un seul signal, au premier pas de l'hiver**.
+`Corps(signal_hiver=True)` (`run.py --signal`, `voir.py --signal`) : un second nœud de
+perception h, hors du cerveau (lignes 0 = e, 1 = h ; le cerveau commence à la ligne 2), reçoit
+une impulsion au premier pas de chaque hiver, pour tous les agents, au même pas interne que le
+stimulus. Ses arcs h → cerveau valent −E, 0 ou +E et mutent comme ceux de e. Le calendrier est
+celui du régime saisons pour tous les régimes (`Vie.cue_world`) : dans le régime sans saisons, le
+signal arrive aux mêmes pas sans rien annoncer. La fin de l'hiver n'est pas signalée : l'agent la
+découvre par un repas réussi (e). Un seul signal, parce qu'avec deux (début et fin de l'hiver)
+le cerveau pourrait hiberner dans l'état nul sans aucune partie contrôle.
+
+Mesures (`run.py`) : `signal_arcs` (part des arcs h → cerveau non nuls) ; `verrou` (un nœud de
+contrôle du cerveau, qui garde sa valeur dans tous les états sans entrée, que h et e poussent en
+sens contraires) ; `verrou_lu` (un verrou qui agit sur un autre nœud ou sur un moteur) ;
+`verrou_h` (un nœud de contrôle que h force). Loi (200 000 génotypes au hasard, 3 nœuds) : 66,6 %,
+2,14 %, 2,14 %, 6,28 %. Avec le signal, l'arrêt à la convergence suit aussi `bouger_hiver` et
+`verrou_lu`.
+
+Tests du plafond (`experiments/signal/plafond.py`, `greffe.py`, sans mutation) : un agent
+pluripotent construit à la main (une PC d'un nœud f, verrou allumé par h et éteint par un repas,
+qui retient le mouvement ; une PO de deux nœuds en battement) bat le même agent sans PC en
+compétition, mais perd contre les évolués du résultat 49, meilleurs l'été. Greffé sur les
+évolués comme quatrième nœud, le même verrou coupe le mouvement d'hiver (0,26 → 0,02), baisse la
+perte d'hiver (80 → 73 %) et l'emporte faiblement en compétition (68 % des agents après 10 ans,
+5 populations sur 6).

@@ -22,9 +22,13 @@ spec.loader.exec_module(run)
 
 from simsbn.monde import Vie  # noqa: E402
 
-EVOLVED = RUN.parent / "out" / (
-    "hiver_vide_15_division_100_ete300_impulsion_apport400_manger5_rampe1_depart10_perception"
-    "_relatif_sources1r8_diffusion0.5_pourriture0.03_toutmanger_sansdechet_18900pas_final.npz"
+EVOLVED = (
+    RUN.parent
+    / "out"
+    / (
+        "hiver_vide_15_division_100_ete300_impulsion_apport400_manger5_rampe1_depart10_perception"
+        "_relatif_sources1r8_diffusion0.5_pourriture0.03_toutmanger_sansdechet_18900pas_final.npz"
+    )
 )
 YEARS, POPS, N = 10, 6, 300
 E, F, A, B = 0, 2, 3, 4  # entrées e (0) et h (1), cerveau f, a, b
@@ -96,8 +100,6 @@ def main():
                 if m in cols:
                     line += f"\n   {m:18} {np.nanmean(live[:, cols.index(m)]):8.3f}"
         print(line, flush=True)
-
-
 
 
 def duel(args):

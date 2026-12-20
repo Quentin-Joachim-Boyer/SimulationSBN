@@ -491,6 +491,7 @@ class Vie:
         self.t = 0
         # calendrier du signal d'hiver : celui du monde, ou un autre (contrôle sans saisons)
         self.cue_world = None
+        self.last_cue = 0  # signal d'hiver reçu au dernier pas (pour rejouer les cerveaux)
         self._reset_counts()
 
     def energie_totale(self) -> int:
@@ -805,6 +806,7 @@ class Vie:
             start = self.t > 0 and calendar.is_summer(self.t - 1) and not calendar.is_summer(self.t)
             cue = np.full(len(self.sensor), int(start), dtype=np.int64)
             self.counts["cues"] += int(start)
+            self.last_cue = int(start)
         for tick in range(self.corps.ticks):
             previous = self.brain
             if self.corps.perception_arcs:

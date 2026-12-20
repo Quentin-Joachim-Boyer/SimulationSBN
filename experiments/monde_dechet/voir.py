@@ -199,9 +199,13 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     perception = vie.corps.perception_arcs  # nœud de perception e en ligne 0 (20 décembre)
 
     def genotype_index(W) -> int:
-        # rangée par génotype, aplatie pour la page : avec e, ses arcs puis le cerveau
+        # rangée par génotype, aplatie pour la page : avec e (et h), leurs arcs puis le cerveau
         # (colonnes : cerveau et moteurs), comme l'ancien capteur d'entrée
-        block = W[: 1 + n_brain, 1:] if perception else W[:n_brain] if interne else W[: ARCH.d, 1:]
+        k_in = vie.corps.arch.n_in
+        if perception:
+            block = W[: k_in + n_brain, k_in:]
+        else:
+            block = W[:n_brain] if interne else W[: ARCH.d, 1:]
         key = tuple(block.ravel().tolist())
         if key not in genotypes:
             genotypes[key] = len(genotypes)
@@ -271,7 +275,10 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         for tick in range(vie.corps.ticks):
             if perception:
                 stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
-                x = step_brains_perception(during, stimulus, x)
+                cue = None
+                if vie.corps.signal_hiver:  # signal d'hiver, au même pas interne que e
+                    cue = np.full(len(old), vie.last_cue * (tick < vie.corps.forced_ticks))
+                x = step_brains_perception(during, stimulus, x, cue)
             elif interne:
                 stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
                 x = step_brains_interne(during, stimulus, x, vie.strength)
@@ -432,6 +439,7 @@ def main():
     parser.add_argument("--years", type=int, default=0, help="hiver-vide : durée en années")
     parser.add_argument("--division", type=int, default=100, help="hiver-vide : seuil")
     parser.add_argument("--sans-dechet", action="store_true", help="hiver-vide : ni déchet")
+    parser.add_argument("--signal", action="store_true", help="hiver-vide : signal d'hiver h")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -558,7 +566,7 @@ def main():
                          relatif=args.relatif, sources=args.sources, rayon=args.rayon,
                          diffusion=args.diffusion, pourriture=args.pourriture,
                          dechet=args.dechet, tout=args.tout_manger,
-                         sans_dechet=args.sans_dechet)  # fmt: skip
+                         sans_dechet=args.sans_dechet, signal=args.signal)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -572,8 +580,10 @@ def main():
         monde, corps = vie.monde, vie.corps
         args.mu = args.taux * module.mp.RATE
         measured_path = SAISONS_INT.parent / "out" / "absent.npz"
-        if corps.perception_arcs:  # e hors du cerveau, nœuds du cerveau c1 … cn
-            nodes = ["e", *[f"c{i}" for i in range(1, corps.arch.n_brain + 1)], *corps.motors]
+        if corps.perception_arcs:  # e (et h) hors du cerveau, nœuds du cerveau c1 … cn
+            inputs = ["e", "h"] if corps.signal_hiver else ["e"]
+            brain = [f"c{i}" for i in range(1, corps.arch.n_brain + 1)]
+            nodes = [*inputs, *brain, *corps.motors]
         else:
             nodes = ["capteur", *[f"c{i}" for i in range(1, corps.arch.n_brain)], *corps.motors]
         default = module.year_end(round(20_000 / module.YEAR) - 1)
@@ -740,7 +750,9 @@ def main():
         "replicate": args.replicate,
         "seed": args.seed,
         "nodes": nodes,
-        "ncols": len(nodes) if interne and not vie.corps.perception_arcs else len(nodes) - 1,
+        "ncols": len(nodes) if interne and not vie.corps.perception_arcs
+        else len(nodes) - vie.corps.arch.n_in if vie.corps.perception_arcs else len(nodes) - 1,
+        "signal": vie.corps.signal_hiver,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
         "dechet": monde.dechet,
