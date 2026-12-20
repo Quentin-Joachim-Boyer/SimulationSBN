@@ -80,3 +80,19 @@ Modèle plus simple (plus de déchet du tout). Variantes : **E5** (été, `vites
 Hypothèse : E5 reproduit la référence l'été (virages après échec − après repas au moins 30
 points, cycles au moins 80 %, effectif entre 150 et 300) ; et l'hiver de 15 pas avec division
 à 100 (au plus 2 extinctions sur 12, repas rythmés au moins 60 %).
+
+**Résultat de l'essai** (13 h 24 à 13 h 26) :
+
+| variante | effectif | virages après échec − après repas | cycles | persistance | distance | 90 % du plateau (virages, cycles) |
+|---|---|---|---|---|---|---|
+| référence (déchet, poison 4, manger 1) | 229 | 39 pts | 91 % | 0,28 | 5,38 | 10 ans, 3 ans |
+| **E5 (sans poison, manger 5)** | 220 | **44 pts** | **93 %** | 0,27 | 5,23 | **7 ans, 3 ans** |
+
+Hiver de 15 pas, division à 100, sans poison et manger 5 : **0 extinction sur 12**, 260 → 45
+agents (perte 83 %), **repas rythmés 88 %** (79 % avec le déchet), cycles 93 %.
+
+**Hypothèse confirmée** : un coût de manger de 5, sans déchet, reproduit l'été et l'hiver du
+monde à déchet. Le déchet n'agissait que comme un coût presque fixe. Proposition à Quentin :
+retirer le déchet (poison nul, pas de diffusion du déchet) et fixer le coût d'une tentative de
+manger à 5 : un modèle plus simple, avec le même comportement. (La colonne « empoisonnées »
+reste calculée, mais sans effet quand le poison est nul.)
