@@ -779,7 +779,9 @@ const DATA = /*DONNEES*/null;
       : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
     else $("motif").innerHTML = `Nœud « bouger », ingestion allumée : <b>${word(m[0])}</b> quand le capteur vaut 0, <b>${word(m[1])}</b> quand il vaut 1.`;
     // état d'avant le pas : bits 0 à n − 1, et bit n si l'agent existait déjà
-    renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
+    const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
+    // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
+    if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (I ingérer, N S E O directions, – rien).">Action suivante : <b>${decided}</b></span>`;
     $("flags").innerHTML = DATA.kinds.map((kind, i) => `<li><span>${KIND_LABELS[kind] || kind}</span><b>${raw.flags[g][i] ? "oui" : "non"}</b></li>`).join("");
     drawStrip();
   }
@@ -978,6 +980,7 @@ const DATA = /*DONNEES*/null;
       + (nc > n ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger." : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
       + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
+    return path && nc > n ? lit(read) : null;
   }
 
   function start(saved) {
