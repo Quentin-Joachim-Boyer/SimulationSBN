@@ -427,3 +427,43 @@ Contrôle de la mesure (19 h 41, avant les résultats de P3) : un agent construi
 dans l'état nul et que h rallume est compté comme hibernant ; le même sans arc de h, non. Loi
 (20 000 génotypes au hasard) : 50,8 % dorment (un cerveau au hasard tombe souvent dans l'état
 nul), 8,8 % hibernent (réveillés par le signal).
+
+### Résultat P3 : signal au début de l'été (calcul de 19 h 40 à 19 h 52 ; analyse jusqu'à 19 h 55)
+
+**Arrêt à la convergence à 100 ans, la durée maximale** (12 min) : le mouvement d'hiver baissait
+encore lentement jusqu'à 85 ans. Comparaison sur les 40 premières années, seconde moitié :
+
+| régime saisons | P3 (signal d'été) | 49 (sans signal) | p | S3 (signal d'hiver) |
+|---|---|---|---|---|
+| extinctions | 6/24 | 1/24 | 0,10 (Fisher) | 5/24 |
+| effectif de fin d'hiver | 46,0 [41,4 ; 50,6] | 48,6 [44,3 ; 52,8] | 0,39 | 55,5 |
+| perte d'hiver | 0,823 [0,811 ; 0,836] | 0,818 [0,807 ; 0,829] | 0,50 | 0,783 |
+| bouger l'hiver | 0,373 [0,323 ; 0,422] | 0,373 [0,335 ; 0,410] | 0,99 | 0,299 |
+| manger l'hiver | 0,594 | 0,576 | 0,03 | 0,568 |
+| repas rythmés l'hiver | 0,884 | 0,881 | 0,60 | 0,70 |
+| `verrou_h` | 1,6 % (sans saisons 2,5 ; neutre 5,7 ; loi 6,3) | — | | |
+
+Décennie par décennie, P3 suit le résultat 49 sur ses 60 ans (mouvement d'hiver 0,55, 0,42,
+0,39, 0,36, 0,35, 0,33 contre 0,54, 0,43, 0,39, 0,36, 0,32, 0,31 ; perte 86 → 82 % contre
+84 → 82 %), puis continue de baisser lentement (0,28 et 80 % à 100 ans), sans témoin au-delà de
+60 ans.
+
+Hibernation (populations finales, 100 ans) : dorment 8,2 % des agents (sans saisons 5,5 ;
+neutre 48,9 ; hasard 50,8 : le silence est purgé) ; hibernent, réveillés par le signal, 4,1 %
+(sans saisons 3,5, p = 0,79 ; neutre 8,3, p = 0,01 ; hasard 8,8).
+
+Hypothèses 1, 2 et 3 **confirmées** : le signal de printemps ne sert pas (rien ne diffère du
+résultat 49, sauf un peu plus de tentatives de manger l'hiver, p = 0,03, isolé), pas
+d'hibernation, pas de PC.
+
+Extinctions : toutes entre les années 4 et 7 (hivers de 13 à 16 pas), dans les trois séries.
+Avec un signal (S3 et P3 ensemble), 11 sur 48 contre 1 sur 24 sans (Fisher p = 0,05). Piste non
+testée : au départ, des arcs de h tirés au hasard bousculent le cerveau à chaque changement de
+saison.
+
+**Lecture** : annoncer l'été ne sert à rien ici ; annoncer l'hiver sert. L'agent sait déjà que
+l'été revient : le premier repas réussi le lui dit, au même pas que le signal (la source se
+remplit dès le premier pas d'été). Ce qu'il ne peut pas savoir seul, c'est que l'hiver commence
+(un échec d'hiver ressemble à un échec d'été), et c'est cette information qui fait évoluer une
+mémoire. La voie de l'hibernation sans PC (se taire, être réveillé par le signal) n'est pas
+prise : se taire après quelques échecs tuerait l'été.
