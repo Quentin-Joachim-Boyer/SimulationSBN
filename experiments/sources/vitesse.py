@@ -36,6 +36,7 @@ VARIANTES = {  # nom : (réglages de configure, réglages du monde)
     "V4": ({"division": 50, "taux": 2}, {}),
     "S1": ({}, {"sources": 1, "rayon_source": 8}),
     "S2": ({}, {"sources": 1, "rayon_source": 5}),
+    "S1V1": ({"division": 50}, {"sources": 1, "rayon_source": 8}),
 }
 MESURES = ["dependance_virage", "cycle_visible", "persistance", "distance_source", "effectif_ete",
            "tourner_ete", "dependance"]  # fmt: skip
