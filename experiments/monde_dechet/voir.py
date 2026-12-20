@@ -52,7 +52,8 @@ RATES = (0.0, 0.1, 0.3, 1.0)  # ceux de experiments/fondateur/run.py
 SCENES = [("Départ", 0), ("Pas 2 000", 2_000), ("Fin", 19_700)]  # (nom, pas de départ)
 LIFE_WINDOW = 100  # pas sur lesquels la longévité moyenne est calculée
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
-SENSOR, EAT, MOVE, HIDDEN, BORN, FED, POISONED = (1 << k for k in range(7))
+# CUE : le signal d'hiver h reçu pendant le pas (journal 2026-12-20_signal-hiver)
+SENSOR, EAT, MOVE, HIDDEN, BORN, FED, POISONED, CUE = (1 << k for k in range(8))
 
 
 def encode(values, dtype) -> str:
@@ -266,7 +267,7 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
                 agents.append((ident, int(vie.lineage[k]), genotype_index(vie.population[k]),
                                int(vie.born_at[k])))  # fmt: skip
             geno.append(genotype_index(used[ident] if ident in used else vie.population[k]))
-            bits = SENSOR * int(vie.sensor[k])
+            bits = SENSOR * int(vie.sensor[k]) | CUE * int(vie.last_cue)
             if ident in acted:
                 e, m, h = acted[ident]
                 if motors:  # déplacement net : nord et sud allumés ensemble s'annulent

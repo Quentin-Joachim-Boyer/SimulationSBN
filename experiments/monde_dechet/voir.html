@@ -122,6 +122,9 @@ details.how[open] summary { margin-bottom: 6px; }
 .cubes .skel { stroke: var(--line); stroke-width: 1; }
 .cubes .node { fill: var(--surface); stroke-width: 1.5; }
 .cubes text { font: 500 9.5px/1 var(--mono, ui-monospace, monospace); fill: var(--ink); text-anchor: middle; }
+.cubes text.kick { font-weight: 700; font-size: 10px; }
+.cubes.single { grid-template-columns: 1fr; }
+.cubes.single.small svg { max-width: 300px; margin: 0 auto; }
 .cubes text.act { font-size: 8px; fill: var(--muted); }
 .cubes text.act.read { font-weight: 700; fill: var(--ink); }
 .cubes text.mark { font-size: 10px; fill: var(--ink); }
@@ -266,7 +269,7 @@ const DATA = /*DONNEES*/null;
 
 (function () {
   "use strict";
-  const BIT = { SENSOR: 1, EAT: 2, MOVE: 4, HIDDEN: 8, BORN: 16, FED: 32, POISONED: 64 };
+  const BIT = { SENSOR: 1, EAT: 2, MOVE: 4, HIDDEN: 8, BORN: 16, FED: 32, POISONED: 64, CUE: 128 };
   const ROWS = [["SENSOR", "well"], ["EAT", "ink"], ["MOVE", "ink"], ["HIDDEN", "muted"], ["FED", "food"], ["POISONED", "waste"]];
   const KIND_LABELS = {
     controle_cerveau: "PTBN : nœud de contrôle (cerveau seul)",
@@ -861,7 +864,7 @@ const DATA = /*DONNEES*/null;
       : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
     else $("motif").innerHTML = `Nœud « bouger », ingestion allumée : <b>${word(m[0])}</b> quand le capteur vaut 0, <b>${word(m[1])}</b> quand il vaut 1.`;
     // état d'avant le pas : bits 0 à n − 1, et bit n si l'agent existait déjà
-    const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
+    const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, cue: sc.state[k] & BIT.CUE ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
     // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
     if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (${DATA.relatif ? "I ingérer, A avancer, D tourner à droite, G tourner à gauche" : "I ingérer, N S E O directions"}, – rien).">Action suivante : <b>${decided}</b></span>`;
     $("flags").innerHTML = DATA.kinds.map((kind, i) => `<li><span>${KIND_LABELS[kind] || kind}</span><b>${raw.flags[g][i] ? "oui" : "non"}</b></li>`).join("");
@@ -961,11 +964,12 @@ const DATA = /*DONNEES*/null;
     const n = DATA.brain, nc = DATA.ncols || n, w = (i, j) => weights[i * nc + j];
     const shift = DATA.interne && !DATA.perception ? 0 : DATA.signal ? 2 : 1, wb = (i, j) => w(i + shift, j);  // ligne du nœud i du cerveau
     const bit = (x, i) => (x >> i) & 1;
-    const next = (sensor, x) => {
+    const next = (sensor, x, cue = 0) => {
       let y = 0;
       for (let j = 0; j < n; j++) {
         // capteur d'entrée : il pèse sur chaque nœud ; capteur interne : le stimulus pèse sur le capteur
         let sum = DATA.interne && !DATA.perception ? (j === 0 ? sensor * DATA.strength : 0) : sensor * w(0, j);
+        if (DATA.signal) sum += cue * w(1, j);  // signal d'hiver h (ligne 1)
         for (let i = 0; i < n; i++) sum += bit(x, i) * wb(i, j);
         if (sum > 0) y |= 1 << j;
       }
@@ -991,12 +995,17 @@ const DATA = /*DONNEES*/null;
     if (path) {
       let x = path.from;
       for (let t = 0; t < ticks; t++) {
-        const face = path.sensor && t < forced ? 1 : 0;
+        const face = (path.sensor || path.cue) && t < forced ? 1 : 0;
         faces.push(face); states.push(x);
-        x = next(face, x);
+        x = face ? next(path.sensor, x, path.cue) : next(0, x);
       }
       states.push(x);
     }
+    // Arcs de perception (Quentin, 20 décembre, 21 h 27) : avec plusieurs capteurs, un cube
+    // « stimulus présent » ne dit plus tout. Un seul graphe, la dynamique sans stimulus ; le pas
+    // d'agent où un stimulus agit est tracé à part, en tirets, sur ce même graphe.
+    const single = DATA.perception;
+    const kick = path && faces[0] === 1 ? [path.sensor ? "e" : "", path.cue ? "h" : ""].filter(Boolean).join("+") : "";
     // Les moteurs lisent l'état d'avant la dernière mise à jour (un pas interne de retard) :
     // l'action décidée pendant ce pas se lit sur l'avant-dernier état du trajet, states[ticks − 1],
     // et l'agent la fait au pas suivant. L'état final, states[ticks], n'est pas celui de l'action.
@@ -1043,6 +1052,22 @@ const DATA = /*DONNEES*/null;
         const [cx, cy] = pos(x), last = ends && i === visited.length - 1;
         out += `<circle class="ring" cx="${cx}" cy="${cy}" r="${last ? R + 4 : R + 2.5}" stroke-width="${last ? 2.6 : 1.2}" ${last ? "" : 'stroke-dasharray="3 2"'}/>`;
       });
+      if (single && kick && sensor === 0) {  // le pas d'agent où le stimulus agit, en tirets
+        const [x1, y1] = pos(states[0]), [x2, y2] = pos(states[1]);
+        out += `<circle class="ring" cx="${x1}" cy="${y1}" r="${R + 2.5}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+        if (states[0] === states[1]) {
+          out += `<circle cx="${x1 + R + 1}" cy="${y1 - R + 1}" r="6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2"/>`;
+          out += `<text class="kick" x="${x1 + R + 12}" y="${y1 - R - 4}">${kick}</text>`;
+        } else {
+          const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+          const sx = x1 + R * ux, sy = y1 + R * uy, ex = x2 - (R + 2) * ux, ey = y2 - (R + 2) * uy;
+          const mx = (sx + ex) / 2 + 0.22 * len * uy, my = (sy + ey) / 2 - 0.22 * len * ux;
+          const ax = ex - mx, ay = ey - my, al = Math.hypot(ax, ay), vx = ax / al, vy = ay / al;
+          out += `<path d="M${sx} ${sy} Q${mx} ${my} ${ex} ${ey}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>`;
+          out += `<path d="M${ex + 3 * vx} ${ey + 3 * vy} L${ex - 5 * vx - 3.5 * vy} ${ey - 5 * vy + 3.5 * vx} L${ex - 5 * vx + 3.5 * vy} ${ey - 5 * vy - 3.5 * vx} Z" fill="var(--ink)"/>`;
+          out += `<text class="kick" x="${mx}" y="${my - 3}">${kick}</text>`;
+        }
+      }
       if (ends) {  // l'état lu par les moteurs : marqué ▸, ses moteurs en gras
         const [cx, cy] = pos(read);
         out += `<text class="mark" x="${cx - R - 8}" y="${cy + 3.5}">▸</text>`;
@@ -1054,19 +1079,25 @@ const DATA = /*DONNEES*/null;
         if (nc > n) out += `<text class="act${ends && x === read ? " read" : ""}" x="${cx}" y="${cy + R + 9}">${lit(x)}</text>`;
       }
       const action = ends && nc > n ? ` · moteurs lus sur ▸ : ${lit(read)}, action du pas suivant` : "";
-      return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>${caption(sensor)}${action}</figcaption></figure>`;
+      const label = single
+        ? "dynamique du cerveau sans stimulus" + (kick ? ` ; en tirets, le premier pas d'agent, avec ${kick === "e" ? "le stimulus (e)" : kick === "h" ? "le signal d'hiver (h)" : "le stimulus et le signal d'hiver (e + h)"}` : "")
+        : caption(sensor);
+      return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>${label}${action}</figcaption></figure>`;
     };
-    $("cubes").innerHTML = figure(0) + figure(1);
+    $("cubes").innerHTML = single ? figure(0) : figure(0) + figure(1);
+    $("cubes").classList.toggle("single", single);
+    $("cubes").classList.toggle("small", single && n <= 3);
     const order = DATA.perception ? DATA.nodes.slice(1, n + 1).join(" ")
       : DATA.interne ? `${["s", ...DATA.nodes.slice(1, n)].join(" ")} (capteur, ${DATA.nodes.slice(1, n).join(", ")})` : "c1 c2 c3";
     $("cubes-note").textContent = `Chaque état se lit ${order}. Une flèche par pas d'agent, une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle). Sous chaque état, les moteurs qu'il allume. Trajet du pas affiché : les états traversés sont entourés, l'état final d'un trait plein. Les moteurs lisent le cerveau avec un pas d'agent de retard : l'action décidée pendant ce pas est lue sur l'avant-dernier état (marqué ▸, moteurs en gras), et l'agent la fait au pas suivant ; ce qu'il a fait pendant le pas affiché venait de l'avant-dernier état du pas précédent.`
       + (n > 3 ? ` Avec ${n} nœuds, un cube par valeur de ${DATA.nodes.slice(3, n).join(" et ")} ; une flèche peut aller d'un cube à l'autre.` : "")
-      + (DATA.perception ? ` Stimulus présent, chaque arc de e force son nœud (+ : allumé, − : éteint, 0 : le cerveau décide) ; stimulus absent, le cerveau est un SBN ordinaire de ${n} nœuds.`
+      + (single ? ` Le graphe est la dynamique du cerveau sans stimulus, un SBN ordinaire de ${n} nœuds. Un stimulus${DATA.signal ? " (e : l'énergie vient de monter ; h : le signal du début de l'hiver)" : " (e : l'énergie vient de monter)"} n'agit qu'au premier pas d'agent du pas du milieu : chacun de ses arcs force son nœud (+ : allumé, − : éteint, 0 : le cerveau décide). Ce premier pas est tracé en tirets, de l'état de départ à l'état où le stimulus l'envoie, avec le nom du stimulus ; les pas suivants suivent les flèches du graphe.`
+        : DATA.perception ? ` Stimulus présent, chaque arc de e force son nœud (+ : allumé, − : éteint, 0 : le cerveau décide) ; stimulus absent, le cerveau est un SBN ordinaire de ${n} nœuds.`
         : DATA.interne ? ` Stimulus présent, le capteur s'allume quoi qu'il arrive ; stimulus absent, le cerveau est un SBN ordinaire de ${n} nœuds.` : "")
-      + (impulse ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${ticks} pas d'agent. Un pas du milieu avec stimulus fait donc une flèche dans le cube « stimulus présent », puis ${ticks - 1} dans le cube « stimulus absent » ; sans stimulus, toutes dans le cube « stimulus absent ».` : "")
+      + (impulse && !single ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${ticks} pas d'agent. Un pas du milieu avec stimulus fait donc une flèche dans le cube « stimulus présent », puis ${ticks - 1} dans le cube « stimulus absent » ; sans stimulus, toutes dans le cube « stimulus absent ».` : "")
       + (nc > n ? (DATA.relatif ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger.") : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
-      + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
+      + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${single ? "sans stimulus (en tirets, le pas avec stimulus)" : impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
     return path && nc > n ? lit(read) : null;
   }
 
