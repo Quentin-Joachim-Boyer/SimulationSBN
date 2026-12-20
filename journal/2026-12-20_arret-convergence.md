@@ -42,3 +42,30 @@ neutre 8, `--arret --annees-max 80`.
 
 Hypothèse : arrêt entre 35 et 60 ans ; la dernière mesure à converger est l'organisation des
 virages sans saisons (encore +5 points au dernier quart à 30 ans, résultat 48).
+
+## Résultat (résultat 49 ; 20 décembre, 15 h 42 à 15 h 50)
+
+**Arrêt à la convergence à 60 ans** (7 min 30 s de calcul). Historique, régime saisons (mesures
+convergées sur 4) : 0 à 20 ans, 1 à 25, 4 à 30, puis 3 de 35 à 55 ans, 4 à 60. Régime sans
+saisons : tout converge à 45 ans.
+
+Ce qui a retardé l'arrêt : **avec l'hiver, l'organisation des virages baisse lentement après 30
+ans** (de −2,5 à −3,8 points par décennie entre 35 et 55 ans) ; sans hiver, elle montait encore
+jusqu'à 40 ans (+7 points entre 20-30 et 30-40 ans), puis se stabilise.
+
+Seconde moitié (années 31 à 60), moteurs relatifs : saisons et sans saisons ; neutre (8) :
+effectif d'été 271 et 220 (809) ; perte d'hiver 82 % ; repas rythmés 88 et 7 % (6 %) ; cycles
+visibles 93 et 93 % (25 %, loi 25) ; virages après échec − après repas 21 et 39 points (−6) ;
+persistance 0,56 et 0,24 ; PTBN 0,7 et 7,4 % (8,2 %, loi 9,3). Extinctions : 1 sur 24 avec
+l'hiver, 0 sans. Les 30 premières années redonnent exactement la série de 30 ans (même
+graine : le régime saisons y était à 4 mesures sur 4 à 30 ans, comme ici).
+
+**Hypothèse** : arrêt entre 35 et 60 ans, **confirmée** (60 ans, à la limite) ; la dernière
+mesure à converger est l'organisation des virages sans saisons, **réfutée** : c'est
+l'organisation des virages avec l'hiver, qui baisse lentement (de 26 points à 30 ans à 21 en
+moyenne sur la seconde moitié).
+
+**Lecture** : avec l'hiver, le même cerveau fait de plus en plus de repas rythmés (88 %) et
+garde moins de virages organisés l'été ; sans hiver, la recherche autour de la source se
+renforce jusqu'à 40 ans. Un compromis entre les deux conduites, à regarder de près (non
+testé). Le PTBN s'effondre avec l'hiver (0,7 % contre 9,3 au hasard).

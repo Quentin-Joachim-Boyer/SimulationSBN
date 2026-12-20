@@ -613,3 +613,14 @@ est actif : avec 5, il s'éteindrait (un repas y vaut une seule unité).
 
 Premier résultat (résultat 48) : 0 et 1 extinction sur 24 ; repas rythmés l'hiver 88 % ; virages
 après un échec et cycles visibles (90 %) l'été ; les directions absolues ne survivent pas.
+
+**Arrêt à la convergence** (journal `2026-12-20_arret-convergence.md`) : `run.py --arret`
+(`--annees-max`, `--tranche 5`, `--fenetre 10`, `--seuil 0,02`). Les populations avancent par
+tranches et reprennent exactement là où elles s'étaient arrêtées (testé). Après chaque tranche,
+pour chaque régime non neutre et chaque mesure de `STOP_MEASURES` : écart, par population, entre
+les 10 dernières années et les 10 d'avant ; moyenne et intervalle à 95 % sur les populations ;
+tolérance ± 2 points (parts), ± 5 % (effectif) ; convergée si l'intervalle tient dans la
+tolérance, ou si l'écart moyen y tient sans tendance nette. Arrêt quand tout a convergé, ou à
+la durée maximale. Vérifications imprimées et gardées dans `<nom>_convergence.csv` ; la page
+affiche un panneau « Convergence de l'expérience » (courbes et verdict, recalculé même pour
+une simulation de durée fixe). Monde simplifié : arrêt à 60 ans (résultat 49).
