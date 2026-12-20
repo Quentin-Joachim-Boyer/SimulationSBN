@@ -172,6 +172,20 @@ class Genealogy:
         }
 
 
+def latch_flags(matrices, n_in: int, n: int) -> np.ndarray:
+    """Verrou lu : un nœud du cerveau qui garde sa valeur sans entrée, que h et e poussent en
+    sens contraires, et qui agit sur un autre nœud ou sur un moteur (comme ``run.py``)."""
+    core = np.asarray(matrices)[:, n_in:, n_in:]
+    states = np.arange(2**n)
+    bits = (states[:, None] >> np.arange(n)) & 1
+    nxt = (att.absent_maps(core, n)[:, :, None] >> np.arange(n)) & 1
+    control = (nxt == bits[None]).all(axis=1)
+    e, h = np.asarray(matrices)[:, 0, n_in : n_in + n], np.asarray(matrices)[:, 1, n_in : n_in + n]
+    out = core[:, :n, :] != 0
+    out[:, np.arange(n), np.arange(n)] = False
+    return (control & (h * e < 0) & out.any(axis=2)).any(axis=1)
+
+
 def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     """Avance ``vie`` de ``frames`` pas et renvoie la scène, prête pour le JSON.
 
@@ -300,6 +314,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         parts = [classify.flags(core), cycles[:, 1:3]]
         if not perception:  # sans capteur dans le cerveau, « imagination » n'a plus de sens
             parts.insert(1, imagination)
+        if vie.corps.signal_hiver:  # verrou lu (journal 2026-12-20_signal-hiver)
+            parts.append(latch_flags(matrices, vie.corps.arch.n_in, n_brain)[:, None])
         flags = np.concatenate(parts, axis=1)
     else:
         flags = classify.flags(matrices[:, : ARCH.d, : ARCH.d])
@@ -639,6 +655,8 @@ def main():
         kinds = [*cerveau_kinds_n(n_brain), "imagination", "cycle_visible", "multi_attracteurs"]
     if vie.corps.perception_arcs:
         kinds.remove("imagination")
+    if vie.corps.signal_hiver:
+        kinds.append("verrou_lu")
     ptbn_col = kinds.index("controle_cerveau") if "controle_cerveau" in kinds else None
     genealogy = Genealogy(vie)
     scenes = []

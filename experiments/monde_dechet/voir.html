@@ -279,6 +279,7 @@ const DATA = /*DONNEES*/null;
     pc2_po1: "Partie contrôle de 2 nœuds",
     pc2_po1_vivante: "Partie contrôle de 2 nœuds, vivante",
     pc1_po2_poids: "PC de 1 nœud, lue sur les poids",
+    verrou_lu: "Verrou : nœud de contrôle que h et e poussent en sens contraires, et qui agit",
     pc2_po1_poids: "PC de 2 nœuds, lue sur les poids",
     pc_poids: "Une partie contrôle, lue sur les poids",
     pc1_poids: "PC de 1 nœud, lue sur les poids",
@@ -1107,12 +1108,17 @@ const DATA = /*DONNEES*/null;
       $("legend").insertAdjacentHTML("beforeend", '<li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="11" r="4" fill="var(--well)"/><path d="M11 7V1.5" stroke="var(--ink)" stroke-width="1.4"/></svg><span><b>Trait</b> : le cap de l\'agent (ici, nord)</span></li>');
       $("regime").textContent += ", moteurs relatifs (avancer, droite, gauche)";
     }
+    if (DATA.signal) {  // signal d'hiver (journal 2026-12-20_signal-hiver)
+      $("intro-text").textContent += " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque hiver, pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; la fin de l'hiver n'est pas annoncée : l'agent la découvre par un repas réussi.";
+      $("regime").textContent += ", signal au début de l'hiver";
+    }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;
     if (DATA.summer) $("season-note").textContent += `La nourriture n'arrive qu'en été (${DATA.summer} pas) et pas en hiver (${DATA.winter} pas) ; l'agent ne perçoit pas la saison. `;
     if (DATA.premier_ete) $("season-note").textContent += `Le premier été dure ${fr.format(DATA.premier_ete)} pas. `;
     if (DATA.hiver_rampe) $("season-note").textContent += `Les hivers sont progressifs : ${DATA.hiver_depart || DATA.hiver_rampe} pas la première année, puis ${DATA.hiver_rampe === 1 ? "un pas" : DATA.hiver_rampe + " pas"} de plus chaque année jusqu'à ${DATA.winter}. `;
     if (DATA.hiver_vide) $("season-note").textContent += "Dès le premier pas de l'hiver, la nourriture des cases disparaît : manger n'y rapporte jamais rien. ";
+    if (DATA.signal) $("season-note").textContent = $("season-note").textContent.replace("l'agent ne perçoit pas la saison", "l'agent ne perçoit que le début de l'hiver (nœud h)");
     if (DATA.dechet === false) {  // monde simplifié : ni déchet ni poison (20 décembre)
       const k = DATA.costs;
       for (const id of ["intro-text", "step-text"]) {
