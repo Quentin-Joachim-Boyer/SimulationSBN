@@ -672,3 +672,14 @@ meurent au printemps (la grille repart vide et un repas rentable demande 4 à 5 
 le plus petit apport qui passe le contrôle de viabilité. Commande : `run.py --vide --hiver 15
 --division 100 --impulsion --manger 5 --apport 800 --ete 300 --rampe 1 --depart 10 --perception
 --relatif --tout-manger --sans-dechet --signal --rep-neutre 8 --arret`. Résultat 51.
+
+## 25. Relevé des sœurs (20 décembre)
+
+Question de Quentin (journal `2026-12-20_soeurs.md`) : mesurer l'effet des mutations sur les
+sœurs. `Vie.record_sisters = True` relève, sans changer le déroulement (testé) : à chaque
+division, pour chaque fille, son numéro, celui de sa sœur et de leur parent, le pas, les poids
+mutés et le génotype du parent (`Vie.sister_births`) ; à chaque fin, le numéro, le pas et la
+cause (`Vie.sister_ends`). `experiments/signal/soeurs.py` rejoue les populations à l'identique
+et compare, dans chaque paire, la sœur mutée à la sœur intacte : R, se divise avant de mourir
+(nées l'été) ; W, lignée vivante à la fin de l'hiver (nées dans les 60 derniers pas de l'été) ;
+les paires sans mutation donnent le bruit. Résultat 52.
