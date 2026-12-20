@@ -86,3 +86,23 @@ d'hiver, perte d'hiver, repas rythmés, cycles visibles, virages après échec �
 Hypothèses : (1) la perte croît avec W ; avec W = 8, au plus 2 extinctions sur 12 ; avec W = 15,
 plus de la moitié ; (2) sans prédiction : repas rythmés en hiver, et maintien de la recherche
 autour de la source l'été.
+
+**Résultat de l'essai** (12 h 59 à 13 h 01) : même W = 8 est très dur.
+
+| hiver final | extinctions / 12 | effectif été → hiver | perte | repas rythmés | cycles | virages (pts) |
+|---|---|---|---|---|---|---|
+| 8 pas | 5 | 251 → 30 | 88 % | 73 % | 86 % | 23 |
+| 10 pas | 8 | 256 → 20 | 93 % | 61 % | 74 % | 21 |
+| 12 pas | 11 | 239 → 13 | 95 % | 60 % | 84 % | 23 |
+| 15 pas | 12 | — | — | — | — | — |
+
+Hypothèse 1 : la perte croît bien avec W, mais **réfutée pour W = 8** (5 extinctions sur 12,
+pas au plus 2). Explication probable, non mesurée : avec la division à 50, les réserves sont de
+25 à 50 ; et l'hiver, les agents continuent d'essayer de manger sur la source, où le déchet
+s'est accumulé : chaque empoisonnement coûte 4.
+
+**Essai complémentaire** (écrit avant) : division à 100 avec un hiver de 25 (la rampe de
+référence) et de 15 pas ; division à 50 avec un hiver de 6 pas. Hypothèse : avec la division à
+100, l'hiver de 25 pas laisse vivre la plupart des populations (comme au résultat 44 : 6
+extinctions sur 24 avec quatre sources) ; avec la division à 50 et 6 pas, au plus 2
+extinctions sur 12.
