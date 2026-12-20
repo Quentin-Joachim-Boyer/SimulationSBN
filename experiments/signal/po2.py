@@ -114,10 +114,19 @@ def match(target: np.ndarray, configs: np.ndarray, ab: np.ndarray) -> list[np.nd
     return found
 
 
-def main():
-    data = np.load(OUT / f"{STEM49}_final.npz")
+def word(motors_row) -> str:
+    """Moteurs décidés pas à pas, en lettres : I ingérer, A avancer, D droite, G gauche."""
+    return " ".join("".join(c for c, v in zip("IADG", m, strict=True) if v) or "–"
+                    for m in motors_row)  # fmt: skip
+
+
+def main(stem: str = STEM49, out: str = "po2_comportements.npz"):
+    data = np.load(OUT / f"{stem}_final.npz")
     keys = [k for k in data.files if k.startswith("saisons|") and k.endswith("|population")]
     pool = np.concatenate([data[k] for k in keys if len(data[k])]).astype(np.int64)
+    if pool.shape[1] == 9:  # avec le nœud h du signal : l'été, h est éteint, on l'enlève
+        keep = [0, 2, 3, 4, 5, 6, 7, 8]
+        pool = pool[:, keep][:, :, keep]
     motors, defined = behaviour(pool)
     print(f"agents évolués : {len(pool)} ; comportement défini après un repas : "
           f"{defined.mean():.1%}")  # fmt: skip
@@ -134,10 +143,12 @@ def main():
     share = counts[replicable].sum() / len(pool)
     print(f"comportements qu'une PO de deux nœuds refait : {replicable.sum()} sur {len(kinds)}, "
           f"portés par {share:.1%} des agents évolués")  # fmt: skip
+    fail = int(np.flatnonzero((SEQS == 0).all(axis=1))[0])
     for rank, j in enumerate(order[:5]):
         found = match(kinds[j].reshape(shape), configs, ab)
-        print(f"comportement {rank + 1} ({counts[j]} agents) : {len(found)} PO de deux nœuds")
-    np.savez(OUT / "po2_comportements.npz", kinds=kinds, counts=counts, replicable=replicable,
+        print(f"comportement {rank + 1} ({counts[j]} agents) : {len(found)} PO de deux nœuds ;"
+              f" repas puis échecs : {word(kinds[j].reshape(shape)[fail])}")  # fmt: skip
+    np.savez(OUT / out, kinds=kinds, counts=counts, replicable=replicable,
              shape=np.array(shape), pool=pool, defined=defined, inverse=inverse)  # fmt: skip
 
 
@@ -197,4 +208,9 @@ if __name__ == "__main__":
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    competition() if "--competition" in sys.argv else main()
+    if "--competition" in sys.argv:
+        competition()
+    elif len(sys.argv) > 1:  # PYTHONPATH=src python po2.py SORTIE [FICHIER]
+        main(sys.argv[1], *(sys.argv[2:3] or ["po2_" + sys.argv[1][-40:] + ".npz"]))
+    else:
+        main()

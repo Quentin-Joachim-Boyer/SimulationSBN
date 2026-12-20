@@ -79,3 +79,63 @@ un été faste avait effacé l'économie d'hiver dans l'ancien monde uniforme ; 
 d'hiver 72 % et repas rythmés 64 %, l'hiver sélectionne encore.
 
 Séries lancées à 20 h 27 : U3S puis U3, apport 800, le reste comme écrit plus haut.
+
+## Résultats (calcul de 20 h 27 à 20 h 39 ; analyse jusqu'à 20 h 44)
+
+**U3S (avec signal) : arrêt à la convergence à 70 ans (8 min). U3 (sans signal) : à 30 ans
+(3 min).**
+
+**Le signal sauve les populations** : sans signal, 20 populations sur 24 s'éteignent (années 5
+à 7, hivers de 14 à 15 pas) ; avec, 8 sur 24 (années 6 à 8) ; Fisher p = 0,001. Sans saisons,
+aucune extinction dans les deux séries.
+
+Sur les 30 premières années, seconde moitié, régime saisons (populations vivantes : 16 avec
+signal, 4 sans) :
+
+| | U3S (signal) | U3 (sans signal) | p |
+|---|---|---|---|
+| effectif d'été | 450 | 539 | |
+| perte d'hiver | 0,715 | 0,747 | 0,12 |
+| manger / bouger l'été | 0,88 / 0,88 | 0,67 / 0,68 | |
+| bouger l'hiver | 0,51 | 0,57 | 0,22 |
+| repas rythmés l'hiver | 0,64 | 0,93 | 0,0002 |
+| tourner l'été | 1,9 % | 2,0 % | |
+
+**L'été est simple** (hypothèse 1 confirmée) : tourner 2 % des pas ; une PO de deux nœuds refait
+le comportement de 71,5 % des agents de U3 (13 comportements sur 15) et de 63,5 % de ceux de
+U3S (26 sur 32 ; presque tous ceux dont le comportement est défini). Le comportement le plus
+fréquent avec le signal : manger et avancer à chaque pas (1 028 agents sur 2 166) ; sans
+signal, chez les 4 survivantes : manger et avancer un pas sur deux après un échec (366 sur
+582). Sans signal, seules survivent les populations qui ralentissent dès le premier échec,
+l'été comme l'hiver ; avec le signal, l'été peut rester à pleine vitesse.
+
+Hypothèse 2 (mouvement et perte d'hiver plus bas avec le signal, p < 0,05) : **réfutée telle
+qu'écrite** sur les survivantes (p = 0,22 et 0,12), mais la comparaison est biaisée par la
+survie (4 populations sans signal, qui ont toutes adopté le ralentissement) ; l'effet du signal
+est sur la survie elle-même.
+
+**Mémoire du signal** (`memoire.py`, populations finales de U3S) : **77 % des agents
+économisent après le signal** (sans saisons 5 %, neutre 11 %, hasard 11 % ; p < 0,0001),
+économie moyenne +3,1 par pas (S3 : 32 % et +1,05). Parmi eux : 11,8 points avec un verrou,
+1,1 avec un autre nœud de contrôle, **64,5 sans nœud de contrôle**.
+
+**Verrou** (U3S, 70 ans, seconde moitié) : `verrou_lu` 9,4 % [0,2 ; 18,6] contre 1,3 % sans
+saisons (p = 0,02), 1,8 % au neutre (p = 0,29), 2,1 % au hasard ; **4 populations sur 16 ont
+construit un verrou** (23 à 60 % des agents ; S3 : 1 sur 19). Exemple (réplicat 10, génotype le
+plus fréquent) : c2 s'entretient (+2, et c3 → c2 −1 ne peut pas l'allumer), **un repas
+l'allume, le signal l'éteint** (un drapeau « été ») ; c2 → avancer +2 : l'agent n'avance que
+l'été. Les populations à verrou ne sont pas les meilleures l'hiver (perte 63 à 71 %, contre 55 à
+78 % sans verrou).
+
+Hypothèse 3 : **non confirmée telle qu'écrite** (au-dessus de sans saisons, mais l'intervalle
+recoupe le neutre et la loi) ; tendance : 4 populations à verrou sur 16 contre 1 sur 19 dans S3
+(non testé à ce stade, petits nombres). Hypothèse 4 : **réfutée** : la part du verrou dans la
+mémoire est la même qu'autour de la source (15 % contre 14 %).
+
+**Lecture** : dans la grille uniforme, les deux conduites sont nettes (l'été, manger et avancer
+à chaque pas ; l'hiver, ralentir), et le signal devient vital : sans lui, 20 populations sur 24
+meurent. La pluripotence fonctionnelle concerne presque tous les agents (77 %). Mais elle reste
+surtout portée par la dynamique (85 % des agents qui économisent) ; le verrou apparaît plus
+souvent qu'autour de la source, sans devenir la solution majoritaire. Même quand l'été ne
+demande presque rien à la PO, l'évolution prend d'abord la mémoire dans la dynamique, la plus
+fréquente au hasard.

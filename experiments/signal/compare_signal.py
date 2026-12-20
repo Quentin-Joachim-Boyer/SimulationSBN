@@ -22,9 +22,9 @@ from simsbn.stats import format_p, permutation_test
 
 OUT = Path(__file__).resolve().parents[1] / "saisons_interne" / "out"
 MEASURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "manger_ete", "manger_hiver",
-            "bouger_ete", "bouger_hiver", "mange_oscille", "dependance_virage", "cycle_visible",
-            "multi_attracteurs", "controle_cerveau", "signal_arcs", "verrou", "verrou_lu",
-            "verrou_h"]  # fmt: skip
+            "bouger_ete", "bouger_hiver", "tourner_ete", "mange_oscille", "dependance_virage",
+            "cycle_visible", "multi_attracteurs", "controle_cerveau", "signal_arcs", "verrou",
+            "verrou_lu", "verrou_h"]  # fmt: skip
 TESTED = ["effectif_hiver", "perte_hiver", "bouger_hiver", "manger_hiver", "mange_oscille",
           "controle_cerveau", "verrou_lu"]  # fmt: skip
 
