@@ -84,8 +84,9 @@ le neutre.
 
 Populations finales : **trois arcs à −E chez 0,04 % des agents** du régime saisons (0,02 % sans
 saisons), contre 3,54 % dans le neutre (loi 3,7 %). Motifs les plus fréquents dans le régime
-saisons : 0+− (15,8 %), +0+ (15,7 %), 0−+ (7,8 %), +−+ (7,1 %) ; l'ancienne règle (+00) n'est
-pas parmi eux. Ces fréquences sont dominées par quelques lignées par population.
+saisons : 0+− (15,8 %), +0+ (15,7 %), 0−+ (7,8 %), +−+ (7,1 %) ; l'ancienne règle (+00) ne
+représente que 4,0 % des agents (11e motif sur 26 ; loi 3,7 %) et n'est majoritaire dans
+aucune population. Ces fréquences sont dominées par quelques lignées par population.
 
 **Comportement et attracteurs** (seconde moitié, régime saisons ; ancienne règle, nouvelle,
 p) : perte d'hiver 63,4 et 63,4 % (p = 1,0) ; économie d'hiver 22,8 et 27,1 points (0,15) ;
@@ -116,4 +117,4 @@ préférer un motif particulier. En moyenne, un stimulus force 2,2 nœuds sur 3 
 l'ancienne règle) : il envoie bien « plus loin » dans le graphe de transition. Sans saisons,
 les arcs sont plus nombreux encore (81 %, et 52 % de remises à zéro complètes), ce qui
 mériterait un test (non fait). L'ancienne règle (+E, 0, 0) n'a rien de particulier : elle
-n'est pas plus fréquente que les autres motifs.
+est à peu près aussi fréquente qu'au hasard (4,0 % contre 3,7 %).
