@@ -1,6 +1,6 @@
 # 2026-12-20 — Grille uniforme sans déchet, avec le signal d'hiver
 
-Branche `grille-uniforme` (depuis `signal-hiver`).
+Branche `grille-uniforme` (depuis `signal-hiver`). Résultat 51 de l'état du projet.
 
 ## Décision de Quentin (20 h 21, accord 20 h 24)
 
