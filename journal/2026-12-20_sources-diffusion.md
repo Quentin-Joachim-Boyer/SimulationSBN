@@ -202,3 +202,73 @@ absolues).
    saisons, plus de la moitié des populations s'éteignent (d'après les essais).
 6. **Sans prédiction** : moteurs relatifs contre directions absolues dans ce monde (effectif,
    distance aux sources, persistance) ; structure des cerveaux.
+
+## Résultat de la série sans hiver (résultat 44)
+
+Exécution : 20 décembre, 11 h 50 à 12 h 14 (`run.py`, moteurs relatifs puis directions
+absolues), puis `rythme.py --regime "sans saisons"` et
+`experiments/attracteurs/compare_sources.py`. Pages : population 0 du régime sans saisons,
+effectif final vérifié (245 avec les moteurs relatifs, 212 avec les directions absolues).
+
+**Extinctions** : 0 sur 24 sans saisons avec les deux moteurs. Avec l'hiver (régime saisons, à
+titre d'information) : 6 sur 24 (moteurs relatifs) et 5 sur 24 (directions absolues) ; pertes
+d'hiver 89 et 81 % ; repas rythmés 84 et 80 %.
+
+**Régime sans saisons, seconde moitié** (sources et moteurs relatifs ; sources et directions
+absolues ; monde uniforme et moteurs relatifs, résultat 42 ; monde uniforme et directions
+absolues, résultat 40) :
+
+| mesure | sources, relatifs | sources, absolus | uniforme, relatifs | uniforme, absolus |
+|---|---|---|---|---|
+| effectif en fin d'été | 232 | 210 | 351 | 329 |
+| distance aux sources (hasard 6,14) | **2,74** | **3,08** | — | — |
+| avance (bouger) | 36 % | 17 % | 41 % | 48 % |
+| persistance | **0,16** | 0,76 | 0,99 | 0,41 |
+| dépendance (avance après échec − après repas) | 37 pts | 12 pts | 73 pts | 63 pts |
+| virages (pas avec un virage) | **39 %** | — | 0,35 % | — |
+| virages après échec − après repas | **38 pts** | — | 0,5 pt | — |
+| cycles visibles | **85 %** | 34 % | 33 % | 88 % |
+| PTBN (`controle_cerveau`, loi 9,3) | 9,3 % | 6,8 % | 6,7 % | 2,8 % |
+
+Toutes les différences sources contre uniforme et relatifs contre absolus des lignes
+ci-dessus sont à p < 0,005, sauf le PTBN (relatifs : p = 0,20 ; absolus : p = 0,016). Virages
+contre neutre : 39 contre 36 % (p = 0,057). Chiralité : aucune préférence d'ensemble
+(moyenne 0, écart-type 39 points entre populations).
+
+**Virages selon les pas depuis le dernier stimulus** (moteurs relatifs ; part des pas avec un
+virage, %) : juste après un repas, 5 à 26 % ; au 1er pas sans stimulus, 46 à 90 % ; ensuite une
+alternance de période 2 (virage et avance un pas, rien le suivant), dont l'amplitude baisse
+lentement après une dizaine de pas. Critère écrit avant (1-2 pas au-dessus de 5 pas et plus,
+d'au moins 5 points) : 24 populations sur 24.
+
+**Attention** : `gain_ete` (4 × part des repas servis − 1 − 4 × part des empoisonnés) ne vaut
+plus avec « tout manger », où un repas rapporte de 1 à 20 ; il n'est pas interprété.
+
+**Hypothèses** :
+1. **Regroupement près des sources : confirmée** (24 populations sur 24 avec chaque moteur ;
+   2,74 et 3,08 contre 6,14).
+2. **Les virages restent : confirmée** (39 % contre 0,35 % dans le monde uniforme,
+   p < 0,0001). Ils reviennent au niveau du neutre (36 %), mais ils sont organisés : les
+   agents tournent après un échec, presque jamais après un repas (38 points).
+3. **Signature de recherche restreinte : confirmée au critère écrit** (24 sur 24), avec une
+   réserve : le profil est surtout une alternance de période 2 après un échec, et la baisse
+   lente au-delà de dix pas peut venir de la composition (les agents restés longtemps sans
+   stimulus ne sont pas un échantillon au hasard ; la lecture sur cohorte fixe des repas ne
+   montre aucune baisse).
+4. **Persistance plus basse : confirmée** (0,16 contre 0,99).
+5. **Extinctions** : sans saisons, **confirmée** (0 sur 24) ; avec l'hiver, **réfutée** :
+   5 et 6 extinctions sur 24 seulement, pas plus de la moitié.
+6. **Sans prédiction** : les moteurs relatifs font mieux que les directions absolues dans ce
+   monde (effectif 232 contre 210, plus près des sources) ; avec les directions absolues, les
+   agents vont au contraire plus droit que dans le monde uniforme (persistance 0,76 contre
+   0,41) et ont peu de cycles. Structure : aucun enrichissement au-dessus du hasard ; le PTBN
+   et les PC sont seulement moins appauvris que dans le monde uniforme avec les directions
+   absolues.
+
+**Lecture.** Le monde à sources donne un usage aux virages. Avec un cap dans le corps, la
+conduite qui s'installe est : rester et manger tant que ça rapporte ; après un échec, tourner
+et avancer un pas sur deux. L'agent tourne en rond autour de l'endroit où il a mangé
+(persistance 0,16), ce qui le garde dans la source. Ce comportement passe par une dynamique
+du cerveau (85 % de cycles visibles sans hiver, contre 33 % dans le monde uniforme) : pour la
+première fois, des cycles sont sélectionnés sans saisons. Avec les directions absolues, rester
+près des sources passe par une autre solution, moins efficace : peu bouger et aller droit.

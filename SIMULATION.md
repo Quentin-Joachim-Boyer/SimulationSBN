@@ -553,3 +553,37 @@ qui restent l'option par défaut et inchangée (empreinte testée).
 Premier résultat (résultat 42, journal `2026-12-20_moteurs-relatifs.md`) : les virages
 disparaissent (1 % des pas), les agents vont tout droit, et la moitié des populations reste
 longtemps sur une stratégie aveugle qui perd beaucoup en hiver.
+
+## 21. Sources fixes, diffusion, tout manger (20 décembre)
+
+Décisions de Quentin : donner un intérêt au changement de direction en changeant d'abord la
+répartition de la nourriture (une ou plusieurs sources fixes, une nourriture qui diffuse,
+peut-être un déchet qui diffuse) ; puis « tout manger » : un agent qui mange prend toute la
+nourriture de sa case. Options de `Monde`, nulles par défaut (empreintes testées) ; scripts :
+`--sources --rayon --diffusion --pourriture --dechet --tout-manger`.
+
+- `sources` (1, 4, 9… en grille régulière sur le tore) et `rayon_source` : l'apport d'été
+  n'arrive que sur les cases à distance au plus `rayon_source` (distance euclidienne sur le
+  tore) du centre d'une source. `part_sources` < 1 envoie le reste de l'apport partout (non
+  retenu).
+- `diffusion` : chaque unité de nourriture passe sur une case voisine avec cette probabilité,
+  sans dépasser le plafond de la case d'arrivée ; `pourriture` : chaque unité disparaît avec
+  cette probabilité à chaque pas. Il faut les deux pour un gradient de longueur finie.
+- `diffusion_dechet` : le déchet diffuse de même, sans plafond, total conservé.
+- `tout_manger` : un agent qui mange prend toute la nourriture de sa case, partagée à parts
+  égales entre ceux qui y mangent au même pas (en énergie ; le reste de la division au
+  hasard) ; une unité de déchet par unité mangée. Sans effet dans le neutre.
+- Mesure par année : `distance_source`, distance moyenne des agents à la source la plus proche
+  en fin d'été (au hasard : 6,14 avec 4 sources sur la grille de 32). `rythme.py --regime`
+  lit aussi le régime sans saisons et donne les virages selon les pas depuis le dernier
+  stimulus.
+
+Monde retenu après calibrage (journal `2026-12-20_sources-diffusion.md`) : 4 sources de rayon 4,
+apport 400, diffusion 0,5, pourriture 0,03, déchet 0,5, tout manger. Sans « tout manger » et
+avec des sources petites et pleines, le monde n'est pas viable (départ meurtrier, capacité
+limitée par le poison) ; avec un apport trop fort, les agents restent assis sur les sources.
+
+Premier résultat (résultat 44) : sans hiver, avec les moteurs relatifs, les agents restent
+près des sources et y tournent en rond (persistance 0,16) : ils tournent et avancent un pas
+sur deux après un échec, presque jamais après un repas ; 85 % des cerveaux ont un cycle
+visible. Avec l'hiver, 5 à 6 populations sur 24 s'éteignent.
