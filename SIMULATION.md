@@ -587,3 +587,29 @@ Premier résultat (résultat 44) : sans hiver, avec les moteurs relatifs, les ag
 près des sources et y tournent en rond (persistance 0,16) : ils tournent et avancent un pas
 sur deux après un échec, presque jamais après un repas ; 85 % des cerveaux ont un cycle
 visible. Avec l'hiver, 5 à 6 populations sur 24 s'éteignent.
+
+## 22. Monde simplifié (20 décembre)
+
+Décisions de Quentin (journaux `2026-12-20_calibrage-court.md`, `2026-12-20_source-unique.md`,
+`2026-12-20_role-dechet.md`, `2026-12-20_monde-simplifie.md`) : **une seule source** de rayon 8
+au centre (apport d'été 400, tout manger, diffusion 0,5, pourriture 0,03), **sans déchet ni
+poison** (`Monde(dechet=False)`, `--sans-dechet`), **coût d'une tentative de manger 5**
+(`--manger 5`), **division à 100**, **hiver vide de 15 pas** (rampe de 10 pas, +1 par an),
+**30 ans**, neutre réduit à 8 populations (`--rep-neutre 8`). Moteurs relatifs (section 20),
+arcs de perception (section 19), k = 3, 3 nœuds, B = 2, mutation par poids 1/96.
+
+Pourquoi ces choix :
+- une seule source fait évoluer les populations 3 à 4 fois plus vite que quatre (une seule
+  population bien mélangée) ;
+- sur la source, le déchet empoisonnait 95 % des tentatives de manger : il ne disait plus où
+  aller et n'agissait que comme un coût fixe d'environ 4 par tentative ; un coût de manger de 5
+  sans déchet donne le même comportement, été et hiver. Ce coût fait qu'un petit repas ne fait
+  plus monter l'énergie : le capteur signale alors une case riche ;
+- avec la division à 50, l'hiver tuait toutes les populations ; la division à 100 laisse des
+  réserves pour un hiver de 15 pas.
+
+Le neutre, nul de la dérive, garde le coût de manger de référence (1) quand « tout manger »
+est actif : avec 5, il s'éteindrait (un repas y vaut une seule unité).
+
+Premier résultat (résultat 48) : 0 et 1 extinction sur 24 ; repas rythmés l'hiver 88 % ; virages
+après un échec et cycles visibles (90 %) l'été ; les directions absolues ne survivent pas.

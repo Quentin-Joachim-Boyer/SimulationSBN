@@ -44,3 +44,58 @@ derniers quarts. Pages : population 0 du régime saisons (moteurs relatifs).
 s'éteint (un agent nourri y reçoit une unité, soit 4, et paie 1 + 5 par pas d'été). Le neutre
 est le nul de la dérive, pas un monde à imiter : avec « tout manger », on lui garde le coût de
 manger de référence (1). Les simulations précédentes ne changent pas (coût de manger 1).
+
+## Résultat (résultat 48 ; 20 décembre, 13 h 25 à 13 h 34)
+
+Moteurs relatifs : 4 minutes ; directions absolues : 46 secondes (presque tout s'éteint) ; puis
+`rythme.py` (régimes saisons et sans saisons) et `compare_source_unique.py --stem …`. Page :
+population 0 du régime saisons, effectif final vérifié (51).
+
+**Extinctions** : moteurs relatifs, 0 sur 24 sans saisons et 1 sur 24 avec l'hiver ;
+**directions absolues, 23 sur 24 et 24 sur 24** (Fisher, saisons : p < 0,001) ; neutre 0 sur 8.
+
+**Moteurs relatifs, seconde moitié (années 16 à 30)** :
+
+| mesure | sans saisons | saisons | neutre (8) |
+|---|---|---|---|
+| effectif en fin d'été | 216 | 259 | 809 |
+| effectif en fin d'hiver | — | 47 (perte 82 %) | 764 |
+| repas rythmés (`mange_oscille`) | 6 % | **88 %** | 5 % |
+| virages après échec − après repas | **36 pts** | **26 pts** | −6 pts |
+| virages (pas avec un virage) | 38 % | 32 % | 36 % |
+| cycles visibles (loi 25) | **90 %** | **93 %** | 25 % |
+| persistance | 0,22 | 0,53 | 0,50 |
+| distance au centre (hasard 12,25) | 5,25 | 5,29 | — |
+| PTBN (loi 9,3) | 8,8 % | 2,0 % | 8,6 % |
+| générations à 30 ans | 158 | 225 | 13 |
+
+**Lecture du rythme d'hiver** (pas depuis le dernier stimulus, régime saisons) : alternance
+nette de période 2 dans 20 populations sur 23 (amplitude au moins 30 points) ; aucun comptage
+(0 sur 23). La lecture sur cohorte fixe ne s'applique pas ici : elle suit des suites de 24 pas
+sans stimulus, plus longues que l'hiver de 15 pas, et ne garde donc que des agents qui mangent
+rarement.
+
+**Virages selon les pas depuis le dernier stimulus** (sans saisons) : après un repas 4 à 60 %
+(la plupart sous 15 %) ; au premier pas sans stimulus 12 à 96 % ; critère écrit avant : 22
+populations sur 24.
+
+**Convergence** (dernier − troisième quart, moteurs relatifs) : sans saisons, virages organisés
+encore +5 points (p = 0,04), cycles stables (p = 0,24) ; avec saisons, tout est stable sauf
+l'effectif d'été (+6 agents, p = 0,001).
+
+**Hypothèses** :
+1. **Viabilité : confirmée** (0 et 1 extinction sur 24).
+2. **Hiver : confirmée** (repas rythmés 88 % contre 5 % au neutre ; perte 82 %).
+3. **Recherche autour de la source : confirmée** (36 et 26 points ; cycles 90 et 93 % ; agents
+   dans le disque dans toutes les populations).
+4. **Convergence à 30 ans : en partie réfutée** : les virages organisés montent encore un peu
+   sans saisons.
+5. **Contrôle : confirmée, et bien au-delà** : avec les directions absolues, le monde simplifié
+   n'est pas viable (47 extinctions sur 48).
+6. **Pas de comptage, pas de structure au-dessus du hasard : confirmée** (PTBN 8,8 et 2,0 %
+   contre 9,3 ; appauvri avec l'hiver).
+
+**Lecture.** Le monde simplifié (une source, ni déchet ni poison, manger coûte 5, division à
+100, hiver de 15 pas) garde tout ce qu'on avait obtenu, en 4 minutes de calcul : le même
+cerveau de 3 nœuds cherche autour de la source l'été (virages après un échec, cycles) et mange
+un pas sur deux l'hiver. Les directions absolues ne suffisent plus à y vivre.

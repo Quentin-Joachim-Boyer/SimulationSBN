@@ -1059,7 +1059,10 @@ const DATA = /*DONNEES*/null;
           .replace(" : une unité de nourriture s'il en reste, et un risque de poison qui croît avec le déchet de la case", " : toute la nourriture de sa case, partagée avec ceux qui y mangent au même pas");
       }
       $("energy-text").innerHTML = `<b>L'énergie.</b> +${k.gain} par unité ingérée ; −${k.upkeep} par pas, <b>−${k.eat} par tentative de manger</b>, −${k.move} par moteur de déplacement allumé. Pas de déchet ni de poison. Mort à 0, division à <span id="divide">${DATA.divide_at}</span>. Aucune cible, aucune note : seule la survie trie.`;
-      document.querySelectorAll("#legend li").forEach((li) => { if (/Déchet|Anneau violet/.test(li.textContent)) li.hidden = true; });
+      document.querySelectorAll("#legend li").forEach((li) => {
+        if (/Déchet|Anneau violet/.test(li.textContent)) li.hidden = true;
+        if (/Va mal/.test(li.textContent)) li.lastElementChild.innerHTML = "<b>Va mal</b> : son énergie n'a pas monté";
+      });
     }
     if (DATA.sources) {
       const many = ["", "une source fixe", "", "", "quatre sources fixes", "", "", "", "", "neuf sources fixes"];
