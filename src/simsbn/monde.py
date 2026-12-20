@@ -267,11 +267,13 @@ class Monde:
     # ``pourriture``, elle disparaît en chemin : un gradient autour de chaque source.
     sources: int = 0
     rayon_source: int = 2
+    part_sources: float = 1.0  # part de l'apport qui va aux sources ; le reste sur toutes les cases
     # Le déchet diffuse aussi (sans plafond) : probabilité par pas qu'une unité passe à côté.
     diffusion_dechet: float = 0.0
 
     def __post_init__(self):
-        for name in ("recyclage", "diffusion", "accident", "pourriture", "diffusion_dechet"):
+        for name in ("recyclage", "diffusion", "accident", "pourriture", "diffusion_dechet",
+                     "part_sources"):
             if not 0.0 <= getattr(self, name) <= 1.0:
                 raise ValueError(f"{name} doit être entre 0 et 1")
         side = int(round(self.sources**0.5))
@@ -667,10 +669,13 @@ class Vie:
                 self.pool -= w.gain * placed
                 arrivals = np.bincount(rng.integers(0, w.cells, placed), minlength=w.cells)
                 self._add_food(arrivals, external=False)  # ce qui déborde retourne à la réserve
-            elif w.sources:  # l'apport n'arrive que sur les disques des sources
+            elif w.sources:  # l'apport arrive sur les disques des sources (et un fond partout)
                 arrivals = np.zeros(w.cells, dtype=np.int64)
-                rate = w.inflow / len(self.source) if summer else 0.0
+                rate = w.part_sources * w.inflow / len(self.source) if summer else 0.0
                 arrivals[self.source] = rng.poisson(rate, size=len(self.source))
+                if w.part_sources < 1:
+                    background = (1 - w.part_sources) * w.inflow / w.cells if summer else 0.0
+                    arrivals += rng.poisson(background, size=w.cells)
                 self._add_food(arrivals, external=True)
             else:
                 arrivals = rng.poisson(w.inflow / w.cells if summer else 0.0, size=w.cells)

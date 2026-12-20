@@ -72,3 +72,14 @@ def test_waste_diffusion_conserves_and_spreads():
         v.step()
     assert v.waste.sum() == 1000
     assert v.waste[5 * w.width + 5] < 200 and (v.waste > 0).sum() > 30
+
+
+def test_background_share():
+    w = Monde(sources=4, rayon_source=2, inflow=400.0, part_sources=0.5)
+    v = empty(w)
+    v.food[:] = 0
+    v.step()
+    on = np.zeros(w.cells, bool)
+    on[w.source_cells()] = True
+    assert v.food[~on].sum() > 0  # le fond arrive partout
+    assert v.food[on].mean() > 5 * v.food[~on].mean()
