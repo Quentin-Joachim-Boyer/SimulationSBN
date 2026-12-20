@@ -29,11 +29,16 @@ TESTED = ["effectif_hiver", "perte_hiver", "bouger_hiver", "manger_hiver", "mang
           "controle_cerveau", "verrou_lu"]  # fmt: skip
 
 
-def load(stem: str) -> dict[str, dict[int, list[dict]]]:
+def load(stem: str, years: int | None = None) -> dict[str, dict[int, list[dict]]]:
+    """Lignes par régime et population ; ``years`` : seulement les premières années."""
     rows = defaultdict(lambda: defaultdict(list))
     with open(OUT / f"{stem}.csv") as handle:
         for x in csv.DictReader(handle):
             rows[x["regime"]][int(x["replicate"])].append(x)
+    if years:
+        for pops in rows.values():
+            for r in pops:
+                pops[r] = pops[r][:years]
     return rows
 
 
@@ -67,9 +72,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("avec")
     parser.add_argument("sans", nargs="?")
+    parser.add_argument("--annees", type=int, help="seulement les premières années de chaque série")
     args = parser.parse_args()
     rng = np.random.default_rng(0)
-    runs = {"avec": load(args.avec)} | ({"sans": load(args.sans)} if args.sans else {})
+    runs = {"avec": load(args.avec, args.annees)}
+    if args.sans:
+        runs["sans"] = load(args.sans, args.annees)
     for name, run in runs.items():
         years = max(len(rows) for pops in run.values() for rows in pops.values())
         print(f"\n=== {name} signal : {years} ans ; seconde moitié ===")
@@ -82,6 +90,9 @@ def main():
                 if (~np.isnan(x)).any():
                     print(f"   {m:18} {ci(x)}")
     a = runs["avec"]
+    for m in ("verrou_lu", "controle_cerveau"):
+        x = second_half(a["saisons"], m)
+        print(f"\n{m}, saisons, par population vivante : {' '.join(f'{v:.2f}' for v in x)}")
     print("\n=== Tests (permutation, populations) ===")
     for m in TESTED:
         line = f"{m:18}"
@@ -89,8 +100,9 @@ def main():
             p = permutation_test(second_half(a["saisons"], m), second_half(a["sans saisons"], m),
                                  rng)  # fmt: skip
             line += f"  saisons/sans saisons p {format_p(p)}"
-        if "neutre" in a:
-            p = permutation_test(second_half(a["saisons"], m), second_half(a["neutre"], m), rng)
+        neutral = [k for k in a if k.startswith("neutre")]
+        if neutral:
+            p = permutation_test(second_half(a["saisons"], m), second_half(a[neutral[0]], m), rng)
             line += f"  saisons/neutre p {format_p(p)}"
         if "sans" in runs:
             b = runs["sans"]

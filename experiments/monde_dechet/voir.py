@@ -813,6 +813,8 @@ def main():
         suffix += "_toutmanger"
     if args.sans_dechet:
         suffix += "_sansdechet"
+    if args.signal:
+        suffix += "_signal"
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:

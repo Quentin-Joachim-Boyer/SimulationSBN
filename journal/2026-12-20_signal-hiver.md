@@ -186,3 +186,65 @@ hypothèse de plus, écrite avant de lire S3 :
 4. Si le signal est retenu par les évolués (S3 ou S4, saisons, au-dessus de la loi et de sans
    saisons), c'est surtout sans nœud de contrôle : la pluripotence fonctionnelle viendrait
    d'abord sans pluripotence structurelle, parce que c'est la voie la plus fréquente au hasard.
+
+## Résultat S3 : 3 nœuds avec signal (18 h 42 à 18 h 47 ; analyse jusqu'à 18 h 50)
+
+**Arrêt à la convergence à 40 ans** (5 min de calcul ; les six mesures suivies ont convergé).
+Comparaison avec le résultat 49 (même monde, sans signal) sur les mêmes 40 premières années,
+seconde moitié (années 21 à 40), moyenne et intervalle à 95 % sur les populations vivantes,
+`experiments/signal/compare_signal.py … --annees 40`.
+
+| régime saisons | avec signal (S3) | sans signal (49) | p |
+|---|---|---|---|
+| extinctions | 5/24 | 1/24 | 0,19 (Fisher) |
+| effectif d'été | 255 [245 ; 266] | 264 [257 ; 272] | |
+| effectif de fin d'hiver | 55,5 [51,1 ; 59,8] | 48,6 [44,3 ; 52,8] | 0,02 |
+| perte d'hiver | 0,783 [0,768 ; 0,799] | 0,818 [0,807 ; 0,829] | 0,0003 |
+| bouger l'hiver | 0,299 [0,255 ; 0,344] | 0,373 [0,335 ; 0,410] | 0,01 |
+| manger l'hiver | 0,568 | 0,576 | 0,42 |
+| repas rythmés l'hiver | 0,70 [0,67 ; 0,74] | 0,88 [0,87 ; 0,89] | < 0,0001 |
+| nœud de contrôle (PTBN) | 6,0 % [−3 ; 15] | 1,6 % | 0,29 |
+| `verrou_lu` | 4,0 % [−4 ; 12] | — | |
+
+Sans saisons (même signal, inutile) : `verrou_lu` 0,5 %, PTBN 3,3 % ; neutre : 2,1 % et 7,7 % ;
+loi : 2,1 % et 9,3 %. `signal_arcs` : 66,8 % (saisons), 63,9 % (sans saisons), 67,3 % (neutre),
+loi 66,6 % : le nombre d'arcs de h ne change pas, c'est leur arrangement qui compte.
+
+**Mémoire du signal** (`memoire.py`, populations finales) : retiennent le signal 18,9 % des
+agents en moyenne par population avec l'hiver, contre 8,0 % sans saisons (p = 0,006,
+permutation sur les populations), 8,4 % au neutre et 9,0 % au hasard. Parmi ceux qui le
+retiennent (19,5 % de tous les agents) : 2,3 points avec un verrou, 0,8 avec un autre nœud de
+contrôle, **16,4 sans aucun nœud de contrôle** (loi : 0,6, 0,7, 7,8).
+
+**Une population sur 19 a construit un verrou** (réplicat 18) : `verrou_lu` 19 % dès la fin de
+la première année, 70 % dès la huitième, stable ensuite (71 à 76 %) ; PC1/PO2 par les poids
+79 % (années 31 à 40). C'est la meilleure population l'hiver (bouger 0,12 à 0,15, perte 70 à
+72 %), mais l'avant-dernière l'été (effectif 217 à 220, contre 255 en moyenne). Son génotype le
+plus fréquent : c3 s'entretient (+2) et ne lit rien d'autre ; h l'allume (+E), un repas l'éteint
+(−E) ; c3 freine les trois moteurs de mouvement (−1, −2, −1) et change la dynamique de c1 et c2
+(c3 → c1 +2, c3 → c2 −2) : l'été, c1 et c2 alternent 10 ↔ 01 ; l'hiver, 00 ↔ 10. Une PC d'un
+nœud qui commande une PO de deux nœuds, utilisée : **la première pluripotence structurelle
+fonctionnelle apparue dans ce projet**.
+
+Ailleurs (réplicat 9, 60 % des agents retiennent le signal, aucun verrou) : le génotype le plus
+fréquent n'a aucun nœud de contrôle ; h allume c1 et éteint c3, et cela fait passer la
+dynamique sur un autre attracteur, où l'agent ne bouge plus, jusqu'au premier repas (e remet
+l'état 010). Même effet que le verrou (bouger 0,5 de moins pendant 15 pas), sans PC.
+
+Hypothèses :
+1. `verrou_lu` non enrichi à 3 nœuds : **confirmée** en moyenne (4,0 %, p = 0,42 contre sans
+   saisons), mais une population sur 19 l'a construit et gardé, avec le meilleur hiver.
+3. Le signal sert sans verrou : **confirmée**. Le mouvement d'hiver baisse (0,37 → 0,30), aussi
+   sans la population à verrou (0,31, p = 0,03), comme la perte d'hiver (0,79 contre 0,82,
+   p = 0,001 sans elle).
+4. Mémoire surtout sans nœud de contrôle : **confirmée** à 3 nœuds (16,4 points sur 19,5).
+
+**Lecture** : avec un signal unique au début de l'hiver, la pluripotence fonctionnelle apparaît
+(le même cerveau, face aux mêmes échecs, bouge l'été et reste sur place l'hiver), d'abord sans
+pluripotence structurelle : la mémoire du signal est portée par la dynamique (changement
+d'attracteur), et une seule population sur 19 l'a portée par un nœud de contrôle. La voie sans
+PC est la plus fréquente au hasard (10 fois plus que le verrou), et l'évolution prend ce qui est
+le plus près. Ce qui reste à voir : laquelle des deux mémoires résiste le mieux aux mutations
+(l'idée de dormance de Quentin), et si 4 nœuds changent la proportion (S4).
+
+Les extinctions (5 contre 1) ne sont pas significatives ; à surveiller dans S4.

@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plafond  # noqa: E402
 
 from simsbn.monde import read_motors, step_brains_perception  # noqa: E402
+from simsbn.stats import format_p, permutation_test  # noqa: E402
 
 run = plafond.run
 BURN, STEPS, LATE, MEAL = 30, 15, slice(3, 15), 0.5
@@ -114,7 +115,9 @@ def main():
     data = np.load(run.HERE / "out" / f"{args.stem}_final.npz")
     law = run.CORPS.random(np.random.default_rng(0), 20_000, 2).astype(np.int64)
     summary("loi (hasard)", memory(law))
-    for regime in ("saisons", "sans saisons", "neutre"):
+    held_by = {}
+    regimes = [k.split("|")[0] for k in data.files if k.endswith("|population")]
+    for regime in dict.fromkeys(regimes):
         keys = [k for k in data.files if k.startswith(f"{regime}|") and k.endswith("|population")]
         per_pop = [memory(data[k].astype(np.int64)) for k in keys if len(data[k])]
         if not per_pop:
@@ -122,7 +125,13 @@ def main():
         pooled = {m: np.concatenate([p[m] for p in per_pop]) for m in per_pop[0]}
         summary(f"{regime} ({len(per_pop)} pop.)", pooled)
         held = np.array([(p["memoire"] >= 0.5).mean() for p in per_pop])
-        print(f"   par population, mémoire : {' '.join(f'{v:.2f}' for v in held)}")
+        held_by[regime] = held
+        print(f"   par population, retient : {' '.join(f'{v:.2f}' for v in held)}")
+    if "saisons" in held_by and "sans saisons" in held_by:
+        a, b = held_by["saisons"], held_by["sans saisons"]
+        p = permutation_test(a, b, np.random.default_rng(0))
+        print(f"retient, moyenne des populations : saisons {a.mean():.3f}, sans saisons "
+              f"{b.mean():.3f}, p {format_p(p)} (permutation)")  # fmt: skip
 
 
 if __name__ == "__main__":
