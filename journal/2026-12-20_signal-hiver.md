@@ -467,3 +467,31 @@ remplit dès le premier pas d'été). Ce qu'il ne peut pas savoir seul, c'est qu
 (un échec d'hiver ressemble à un échec d'été), et c'est cette information qui fait évoluer une
 mémoire. La voie de l'hibernation sans PC (se taire, être réveillé par le signal) n'est pas
 prise : se taire après quelques échecs tuerait l'été.
+
+## Question de Quentin : enlever le plafond de nourriture par case ? (20 h 04 ; relevé, pas d'expérience)
+
+Retour au signal d'hiver décidé par Quentin. Il remarque que la source ne donne pas vraiment de
+gradient de nourriture et demande s'il serait intéressant d'enlever le plafond de 5 unités par
+case. Relevé du paysage (`experiments/signal/paysage.py` ; un long été sans saisons, monde vide
+au départ, nourriture moyenne par case selon la distance au centre, pas 300 à 600 ; agents :
+300 génotypes évolués de S3, sans mutation) :
+
+| distance au centre | 0-4 | 4-8 | 8-10 | 10-12 | 12-16 | 16 et plus |
+|---|---|---|---|---|---|---|
+| plafond 5, sans agents | 4,97 | 4,94 | 2,91 | 1,09 | 0,24 | 0,03 |
+| plafond 5, avec agents (231 vivants) | 1,06 | 1,13 | 0,71 | 0,26 | 0,06 | 0,01 |
+| sans plafond, sans agents | 62,6 | 48,1 | 17,8 | 6,1 | 1,4 | 0,26 |
+| sans plafond, avec agents (261 vivants) | 1,02 | 1,27 | 0,64 | 0,22 | 0,05 | 0,01 |
+
+Erreur trouvée en route (20 h 05) : un premier relevé gardait le stock de départ du monde, plein
+au plafond ; sans plafond, cela mettait un million d'unités par case au départ, et la
+simulation avec agents a été tuée faute de mémoire. Corrigé en partant d'un monde vide.
+
+**Lecture** : sans agents, enlever le plafond donne un vrai gradient (62 unités au centre, 6 à
+2 cases du bord, presque rien au-delà de 8 cases). Mais **avec les agents, le plafond ne joue
+plus** : ils broutent la source jusqu'à environ une unité par case, bien sous le plafond, et le
+paysage est le même avec ou sans (intérieur plat vers 1, bord à 0,7, puis presque rien).
+L'intérieur est plat parce que l'apport tombe uniformément sur le disque et que les agents
+broutent partout ; ce qui ferait un gradient vécu par les agents, c'est un apport plus dense au
+centre. Une différence possible sans plafond, non mesurée : au printemps, quand il reste peu
+d'agents, la nourriture s'accumulerait au centre (de gros repas à la sortie de l'hiver).
