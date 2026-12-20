@@ -374,6 +374,7 @@ def main():
     parser.add_argument("--tout-manger", action="store_true", help="hiver-vide : toute la case")
     parser.add_argument("--sous-regime", default="saisons", help="hiver-vide : régime rejoué")
     parser.add_argument("--years", type=int, default=0, help="hiver-vide : durée en années")
+    parser.add_argument("--division", type=int, default=100, help="hiver-vide : seuil")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -491,7 +492,7 @@ def main():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         forcage = 1 if args.regime == "hiver-vide-impulsion" else None  # hiver-impulsion
-        module.configure(winter=args.hiver, vide=True, division=100, forcage=forcage,
+        module.configure(winter=args.hiver, vide=True, division=args.division, forcage=forcage,
                          eat_cost=args.manger, move_cost=args.bouger, cap=args.cap,
                          inflow=args.apport, summer=args.ete, taux=args.taux,
                          premier=args.premier_ete, rampe=args.rampe,
@@ -741,6 +742,8 @@ def main():
         suffix += f"_hiver{args.hiver}"
     if args.apport != 200:
         suffix += f"_apport{args.apport:g}"
+    if args.division != 100:
+        suffix += f"_division{args.division}"
     if args.cap != 5:
         suffix += f"_cap{args.cap}"
     if args.manger != 1:

@@ -60,8 +60,10 @@ parser.add_argument("--dechet", type=float, default=0.0)
 parser.add_argument("--tout-manger", action="store_true")
 parser.add_argument("--regime", default="saisons", help="régime lu (saisons ou sans saisons)")
 parser.add_argument("--years", type=int, default=0, help="durée de la simulation lue, en années")
+parser.add_argument("--division", type=int, default=100)
 ARGS = parser.parse_args()
-si.configure(winter=ARGS.hiver, vide=True, division=100, forcage=1 if ARGS.impulsion else None,
+si.configure(winter=ARGS.hiver, vide=True, division=ARGS.division,
+             forcage=1 if ARGS.impulsion else None,
              eat_cost=ARGS.manger, move_cost=ARGS.bouger, cap=ARGS.cap,
              inflow=ARGS.apport, summer=ARGS.ete, taux=ARGS.taux,
              premier=ARGS.premier_ete, rampe=ARGS.rampe, depart=ARGS.depart,
