@@ -111,3 +111,15 @@ génotype, pour le comparer à son fantôme. Résultat 60 (été de 300 pas, hiv
 élague les réseaux sans empêcher l'hibernation, mais la plupart des populations meurent au
 premier hiver. Résultat 61 (été de 60 pas, rampe) : somme des |w| sous le fantôme de 2,2 (c =
 0,01) et 4,2 (c = 0,03) avec l'hiver, 0,9 et 2,6 sans saisons ; 0 et 5 extinctions sur 24.
+
+## Arcs réflexes (23 décembre, en essai)
+
+`Corps(reflexes=True)`, `run.py --reflexes` : 8 arcs de plus, des perceptions e et h vers les
+quatre moteurs (41 poids). Un moteur s'allume si Σ w·x (cerveau, lu avant la mise à jour) +
+Σ_p w·x_p·m_p > 0 : une perception ouverte agit sur les moteurs au pas même où elle est lue,
+avec la même mesure que vers le cerveau. Mesure `reflexe_h_genome` / `_fantome` : part des
+génotypes dont les arcs h → ingérer et h → avancer sont tous deux négatifs. Résultat 62 (F0,
+c = 0, été 60, rampe) : 98 % des génotypes ont ce réflexe (21 % des fantômes) ; avancer l'hiver
+6 % (R0 : 11 %), perte d'hiver 0,29 (R0 : 0,35) ; 93 % des hibernants gardent le même état de
+cerveau de l'été à l'hiver (R0 : 0 %) : **le réflexe remplace la porte**. Option à garder ou à
+retirer (décision de Quentin).
