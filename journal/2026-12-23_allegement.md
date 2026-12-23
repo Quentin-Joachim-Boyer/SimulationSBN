@@ -58,3 +58,43 @@ confiance près, les résultats de F30G (résultat 58) : bouger l'hiver vers 20 
 
 L'état d'avant le nettoyage est la branche `e-gradue` (commit `87f9dd3`) ; le dépôt refuse les
 étiquettes (HTTP 403), la branche en tient lieu.
+
+## Ce qui a été fait (15 h 06 à 15 h 30)
+
+- `src/simsbn/modele.py` (le modèle courant seul, environ 300 lignes : `Monde`, `Corps`,
+  `Vie`, `mise_a_jour`, `mesure_e`) et `src/simsbn/hibernation.py` (le protocole, qui
+  réutilise la règle du modèle au lieu de la recopier) ; `experiments/modele/` : `run.py`
+  (7 options, 22 mesures dont 8 par saison, arrêt à la convergence sur 4 mesures), `compare.py`,
+  `voir.py` et `voir.html` (la page, sans les branches des anciens modèles : 1047 lignes au
+  lieu de 1323 ; le pas affiché se lit maintenant sur l'état d'arrivée enregistré, au lieu
+  d'être recalculé par la page).
+- Supprimés : 26 dossiers d'expériences, les modules `monde`, `milieu`, `structure`, `suivi`,
+  `attracteurs`, `viz`, et 23 fichiers de tests. Gardés : la théorie (`core`, `sbf`,
+  `pluripotence`, `simulability`, `agents`, `tasks`, `evolution`, `stats`) et ses tests.
+- Tests : 62 en 4,7 s (contre 225 en 55 s), dont 10 pour le modèle : règle de mise à jour
+  contre un calcul nœud par nœud, coûts et mesure e, repas partagé, division (fantôme et
+  mutation), le fantôme ne change rien à la simulation, saisons et hiver vide, mesure des
+  hibernants, protocole contre la simulation (e signée et binaire : identiques pas à pas).
+- `SIMULATION.md` réécrit pour le modèle courant ; l'ancien, figé, devient
+  `SIMULATION_historique.md`.
+
+## Contrôle : la série de référence (15 h 10 à 15 h 18)
+
+`run.py --hiver 30 --arret` : convergence à 50 ans (F30G : 40), 0 extinction sur 24 dans les
+deux régimes. Régime saisons, seconde moitié des années, nouveau code contre F30G (résultat
+58) :
+
+| | nouveau code | F30G |
+|---|---|---|
+| avancer l'hiver | 20,2 % [19,5 ; 20,9] | 20,2 % |
+| manger l'hiver | 21,5 % | 21,8 % |
+| perte d'hiver | 0,495 | 0,499 |
+| écoute de h, été / hiver | 95,6 / 84,9 % | 95,8 / 83,2 % |
+| écoute de e, été / hiver | 4,2 / 17,4 % | 3,9 / 17,8 % |
+| nœuds du cerveau allumés l'hiver | 1,33 | 1,31 |
+
+**Le contrôle passe** : le nouveau code redonne l'ancien résultat. Mesures nouvelles :
+91 % des agents de fin d'hiver hibernent dans la simulation (sans saisons : 0,5 %) ; 76 % des
+génotypes hibernent dans le protocole, **contre 0,000 % des fantômes** (p < 0,0001, appariés),
+et 0 % sans saisons, génotypes comme fantômes. Une série de 24 + 24 populations sur 50 ans prend
+7 min 30 sur deux cœurs (sans le neutre de 1600 agents).
