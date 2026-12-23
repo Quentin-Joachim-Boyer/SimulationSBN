@@ -169,3 +169,24 @@ d'hiver. Ils n'ont plus besoin ni de cycles, ni de mémoire, ni de e (l'été es
 simple, portée par une perception, sans PC, comme prévu quand la perception est complète. Sans
 h, presque tout meurt. L'étape 2 (un coût pour chaque nœud allumé) dira si fermer h et retenir
 la saison devient intéressant.
+
+## Page adaptée aux perceptions commandées (remarque de Quentin, 12 h 00)
+
+La page ne montrait pas correctement les poids : le tableau gardait l'ancienne disposition (sans
+les arcs cerveau → perception). Changements, pour les perceptions commandées :
+- **tableau de tous les arcs** : lignes e, h, c1 … cn ; colonnes e, h, c1 … cn, moteurs ;
+  colonnes e et h : ce que le cerveau envoie à chaque perception ; « · » où aucun arc n'existe
+  (une perception ne lit que le cerveau et n'agit pas sur les moteurs) ;
+- **graphe du réseau sous les mesures du pas affiché** : une perception de mesure nulle ne pèse
+  rien, donc sous des mesures nulles le graphe est celui du cerveau seul (3 nœuds) ; quand une
+  mesure vaut 1 (l'hiver pour h, un repas pour e), le nœud de perception entre dans le graphe
+  (4 nœuds, un cube par valeur de ce nœud), et la transition du pas y est tracée en gras ; plus
+  de flèche en tirets ;
+- **lectures de population** : part des agents qui écoutent e et h, pas à pas ; la lecture
+  « Déchet par case » est masquée quand il n'y a pas de déchet ;
+- textes : l'introduction, le déroulé du pas, la note sur la saison et la note du graphe
+  décrivent la nouvelle règle (ils décrivaient encore une perception qui force le cerveau).
+
+Erreur corrigée en route : dans les pages à signal (k = 3), la note du graphe lisait les états
+dans le désordre (« h c1 c2 » au lieu de « c1 c2 c3 »). Vérifié dans un navigateur (pas d'erreur,
+un pas d'hiver et un pas d'été) ; une page de l'ancienne règle régénérée reste correcte.
