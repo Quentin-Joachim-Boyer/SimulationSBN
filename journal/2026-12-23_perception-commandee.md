@@ -101,3 +101,24 @@ Quentin) :
 - **mesure continue de la saison** (h mesure 1 à chaque pas d'hiver, `--saison-continue`) : 4
   sur 4, 175 à 255 agents en fin d'hiver, **perte 48 %** ; h écouté par 86 % des agents l'hiver ;
   manger 31 % et bouger 54 % des pas d'hiver.
+
+## Décision de Quentin (11 h 31) : mesure continue de la saison
+
+Pour l'étape 1, h mesure la saison : m_h = 1 à chaque pas d'hiver, 0 l'été (`--saison-continue`).
+Idée de Quentin pour plus tard : introduire une complexité du monde que la pluripotence pourrait
+transformer en une décision simple, par exemple une fonction de température au cours du temps à
+laquelle on lie la production de nourriture (et peut-être d'autres choses) ; on complexifie le
+monde en complexifiant cette fonction.
+
+Les hypothèses 1 à 4 ci-dessus sont gardées telles quelles (l'« écoute du signal » devient la
+part des agents dont h est allumé aux pas d'hiver). Elles ont été écrites avant le contrôle de
+viabilité, dont on connaît maintenant les chiffres sur 4 populations et 10 ans (écoute de e :
+33 % des pas d'été ; h : 86 % des pas d'hiver) : l'hypothèse 1 sur e sera probablement fausse.
+Ajout, écrit avant la série :
+
+5. La saison étant perçue en continu, rien n'est à retenir : `verrou_lu` n'est pas enrichi
+   (pas au-dessus du neutre ni de sans saisons), et le mode d'hiver est commandé directement
+   par h.
+
+Séries lancées à 11 h 32 : **C1S** (perceptions commandées, saison continue) puis **C1**
+(perceptions commandées, sans h), apport 800.
