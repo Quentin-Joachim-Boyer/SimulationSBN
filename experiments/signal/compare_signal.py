@@ -25,9 +25,9 @@ MEASURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "manger_ete", "mang
             "bouger_ete", "bouger_hiver", "tourner_ete", "mange_oscille", "dependance_virage",
             "cycle_visible", "multi_attracteurs", "controle_cerveau", "signal_arcs", "verrou",
             "verrou_lu", "verrou_h", "ecoute_e_ete", "ecoute_e_hiver", "ecoute_h_ete",
-            "ecoute_h_hiver", "ecoute_signal"]  # fmt: skip
+            "ecoute_h_hiver", "ecoute_signal", "noeuds_ete", "noeuds_hiver"]  # fmt: skip
 TESTED = ["effectif_hiver", "perte_hiver", "bouger_hiver", "manger_hiver", "mange_oscille",
-          "controle_cerveau", "verrou_lu"]  # fmt: skip
+          "controle_cerveau", "verrou_lu", "ecoute_h_ete", "ecoute_h_hiver"]  # fmt: skip
 
 
 def load(stem: str, years: int | None = None) -> dict[str, dict[int, list[dict]]]:

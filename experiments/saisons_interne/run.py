@@ -61,12 +61,17 @@ def build(
     tout: bool = False,
     sans_dechet: bool = False,
     node: int = 0,
+    echelle: int = 1,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
-    division, dans les trois régimes."""
-    sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
-                   move_cost=move, food_cap=cap, inflow=inflow, sources=sources,
+    division, dans les trois régimes ; ``echelle`` multiplie toutes les énergies (gain, coûts,
+    seuil de division, donc énergie de départ) sauf le coût d'un nœud allumé ``node``
+    (journal 2026-12-23_cout-differencie)."""
+    e, t = echelle, ci.TEMOIN
+    sans = replace(t, pourriture=pourriture, divide_at=division * e, eat_cost=eat * e,
+                   move_cost=move * e, gain=t.gain * e, upkeep=t.upkeep * e,
+                   poison=t.poison * e, food_cap=cap, inflow=inflow, sources=sources,
                    rayon_source=rayon, diffusion=diffusion, diffusion_dechet=dechet,
                    tout_manger=tout, dechet=not sans_dechet, node_cost=node)  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier, hiver_rampe=rampe,
@@ -78,7 +83,7 @@ def build(
         # une unité, et on lui garde le coût de manger de référence (1) pour qu'il vive
         "neutre à saisons": (replace(saisons, neutral=True, pourriture=0.0, sources=0,
                                      diffusion=0.0, diffusion_dechet=0.0, tout_manger=False,
-                                     eat_cost=1 if tout else eat), MUTED),
+                                     eat_cost=(1 if tout else eat) * e), MUTED),
     }
 
 
@@ -131,6 +136,7 @@ def configure(
     commandee: bool = False,
     saison_continue: bool = False,
     cout_noeud: int = 0,
+    echelle: int = 1,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -157,7 +163,7 @@ def configure(
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart, sources, rayon, diffusion, dechet, tout, sans_dechet,
-                    cout_noeud)  # fmt: skip
+                    cout_noeud, echelle)  # fmt: skip
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -208,6 +214,8 @@ def configure(
         STEM += "_commandee" + ("_saisoncontinue" if saison_continue else "")
     if cout_noeud:  # coût par nœud allumé (journal 2026-12-23_cout-noeuds)
         STEM += f"_coutnoeud{cout_noeud}"
+    if echelle != 1:  # énergies multipliées (journal 2026-12-23_cout-differencie)
+        STEM += f"_echelle{echelle}"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -592,6 +600,8 @@ def main():
                         help="avec --commandee : h mesure la saison (1 tout l'hiver)")  # fmt: skip
     parser.add_argument("--cout-noeud", type=int, default=0,
                         help="coût par nœud du cerveau ou de perception allumé")  # fmt: skip
+    parser.add_argument("--echelle", type=int, default=1,
+                        help="multiplie toutes les énergies sauf le coût d'un nœud")  # fmt: skip
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -607,7 +617,8 @@ def main():
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
               args.tout_manger, args.sans_dechet, args.signal or args.signal_printemps,
               args.signal_printemps, commandee=args.commandee,
-              saison_continue=args.saison_continue, cout_noeud=args.cout_noeud)  # fmt: skip
+              saison_continue=args.saison_continue, cout_noeud=args.cout_noeud,
+              echelle=args.echelle)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)
