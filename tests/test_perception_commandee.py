@@ -71,3 +71,23 @@ def test_life_and_mutation():
     assert v.mutations.max() > 0
     st = v.stats()
     assert 0 <= st["ecoute_e_ete"] <= 1 and 0 <= st["ecoute_signal"] <= 1
+
+
+def test_node_cost():
+    """Coût par nœud allumé : métabolisme + moteurs + nœuds du cerveau et de perception."""
+    c = corps()
+    rng = np.random.default_rng(4)
+    world = Monde(inflow=0.0, divide_at=1000, node_cost=1)
+    pop = c.random(rng, 50, 2)
+    v = Vie(pop, world, rng, 0.0, 2, c, par_poids=True)
+    v.food[:] = 0  # rien à manger : seuls les coûts jouent
+    energy = v.energy.copy()
+    on = v.brain.sum(axis=1) + v.perception.sum(axis=1)
+    acting = v.motor.copy()
+    v.step()
+    alive = v.ident  # personne ne meurt au premier pas (énergie de départ 500)
+    moves = acting[:, 1:].sum(axis=1)
+    expected = energy - (1 + acting[:, 0] + moves + on)
+    assert np.array_equal(v.energy, expected[alive])
+    st = v.stats()
+    assert 0 <= st["noeuds_ete"] <= 3

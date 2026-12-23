@@ -297,6 +297,10 @@ class Monde:
     upkeep: int = 1
     eat_cost: int = 1
     move_cost: int = 1
+    # Coût par nœud allumé (Quentin, 23 décembre ; journal 2026-12-23_cout-noeuds) : chaque
+    # nœud du cerveau ou de perception allumé pendant le pas coûte node_cost (les moteurs ont
+    # leurs coûts eat_cost et move_cost).
+    node_cost: int = 0
     poison: int = 4
     divide_at: int = 20
     neutral: bool = False
@@ -638,7 +642,8 @@ class Vie:
             ),
             0,
         )
-        self.counts |= {"listen_e_season": np.zeros(2), "listen_h_season": np.zeros(2)}
+        self.counts |= {"listen_e_season": np.zeros(2), "listen_h_season": np.zeros(2),
+                        "brain_on_season": np.zeros(2)}  # fmt: skip
 
     def stats(self) -> dict[str, float]:
         """Activité depuis le dernier appel, puis remise à zéro des compteurs."""
@@ -689,6 +694,8 @@ class Vie:
                     "ecoute_e_ete": c["listen_e_season"][1] / agents[1],
                     "ecoute_h_hiver": c["listen_h_season"][0] / agents[0],
                     "ecoute_h_ete": c["listen_h_season"][1] / agents[1],
+                    "noeuds_hiver": c["brain_on_season"][0] / agents[0],
+                    "noeuds_ete": c["brain_on_season"][1] / agents[1],
                     "ecoute_signal": c["cue_listen"] / c["cue_agents"]
                     if c["cue_agents"]
                     else np.nan,
@@ -848,6 +855,9 @@ class Vie:
                     if w.dechet:
                         np.add.at(self.waste, self.cell[winners], 1)
             cost = w.upkeep + w.eat_cost * eat + w.move_cost * moves + w.poison * poisoned
+            if w.node_cost:  # nœuds allumés pendant le pas (état d'avant la mise à jour)
+                on = self.brain.sum(axis=1) + self.perception.sum(axis=1)
+                cost = cost + w.node_cost * on
         self.counts["served"] += int(units.sum())
         self.counts["poisoned"] += int(poisoned.sum())
         self.counts["served_season"][int(summer)] += int(units.sum())
@@ -881,6 +891,7 @@ class Vie:
             self.counts["cues"] += int(start)
             self.last_cue = int(start)
         if self.corps.perception_commandee:  # écoute, avant la mise à jour
+            self.counts["brain_on_season"][int(summer)] += self.brain.sum()
             p = self.perception
             self.counts["listen_e_season"][int(summer)] += p[:, 0].sum()
             if p.shape[1] > 1:

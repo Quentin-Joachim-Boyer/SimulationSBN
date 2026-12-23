@@ -60,6 +60,7 @@ def build(
     dechet: float = 0.0,
     tout: bool = False,
     sans_dechet: bool = False,
+    node: int = 0,
 ) -> dict:
     """Régimes ; ``pourriture`` > 0 : nourriture périssable dans les deux mondes spatiaux ;
     ``vide`` : l'hiver vide les cases (régime saisons seulement) ; ``division`` : seuil de
@@ -67,7 +68,7 @@ def build(
     sans = replace(ci.TEMOIN, pourriture=pourriture, divide_at=division, eat_cost=eat,
                    move_cost=move, food_cap=cap, inflow=inflow, sources=sources,
                    rayon_source=rayon, diffusion=diffusion, diffusion_dechet=dechet,
-                   tout_manger=tout, dechet=not sans_dechet)  # fmt: skip
+                   tout_manger=tout, dechet=not sans_dechet, node_cost=node)  # fmt: skip
     saisons = replace(sans, summer=SUMMER, winter=WINTER, premier_ete=premier, hiver_rampe=rampe,
                       hiver_depart=depart)  # fmt: skip
     return {  # nom : (monde, couleur)
@@ -129,6 +130,7 @@ def configure(
     printemps: bool = False,
     commandee: bool = False,
     saison_continue: bool = False,
+    cout_noeud: int = 0,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -154,7 +156,8 @@ def configure(
             CORPS = replace(CORPS, moment_signal="continu")
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
-                    depart, sources, rayon, diffusion, dechet, tout, sans_dechet)  # fmt: skip
+                    depart, sources, rayon, diffusion, dechet, tout, sans_dechet,
+                    cout_noeud)  # fmt: skip
     if vide:
         SEED_ID, STEM = 17, f"hiver_vide_{winter}" + (f"_division_{division}" * (division != 40))
     elif pourriture:
@@ -203,6 +206,8 @@ def configure(
         STEM += "_signalprintemps" if printemps else "_signal"
     if commandee:
         STEM += "_commandee" + ("_saisoncontinue" if saison_continue else "")
+    if cout_noeud:  # coût par nœud allumé (journal 2026-12-23_cout-noeuds)
+        STEM += f"_coutnoeud{cout_noeud}"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -234,7 +239,7 @@ SIGNAL = False
 # Perceptions commandées (journal 2026-12-23_perception-commandee) : écoute, part des agents
 # dont le nœud de perception est allumé, par saison, et au pas du signal.
 COMMANDEE_KINDS = ["ecoute_e_ete", "ecoute_e_hiver", "ecoute_h_ete", "ecoute_h_hiver",
-                   "ecoute_signal"]  # fmt: skip
+                   "ecoute_signal", "noeuds_ete", "noeuds_hiver"]  # fmt: skip
 COMMANDEE = False
 
 
@@ -585,6 +590,8 @@ def main():
                         help="perceptions commandées par le cerveau, k = 1")  # fmt: skip
     parser.add_argument("--saison-continue", action="store_true",
                         help="avec --commandee : h mesure la saison (1 tout l'hiver)")  # fmt: skip
+    parser.add_argument("--cout-noeud", type=int, default=0,
+                        help="coût par nœud du cerveau ou de perception allumé")  # fmt: skip
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -600,7 +607,7 @@ def main():
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
               args.tout_manger, args.sans_dechet, args.signal or args.signal_printemps,
               args.signal_printemps, commandee=args.commandee,
-              saison_continue=args.saison_continue)  # fmt: skip
+              saison_continue=args.saison_continue, cout_noeud=args.cout_noeud)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)
