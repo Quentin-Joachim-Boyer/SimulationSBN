@@ -259,9 +259,7 @@ def main():
     parser.add_argument("--hiver", type=int, default=run.Monde.hiver)
     parser.add_argument("--rampe", type=int, default=run.Monde.rampe)
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
-    parser.add_argument("--e-binaire", action="store_true")
     parser.add_argument("--connexion", type=float, default=0.0)
-    parser.add_argument("--reflexes", action="store_true")
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)
@@ -319,7 +317,7 @@ def main():
                   "node": w.noeud, "connexion": w.connexion},
         "summer": w.ete, "winter": w.hiver, "rampe": w.rampe, "hiver_depart": w.hiver_depart,
         "debuts": [w.debut_annee(y) for y in range(years + 1)],
-        "saisons": w.saisons, "e_signee": vie.corps.e_signee, "reflexes": vie.corps.reflexes,
+        "saisons": w.saisons,
         "e_max": w.plein, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
         "brain": vie.corps.cerveau,
         "nodes": ["e", "h", *[f"c{i}" for i in range(1, vie.corps.cerveau + 1)], *MOTEURS],

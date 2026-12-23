@@ -6,8 +6,7 @@ saison). Dans chaque population, le génotype fantôme sert de modèle nul aux m
 un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
 
     PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 1]
-        [--noeud 0.1] [--e-binaire]
-        [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
+        [--noeud 0.1] [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
 from __future__ import annotations
@@ -41,19 +40,15 @@ def nom(args) -> str:
     out = f"modele_ete{args.ete}_hiver{args.hiver}" + (f"_rampe{args.rampe}" if args.rampe else "")
     if args.noeud != Monde.noeud:
         out += f"_noeud{args.noeud:g}"
-    if args.e_binaire:
-        out += "_ebinaire"
     if args.connexion:
         out += f"_connexion{args.connexion:g}"
-    if args.reflexes:
-        out += "_reflexes"
     return out + (f"_graine{args.graine}" if args.graine else "")
 
 
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
     w = Monde(ete=args.ete, hiver=args.hiver, rampe=args.rampe, noeud=args.noeud,
               connexion=args.connexion)  # fmt: skip
-    corps = Corps(e_signee=not args.e_binaire, reflexes=args.reflexes)
+    corps = Corps()
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
 
@@ -136,10 +131,8 @@ def main():
                         help="pas d'hiver ajoutés par an, depuis 10 (0 : fixe)")  # fmt: skip
     parser.add_argument("--noeud", type=float, default=Monde.noeud,
                         help="coût d'un nœud allumé (un moteur coûte 1)")  # fmt: skip
-    parser.add_argument("--e-binaire", action="store_true", help="e = 1 si l'énergie a monté")
     parser.add_argument("--connexion", type=float, default=0.0,
                         help="coût par |w| des arcs partant d'un nœud allumé")  # fmt: skip
-    parser.add_argument("--reflexes", action="store_true", help="arcs perception → moteur")
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")
     parser.add_argument("--arret", action="store_true", help="jusqu'à la convergence")

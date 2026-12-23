@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from simsbn import hibernation as hb
-from simsbn.modele import Corps, K, M, Monde, Vie, mesure_e, mise_a_jour
+from simsbn.modele import AVANCER, Corps, K, M, Monde, Vie, mise_a_jour
 
 CORPS = Corps()
 VIDE = Monde(apport=0.0, saisons=False)  # rien n'arrive : seuls les coûts jouent
@@ -19,20 +19,19 @@ def vie(monde=VIDE, corps=CORPS, n=50, seed=0, **kw):
 
 def test_masque_et_genomes():
     m = CORPS.masque()
-    assert m.sum() == 2 * 3 + 3 * 2 + 3 * 3 + 3 * 4  # 33 poids
+    assert m.sum() == 2 * 3 + 3 * 2 + 3 * 3 + 3 * 4 + 2 * 4  # 41 poids, dont 8 réflexes
     g = CORPS.aleatoire(np.random.default_rng(1), 200)
     assert (g[:, ~m] == 0).all() and g.min() == -2 and g.max() == 2
     with pytest.raises(ValueError):
         Vie(g + 1, VIDE, CORPS, np.random.default_rng(0))
 
 
-@pytest.mark.parametrize("reflexes", [False, True])
-def test_regle_de_mise_a_jour(reflexes):
+def test_regle_de_mise_a_jour():
     """Contre un calcul nœud par nœud : seuil strict, perception ne lisant que le cerveau,
-    perception éteinte sans poids, moteurs lus sur le cerveau d'avant (et, avec les réflexes,
-    sur les perceptions du pas, poids × mesure)."""
-    corps = replace(CORPS, reflexes=reflexes)
-    assert corps.masque().sum() == 33 + 8 * reflexes
+    perception éteinte sans poids, moteurs lus sur le cerveau d'avant et sur les perceptions du
+    pas (réflexes, poids × mesure)."""
+    corps = CORPS
+    assert corps.masque().sum() == 41
     rng = np.random.default_rng(2)
     g = corps.aleatoire(rng, 300)
     b, p = rng.integers(0, 2, (300, 3)), rng.integers(0, 2, (300, K))
@@ -45,7 +44,7 @@ def test_regle_de_mise_a_jour(reflexes):
         for q in range(K):
             assert p2[a, q] == (b[a] @ g[a, K : K + 3, q] > 0)
         for j in range(M):
-            assert m2[a, j] == (x @ g[a, : K + 3, K + 3 + j] > 0)  # sans réflexes : zéros
+            assert m2[a, j] == (x @ g[a, : K + 3, K + 3 + j] > 0)
 
 
 def test_couts_et_mesure_e():
@@ -57,8 +56,6 @@ def test_couts_et_mesure_e():
     cout = 1.0 + act.sum(1) + 0.1 * allumes
     assert np.allclose(v.energie, e0 - cout)
     assert np.allclose(v.mesure, np.clip(-cout / 20.0, -1, 1)) and (v.mesure < 0).all()
-    binaire = replace(CORPS, e_signee=False)
-    assert (mesure_e(binaire, VIDE, np.array([-3.0, 0.0, 2.5])) == [0, 0, 1]).all()
 
 
 def test_cout_des_connexions():
@@ -107,7 +104,7 @@ def test_division_fantome_et_mutation():
             continue
         k = list(ident0).index(v.parents_nes[nes.index(v.ident[a])])
         assert np.isclose(v.energie[a], apres[k] / 2)  # l'énergie partagée en deux
-        assert v.generation[a] == 1 and v.mutations[a] == 33
+        assert v.generation[a] == 1 and v.mutations[a] == 41
         assert (v.genome[a][m] != g0[k][m]).all() and (v.fantome[a][m] != f0[k][m]).all()
         assert (v.genome[a][~m] == 0).all() and (v.fantome[a][~m] == 0).all()
 
@@ -156,16 +153,17 @@ def test_hibernants_dans_la_simulation():
     for _ in range(10):
         v.moteurs[:10] = 0  # la moitié n'agit pas l'hiver
         v.genome[:10, :, K + 3 :] = 0  # et ne rallume pas ses moteurs
+        v.moteurs[10:] = 0
+        v.moteurs[10:, AVANCER] = 1  # l'autre moitié avance à chaque pas (sans manger)
         v.step()
-    assert v.pas_hiver.max() == 3 and abs(v.hibernants() - 0.5) < 0.2
+    assert v.pas_hiver.max() == 3 and v.hibernants() == 0.5
 
 
-@pytest.mark.parametrize("signee,connexion,reflexes",
-                         [(True, 0.0, False), (False, 0.0, False), (True, 0.03, True)])  # fmt: skip
-def test_protocole_contre_la_simulation(signee, connexion, reflexes):
+@pytest.mark.parametrize("connexion", [0.0, 0.03])
+def test_protocole_contre_la_simulation(connexion):
     """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille, ni mort ni
     division ; un agent qui a partagé une case (son repas, donc e, diffère) est écarté ensuite."""
-    corps = replace(CORPS, e_signee=signee, reflexes=reflexes)
+    corps = CORPS
     w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, rampe=0, division=1e9,
               connexion=connexion)  # fmt: skip
     rng = np.random.default_rng(4)
@@ -191,8 +189,7 @@ def test_une_population_eteinte_le_reste():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "modele"))
     import run
 
-    args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, e_binaire=False, graine=0,
-                              connexion=0.0, reflexes=False)  # fmt: skip
+    args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, graine=0, connexion=0.0)
     vie = run.naissance(args, "saisons", 0)
     vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
     vie.moteurs[:] = 0

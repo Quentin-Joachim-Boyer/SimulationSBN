@@ -55,8 +55,10 @@ class Monde:
     2026-12-23_rampe-ete).
     """
 
-    hauteur: int = 32
-    largeur: int = 32
+    # 64 × 64 : environ un agent pour quatre cases, pour mieux voir (Quentin, 23 décembre ;
+    # journal 2026-12-23_grille-64) ; l'effectif reste vers 1000 (apport × gain / coût d'un pas)
+    hauteur: int = 64
+    largeur: int = 64
     apport: float = 800.0  # unités par pas d'été sur tout le monde (Poisson, au hasard des cases)
     plafond: int = 5  # nourriture maximale d'une case
     gain: float = 4.0
@@ -116,14 +118,11 @@ class Monde:
 
 @dataclass(frozen=True)
 class Corps:
-    """Le corps d'un agent : ``cerveau`` nœuds ; ``e_signee`` : e mesure la variation
-    d'énergie (sinon 1 si l'énergie a monté, 0 sinon) ; ``reflexes`` : des arcs perception →
-    moteur, pondérés par la mesure comme les arcs perception → cerveau (journal
-    2026-12-23_reflexes : à l'essai)."""
+    """Le corps d'un agent : ``cerveau`` nœuds, deux perceptions (e, h), quatre moteurs. Les
+    perceptions agissent sur le cerveau et, par des arcs réflexes, sur les moteurs, poids ×
+    mesure (journal 2026-12-23_reflexes, gardés par Quentin)."""
 
     cerveau: int = 3
-    e_signee: bool = True
-    reflexes: bool = False
 
     @property
     def d(self) -> int:
@@ -131,20 +130,18 @@ class Corps:
 
     def blocs(self, genome: np.ndarray):
         """Poids cerveau → cerveau, perception → cerveau, cerveau → perception, cerveau →
-        moteurs, perception → moteurs (nuls sans réflexes), pour des génotypes ``(N, d, d)``."""
+        moteurs, perception → moteurs (réflexes), pour des génotypes ``(N, d, d)``."""
         c, m = slice(K, K + self.cerveau), slice(K + self.cerveau, None)
         g = genome
         return g[:, c, c], g[:, :K, c], g[:, c, :K], g[:, c, m], g[:, :K, m]
 
     def masque(self) -> np.ndarray:
         """Poids qui existent et évoluent ; aucun arc perception → perception, aucun arc vers
-        une perception sinon du cerveau, rien ne sort des moteurs ; perception → moteur avec les
-        réflexes seulement."""
+        une perception sinon du cerveau, rien ne sort des moteurs."""
         m = np.zeros((self.d, self.d), dtype=bool)
         c = slice(K, K + self.cerveau)
         m[:K, c] = m[c, :K] = m[c, c] = True
-        m[c, K + self.cerveau :] = True
-        m[:K, K + self.cerveau :] = self.reflexes
+        m[c, K + self.cerveau :] = m[:K, K + self.cerveau :] = True
         return m
 
     def aleatoire(self, rng: np.random.Generator, n: int) -> np.ndarray:
@@ -158,14 +155,12 @@ class Corps:
 def mise_a_jour(corps: Corps, genome, cerveau, perception, mesures):
     """Un pas d'agent : renvoie (perception, cerveau, moteurs) suivants. ``mesures`` ``(N, 2)``
     : m_e et m_h ; une perception éteinte ne pèse rien. Les moteurs lisent le cerveau d'avant
-    la mise à jour (et, avec les réflexes, les perceptions du pas, poids × mesure)."""
+    la mise à jour et les perceptions du pas (réflexes, poids × mesure)."""
     w_bb, w_pb, w_bp, w_bm, w_pm = corps.blocs(genome)
     entrees = perception * mesures
     somme = np.einsum("ni,nij->nj", cerveau, w_bb) + np.einsum("ni,nij->nj", entrees, w_pb)
     nouvelle_perception = (np.einsum("ni,nij->nj", cerveau, w_bp) > 0).astype(np.int64)
-    pousse = np.einsum("ni,nij->nj", cerveau, w_bm)
-    if corps.reflexes:
-        pousse = pousse + np.einsum("ni,nij->nj", entrees, w_pm)
+    pousse = np.einsum("ni,nij->nj", cerveau, w_bm) + np.einsum("ni,nij->nj", entrees, w_pm)
     moteurs = (pousse > 0).astype(np.int64)
     return nouvelle_perception, (somme > 0).astype(np.int64), moteurs
 
@@ -183,11 +178,9 @@ def cout_du_pas(monde: Monde, corps: Corps, genome, cerveau, perception, moteurs
     return cout
 
 
-def mesure_e(corps: Corps, monde: Monde, variation: np.ndarray) -> np.ndarray:
-    """m_e pour une variation d'énergie du pas."""
-    if corps.e_signee:
-        return np.clip(variation / monde.plein, -1.0, 1.0)
-    return (variation > 0).astype(float)
+def mesure_e(monde: Monde, variation: np.ndarray) -> np.ndarray:
+    """m_e : la variation d'énergie du pas, divisée par le plus que le monde donne, signée."""
+    return np.clip(variation / monde.plein, -1.0, 1.0)
 
 
 # Tableaux par agent, filtrés aux morts et copiés aux divisions (dans cet ordre).
@@ -320,7 +313,7 @@ class Vie:
         variation = gains - cout
         self.energie = self.energie + variation
         self.va_bien, self.servi = variation > 0, gains > 0
-        self.mesure = mesure_e(corps, w, variation)
+        self.mesure = mesure_e(w, variation)
         mesures = np.stack([self.mesure, np.full(n, 0.0 if ete else 1.0)], axis=1)
         self.perception, self.cerveau, self.moteurs = mise_a_jour(
             corps, self.genome, self.cerveau, self.perception, mesures

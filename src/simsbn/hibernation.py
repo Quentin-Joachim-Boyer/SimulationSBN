@@ -44,7 +44,7 @@ def simuler(corps: Corps, monde: Monde, genome, cerveau, perception, moteurs, sa
         rec[t] = moteurs
         cout = cout_du_pas(monde, corps, genome, cerveau, perception, moteurs)
         gain = monde.plein * moteurs[:, INGERER] if ete else 0.0
-        mesures = np.stack([mesure_e(corps, monde, gain - cout), np.full(n, 0.0 if ete else 1.0)],
+        mesures = np.stack([mesure_e(monde, gain - cout), np.full(n, 0.0 if ete else 1.0)],
                            axis=1)  # fmt: skip
         perception, cerveau, moteurs = mise_a_jour(corps, genome, cerveau, perception, mesures)
     return rec
