@@ -29,7 +29,7 @@ LIFE_WINDOW = 100  # pas sur lesquels les âges moyens sont calculés
 SCALE = 30000  # m_e est enregistrée en entier signé : round(m_e × SCALE)
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
 SENSOR, EAT, MOVE, TURN, BORN, FED, _, CUE = (1 << k for k in range(8))
-FOOD_STEP = 2.0  # un niveau de la barre de nourriture : 2 unités d'énergie (7 niveaux)
+FOOD_SAT = 10.0  # la teinte de la nourriture est pleine à 10 unités (enregistrée sur 0 à 255)
 
 
 def encode(values, dtype) -> str:
@@ -166,7 +166,7 @@ def record(vie, frames: int, history, genealogy) -> dict:
         ages["age_mort"].append(mean(age[~split]))
         ages["part_division"].append(mean(split.astype(float)))
         ages["age_vivants"].append(mean(vie.t - vie.naissance))
-        grid[f] = np.minimum(vie.nourriture // FOOD_STEP, 7)  # niveaux de FOOD_STEP unités
+        grid[f] = np.minimum(np.round(vie.nourriture / FOOD_SAT * 255), 255)
         counts.append(len(vie))
         # une fille née à ce pas a l'état et l'action d'avant de son parent
         parent_of = dict(zip(vie.nes.tolist(), vie.parents_nes.tolist(), strict=True))
@@ -316,8 +316,8 @@ def main():
             raise SystemExit("la population rejouée n'est pas celle de l'expérience")
     data = {
         "convergence": convergence_data(rows, args.regime, args.population) if rows else None,
-        "height": w.hauteur, "width": w.largeur, "food_cap": f"{7 * FOOD_STEP:g} ou plus",
-        "food_scale": 7, "divide_at": w.division, "diffusion": w.diffusion,
+        "height": w.hauteur, "width": w.largeur, "food_cap": f"{FOOD_SAT:g}",
+        "divide_at": w.division, "diffusion": w.diffusion,
         "hiver_cout": w.hiver_cout, "energie_totale": w.energie_totale,
         "costs": {"upkeep": w.metabolisme, "eat": w.moteur, "move": w.moteur,
                   "node": w.noeud, "connexion": w.connexion},

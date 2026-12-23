@@ -186,7 +186,7 @@ table.brain td span.neg { border-color: var(--ink); color: var(--ink); border-st
         </div>
       </div>
       <ul class="legend" id="legend">
-        <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="none" stroke="var(--line)"/><rect x="4" y="11" width="11" height="3" fill="var(--food)"/></svg><span><b>Nourriture</b> de la case : barre, de 0 à <span class="food-cap">5</span> unités</span></li>
+        <li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" fill="var(--food)" opacity="0.5"/></svg><span><b>Nourriture</b> de la case : teinte verte, pleine à <span class="food-cap">10</span> unités ou plus</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--well)"/></svg><span><b>Va bien</b> : son énergie vient de monter</span></li>
         <li data-mode="etat"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="5" fill="var(--unwell)"/></svg><span><b>Va mal</b> : son énergie n'a pas monté</span></li>
         <li data-mode="famille" hidden><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><circle cx="7" cy="9" r="4" fill="#0072B2"/><circle cx="15" cy="9" r="4" fill="#E69F00"/></svg><span><b>Famille</b> : une couleur par ancêtre vivant au <span class="family-cut">pas 0</span> (au plus 7 ; gris : les autres)</span></li>
@@ -417,15 +417,17 @@ const DATA = /*DONNEES*/null;
     ctx.fillStyle = C.plate;
     ctx.fillRect(margin, margin, edge(W) - margin, edge(H) - margin);
 
-    // Cases : une barre de nourriture en bas de case.
-    const g0 = f * CELLS, barH = Math.max(2, Math.round(cs * 0.17));
+    // Cases : la nourriture en teinte verte, pleine (opacité 0,85) à DATA.food_cap unités ou plus.
+    const g0 = f * CELLS;
     ctx.fillStyle = C.food;
     for (let c = 0; c < CELLS; c++) {
-      const food = sc.grid[g0 + c] & 7;
+      const food = sc.grid[g0 + c];
       if (!food) continue;
-      const x = edge(c % W), y1 = edge(Math.floor(c / W) + 1);
-      ctx.fillRect(x + 2, y1 - barH - 1, Math.max(1, (cs - 4) * food / (DATA.food_scale || DATA.food_cap)), barH);
+      const i = c % W, j = Math.floor(c / W), x = edge(i), y = edge(j);
+      ctx.globalAlpha = 0.85 * food / 255;
+      ctx.fillRect(x, y, edge(i + 1) - x, edge(j + 1) - y);
     }
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = C.line; ctx.lineWidth = 1;
     ctx.strokeRect(margin + 0.5, margin + 0.5, edge(W) - margin - 1, edge(H) - margin - 1);
     const r = Math.max(2.4, cs * 0.25);
