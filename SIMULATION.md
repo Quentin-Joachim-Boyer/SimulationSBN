@@ -97,3 +97,12 @@ Série de référence (`modele_hiver30_50ans`, convergence à 50 ans, 0 extincti
 `2026-12-23_allegement.md`) : elle redonne le résultat 58 de l'ancien code. Régime saisons :
 avancer l'hiver 20 %, h écouté 96 % des pas d'été, perte d'hiver 0,50 ; 91 % des agents
 hibernent ; 76 % des génotypes hibernent dans le protocole, contre 0 % des fantômes.
+
+## Coût des connexions (étape 4, 23 décembre)
+
+`Monde(connexion=c)`, `run.py --connexion c` : à chaque pas, c × (somme des |w| des arcs qui
+partent des nœuds allumés, du cerveau et de perception). Calculé par `cout_du_pas`, partagé
+avec le protocole d'hibernation. Mesures `poids_genome` et `poids_fantome` : somme des |w| d'un
+génotype, pour le comparer à son fantôme. Résultat 60 : le coût élague les réseaux (jusqu'à
+−4,6 sous le fantôme à c = 0,03) sans empêcher l'hibernation, mais la plupart des populations
+meurent au premier hiver.

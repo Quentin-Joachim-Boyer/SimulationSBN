@@ -44,3 +44,43 @@ Hypothèses (seconde moitié des années) :
 3. **L'hiver tue plus** : perte d'hiver à K03 au-dessus de la référence (0,495).
 4. **Moins de nœuds allumés** : nœuds du cerveau allumés l'hiver à K03 sous la référence
    (1,33).
+
+## Résultats (séries de 16 h 00 à 16 h 09 ; analyse jusqu'à 16 h 22)
+
+K01 a convergé à 35 ans, K03 à 30 ans. Seconde moitié des années, populations vivantes à la
+fin :
+
+| | référence (c = 0) | K01 (c = 0,01) | K03 (c = 0,03) |
+|---|---|---|---|
+| extinctions, saisons | 0/24 | **8/24** | **18/24** |
+| extinctions, sans saisons | 0/24 | 0/24 | 0/24 |
+| somme des |w|, génotype − fantôme (saisons) | −0,4 (fin de série) | **−2,9** (37,1 contre 39,9 ; p = 0,0001) | **−4,6** (34,7 contre 39,2 ; p = 0,03, 6 populations) |
+| somme des |w|, génotype − fantôme (sans saisons) | +0,3 (fin de série) | **−1,5** (p < 0,0001) | **−3,6** (p < 0,0001) |
+| hibernants (simulation) | 0,91 | 0,91 | 0,94 |
+| perte d'hiver | 0,50 | 0,57 | 0,67 |
+| avancer l'hiver | 20,2 % | 21,8 % | 23,4 % |
+| h écouté l'été / l'hiver | 96 / 85 % | 94 / 79 % | 94 / 79 % |
+| nœuds du cerveau allumés l'hiver | 1,33 | 1,23 (p = 0,44) | 1,14 (p = 0,31) |
+
+**Toutes les extinctions ont lieu au premier ou au deuxième hiver** (K03 : les 18 au premier ;
+K01 : 7 au premier, 1 au deuxième), avant toute adaptation : 300 génotypes au hasard affrontent
+d'emblée un hiver de 30 pas. Dans la série de référence, déjà, certaines populations tombaient
+à 12 agents en fin de premier hiver ; un coût en plus fait basculer la plupart. La rampe,
+retirée au résultat 58 après un contrôle de viabilité de 4 populations, servait justement à
+passer ces premiers hivers : **la retirer était plus fragile que je ne l'avais vu**.
+
+Hypothèses :
+1. Des réseaux plus creux : **confirmée** : à K03, −4,6 sous le fantôme avec l'hiver (p = 0,03,
+   6 populations seulement) et −3,6 sans saisons (p < 0,0001, 24 populations) ; à K01, dans le
+   même sens et plus faiblement (−2,9 et −1,5). L'effet croît avec c.
+2. L'hibernation reste : **confirmée** chez les survivantes (0,91 à K01, 0,94 à K03) ; mais
+   elles sont 16 et 6 sur 24.
+3. L'hiver tue plus : **confirmée** (0,57 et 0,67 contre 0,50).
+4. Moins de nœuds allumés l'hiver : **non confirmée** (1,23 et 1,14 contre 1,33, écarts non
+   significatifs).
+
+**Lecture** : le coût fonctionnel élague bien les réseaux, et d'autant plus qu'il est fort, sans
+empêcher l'hibernation. Mais le monde à hiver fixe de 30 pas dès la première année est au bord
+de la viabilité pour des génotypes au hasard : avec ce coût, la plupart des populations meurent
+au premier hiver, et les comparaisons portent sur des survivantes (biais de survie). Avant
+d'aller plus loin, il faut décider comment fonder les populations (à voir avec Quentin).

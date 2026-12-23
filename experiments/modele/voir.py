@@ -102,7 +102,7 @@ class Genealogy:
                 path.append(self.parent[path[-1]])
             paths.append(path[::-1])
         common = 0
-        while all(len(p) > common and p[common] == paths[0][common] for p in paths):
+        while paths and all(len(p) > common and p[common] == paths[0][common] for p in paths):
             common += 1
         keep = common - 1 if common else 0
         index: dict[int, int] = {}
@@ -265,6 +265,11 @@ def main():
     found = sorted(run.OUT.glob(f"{stem}_*ans.csv"))
     rows = list(csv.DictReader(open(found[-1]))) if found else []
     years = args.annees or (max(int(x["annee"]) for x in rows) + 1 if rows else 40)
+    finals = {int(x["population"]): float(x["effectif_hiver"]) for x in rows
+              if x["regime"] == args.regime and int(x["annee"]) == years - 1}  # fmt: skip
+    if finals and not finals.get(args.population, 0) > 0:
+        vivantes = [r for r, v in sorted(finals.items()) if v > 0]
+        raise SystemExit(f"population {args.population} éteinte ; vivantes : {vivantes}")
     vie = run.naissance(args, args.regime, args.population)
     w = vie.monde
     steps, frames = years * w.annee, w.annee + 50
