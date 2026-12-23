@@ -1,16 +1,15 @@
-"""Le modèle courant (src/simsbn/modele.py) et le protocole d'hibernation."""
+"""Le modèle courant (src/simsbn/modele.py) : monde à énergie constante, agents."""
 
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from simsbn import hibernation as hb
-from simsbn.modele import AVANCER, Corps, K, M, Monde, Vie, mise_a_jour
+from simsbn.modele import AVANCER, INGERER, Corps, K, M, Monde, Vie, diffuser, mise_a_jour
 
 CORPS = Corps()
-# rien n'arrive ; coûts de base (le coût des connexions a son test)
-VIDE = Monde(apport=0.0, saisons=False, connexion=0.0)
+# coûts de base (le coût des connexions et l'hiver ont leur test), rien ne diffuse
+VIDE = Monde(saisons=False, connexion=0.0, diffusion=0.0)
 
 
 def vie(monde=VIDE, corps=CORPS, n=50, seed=0, **kw):
@@ -84,8 +83,8 @@ def test_repas_partage_et_case_videe():
     v.nourriture[5] = 5
     e0 = v.energie.copy()
     v.step()
-    assert np.allclose(v.energie, e0 + 4.0 * 5 / 2 - 2.0) and v.nourriture[5] == 0
-    assert v.servi.all()
+    assert np.allclose(v.energie, e0 + 5 / 2 - 2.0)  # une unité de nourriture vaut 1
+    assert np.isclose(v.nourriture[5], 4.0) and v.servi.all()  # la case vidée, puis les dépôts
 
 
 def test_division_fantome_et_mutation():
@@ -120,16 +119,60 @@ def test_le_fantome_ne_change_rien():
     assert np.array_equal(a.energie, b.energie)
 
 
-def test_saisons_hiver_vide_et_mesure_h():
-    w = Monde(ete=5, hiver=3, rampe=0, apport=1e6)
-    v = vie(monde=w, n=5)
-    for t in range(8):
+def test_hiver_multiplie_les_depenses():
+    """Cerveau, perceptions et moteurs éteints : seul le métabolisme, 1 l'été, 2 l'hiver."""
+    w = replace(VIDE, saisons=True, ete=5, hiver=3, hiver_cout=2.0)
+    for monde, attendu in ((w, 50 - 5 - 3 * 2.0), (replace(w, saisons=False), 50 - 8)):
+        v = vie(monde=monde, n=5)
+        v.genome[:] = 0
+        v.cerveau[:], v.perception[:], v.moteurs[:] = 0, 0, 0
+        for _ in range(8):
+            v.step()
+        assert np.allclose(v.energie, attendu)
+
+
+def test_diffusion():
+    w = Monde(hauteur=4, largeur=5, diffusion=0.2)
+    f = np.zeros(w.cases)
+    f[0] = 10.0  # case (0, 0) : ses voisines, par le tore, sont (1, 0), (3, 0), (0, 1), (0, 4)
+    g = diffuser(w, f).reshape(4, 5)
+    assert np.isclose(g[0, 0], 8.0) and np.isclose(g.sum(), 10.0)
+    assert all(np.isclose(g[i, j], 0.5) for i, j in ((1, 0), (3, 0), (0, 1), (0, 4)))
+
+
+def test_depot_puis_diffusion_avant_le_repas():
+    """Un sédentaire seul : sa dépense est déposée sur sa case et diffuse avant qu'il la
+    reprenne au pas suivant."""
+    w = Monde(diffusion=0.1, saisons=False, energie_totale=50.0)
+    v = vie(monde=w, n=1)
+    v.genome[:] = 0
+    v.genome[0, K, K] = v.genome[0, K, K + 3 + INGERER] = 1  # c1 s'entretient, commande ingérer
+    v.cerveau[:] = [[1, 0, 0]]
+    v.perception[:] = 0
+    v.moteurs[:] = [[1, 0, 0, 0]]
+    cout = 1 + 1 + 0.1 + 0.03 * 2
+    v.step()
+    assert np.isclose(v.energie[0], 50 - cout) and np.isclose(v.nourriture[v.case[0]], cout)
+    v.step()
+    assert np.isclose(v.energie[0], 50 - cout + 0.9 * cout - cout)
+    assert np.isclose(v.energie_du_monde(), 50.0)
+
+
+def test_bilan_d_energie_exact():
+    """L'énergie des agents et des cases ne change pas, pas après pas, avec morts (qui déposent
+    ce qu'il leur restait), divisions et hivers."""
+    w = Monde(ete=20, hiver=10)
+    v = vie(monde=w, n=300)
+    v.energie[:30] = 0.5  # quelques agents meurent au premier pas
+    total = v.energie_du_monde()
+    morts = naissances = 0
+    for _ in range(300):
         v.step()
-        assert (v.nourriture == 0).all() == (t >= 5)
-    sans = vie(monde=replace(w, saisons=False), n=5)
-    for _ in range(8):
-        sans.step()
-    assert (sans.nourriture == 5).sum() > 0  # la nourriture arrive aussi l'« hiver »
+        morts += len(v.finis) - len(v.nes) // 2
+        naissances += len(v.nes) // 2
+        assert np.isclose(v.energie_du_monde(), total, rtol=1e-12)
+        assert (v.nourriture >= 0).all() and (v.energie > 0).all()
+    assert morts > 30 and naissances > 0
 
 
 def test_calendrier_et_rampe():
@@ -145,11 +188,11 @@ def test_calendrier_et_rampe():
     fixe = Monde(ete=5, hiver=3, rampe=0)
     assert [fixe.est_ete(t) for t in range(9)] == [1, 1, 1, 1, 1, 0, 0, 0, 1]
     with pytest.raises(ValueError):
-        Monde(hiver=5, hiver_depart=10)
+        Monde(hiver=5, hiver_depart=10, rampe=1)
 
 
 def test_hibernants_dans_la_simulation():
-    w = Monde(ete=5, hiver=6, rampe=0, apport=0.0)
+    w = replace(VIDE, saisons=True, ete=5, hiver=6)  # personne ne meurt en 10 pas
     v = vie(monde=w, n=20)
     for _ in range(10):
         v.moteurs[:10] = 0  # la moitié n'agit pas l'hiver
@@ -158,26 +201,6 @@ def test_hibernants_dans_la_simulation():
         v.moteurs[10:, AVANCER] = 1  # l'autre moitié avance à chaque pas (sans manger)
         v.step()
     assert v.pas_hiver.max() == 3 and v.hibernants() == 0.5
-
-
-@pytest.mark.parametrize("connexion", [0.0, 0.03])
-def test_protocole_contre_la_simulation(connexion):
-    """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille, ni mort ni
-    division ; un agent qui a partagé une case (son repas, donc e, diffère) est écarté ensuite."""
-    corps = CORPS
-    w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, rampe=0, division=1e9,
-              connexion=connexion)  # fmt: skip
-    rng = np.random.default_rng(4)
-    v = Vie(corps.aleatoire(rng, 100), w, corps, rng)
-    v.cerveau, v.perception, v.moteurs = hb.depart(corps, v.genome, v.cerveau)
-    attendu = hb.simuler(corps, w, v.genome, v.cerveau, v.perception, v.moteurs,
-                         hb.calendrier(w))  # fmt: skip
-    seul = np.ones(len(v), dtype=bool)
-    for t in range(len(attendu)):
-        assert np.array_equal(v.moteurs[seul], attendu[t][seul]), t
-        v.step()
-        seul &= np.bincount(v.case, minlength=w.cases)[v.case] == 1
-    assert seul.sum() >= 50
 
 
 def test_une_population_eteinte_le_reste():
@@ -191,7 +214,8 @@ def test_une_population_eteinte_le_reste():
     import run
 
     args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, graine=0,
-                              connexion=Monde.connexion)  # fmt: skip
+                              connexion=Monde.connexion, energie=Monde.energie_totale,
+                              diffusion=Monde.diffusion, hiver_cout=Monde.hiver_cout)  # fmt: skip
     vie = run.naissance(args, "saisons", 0)
     vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
     vie.moteurs[:] = 0

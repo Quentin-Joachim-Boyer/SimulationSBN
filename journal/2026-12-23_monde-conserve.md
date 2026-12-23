@@ -92,3 +92,82 @@ pluripotence fonctionnelle à sélectionner : ce serait à corriger avant les s�
 
 Si l'hypothèse 3 est confirmée, ce monde n'offre pas de conduite saisonnière à sélectionner : je
 ne lancerai pas de série d'évolution complète avant d'en parler avec Quentin.
+
+## Résultats des essais (20 h 54 à 21 h 00)
+
+**1. Bilan** : exact (test `test_bilan_d_energie_exact` : 300 pas, morts et divisions, énergie
+du monde constante à 10⁻¹² près) ; dépôt puis diffusion avant le repas vérifiés sur un
+sédentaire seul (`test_depot_puis_diffusion_avant_le_repas`). Le protocole d'hibernation et ses
+tests sont retirés (66 tests en 4 s).
+
+**2. Énergie totale** (8 populations par régime, 40 ans, d = 0,1, f = 2, hiver fixe de 30 pas,
+moyennes des années 20 à 39) :
+
+| énergie totale | fin d'été (saisons) | fin d'hiver | sans saisons | naissances par agent et par an | énergie sur les cases | avancer été / hiver |
+|---|---|---|---|---|---|---|
+| 17 000 | 236 | 219 | 249 | 0,11 | 37 % | 44 / 32 % |
+| **19 000** | **274** | 252 | 287 | 0,12 | 36 % | 41 / 34 % |
+| 21 000 | 311 | 290 | 323 | 0,12 | 33 % | 39 / 28 % |
+
+Aucune extinction, sans rampe. Par la règle écrite avant : **19 000** (la plus petite qui donne
+au moins 250 agents en fin d'été) ; **hiver fixe** de 30 pas (la rampe n'est pas nécessaire).
+Le renouvellement est lent : environ 0,12 division par agent et par an, 22 à 25 générations en
+40 ans (G0 : 72 générations en 45 ans).
+
+**3. Agents construits à la main** (`experiments/conserve/a_la_main.py` ; 4 populations, 60 ans,
+sans mutation ; part de chaque type) :
+
+| | année 10 | année 30 | année 60 | naissances |
+|---|---|---|---|---|
+| d = 0,1, sans saisons | S 0,38, Y 0,31, P 0,20 | S 0,36, Y 0,59 | **Y 0,83**, S 0,17 | 0,041 |
+| d = 0,1, saisons | S 0,43, X 0,47 | X 0,74, S 0,26 | **X 0,93**, S 0,07 | 0,071 |
+| d = 0,5, sans saisons | Y 0,65 | Y 1,00 | **Y 1,00** | 0,076 |
+| d = 0,5, saisons | X 0,80 | X 1,00 | **X 1,00** | 0,090 |
+
+V (toujours en mouvement) et P (un repas sur deux) disparaissent partout.
+
+Hypothèses :
+1. Bilan exact : **confirmée**.
+2. Environ 250 agents sans extinction ni rampe : **confirmée** (19 000).
+3. **Réfutée** : l'immobilité ne gagne pas, et P perd. Avec l'hiver, **X** (vagabond l'été,
+   immobile l'hiver) l'emporte : ce monde sélectionne une conduite qui change avec la saison.
+   Sans saisons, **Y** gagne : h suit toujours le calendrier, et Y s'en sert comme d'une horloge
+   pour bouger un tiers du temps ; bouger une partie du temps bat l'immobilité comme le
+   mouvement permanent.
+4. Pas de gel : **confirmée** pour les génotypes au hasard (0,12) et pour trois essais sur
+   quatre des types construits ; d = 0,1 sans saisons donne 0,041, sous le seuil de 0,05.
+
+**Pourquoi le raisonnement était faux** : il supposait un monde bien mélangé, où un immobile
+reçoit de ses voisines le niveau moyen u. Mais un immobile qui vide sa case à chaque pas en fait
+un puits : la diffusion vide les cases autour de lui, et ce qui lui arrive est bien plus bas que
+la moyenne. Un agent qui bouge de temps en temps quitte la zone qu'il a vidée et retrouve des
+cases au niveau moyen. L'hiver, tout coûte deux fois plus, y compris avancer, et rester devient
+meilleur ; d'où X. Le raisonnement en champ moyen ne vaut pas ici : c'est l'appauvrissement
+local qui donne une raison de bouger.
+
+**Conséquence pour le modèle nul** : sans saisons, h n'est plus inutile, il sert d'horloge.
+« Sans saisons » reste le nul de la **direction** de la conduite (s'arrêter l'hiver), pas de
+l'écoute de h. Un nul où h ne dit rien du tout (h toujours à 0, ou au hasard) serait à discuter
+avec Quentin.
+
+**Mesure ajustée** : `reflexe_h` devient la part des génotypes dont l'arc h → avancer est
+négatif (au hasard : 2/5) ; la conduite d'hiver attendue est de rester sur place, pas
+d'arrêter de manger.
+
+## Série E0 (écrite avant, 21 h 00)
+
+Le monde à énergie constante (énergie totale 19 000, d = 0,1, f = 2, hiver fixe de 30 pas, été
+de 60 pas, 32 × 32), réflexes et coût des connexions 0,03 ; 24 populations par régime,
+`--arret` (au plus 100 ans). Modèles nuls : sans saisons (direction de la conduite), fantôme
+(poids, arc h → avancer).
+
+Hypothèses :
+1. **Viabilité** : au plus 1 extinction sur 24 avec l'hiver.
+2. **Conduite saisonnière** : avancer l'été − avancer l'hiver d'au moins 10 points avec l'hiver,
+   et plus grand que sans saisons (p < 0,01).
+3. **Par h** : l'arc h → avancer est négatif chez une part des génotypes plus grande que chez
+   le fantôme (p < 0,01) avec l'hiver ; sans saisons, pas de sens préféré (horloge utilisable
+   dans les deux sens).
+4. **Renouvellement** : au moins 0,05 division par agent et par an.
+5. **Convergence** : la série peut ne pas converger en 100 ans (évolution lente, environ 0,6
+   génération par an) ; noté sans être une réfutation.

@@ -1,21 +1,24 @@
 """Le modèle courant (journal 2026-12-23_allegement ; SIMULATION.md).
 
-Un monde en grille torique où la nourriture arrive l'été et disparaît l'hiver ; des agents
-dont le cerveau est un SBN de ``n`` nœuds. À chaque pas du milieu, un pas d'agent :
+Un monde en grille torique à énergie constante (journal 2026-12-23_monde-conserve) : ce qu'un
+agent dépense est déposé sur sa case, puis diffuse ; manger reprend ce qui est posé sur une
+case. L'hiver, toutes les dépenses sont multipliées. Des agents dont le cerveau est un SBN de
+``n`` nœuds. À chaque pas du milieu, un pas d'agent :
 
 - deux perceptions, e et h, sont des nœuds que le cerveau allume ou éteint (un nœud de
   perception s'allume si la somme de ce que le cerveau lui envoie est strictement positive) ;
   allumée, une perception pèse sur le cerveau par ses arcs, poids × mesure ; éteinte, elle ne
-  pèse rien. e mesure la variation d'énergie du pas, rapportée au plus que le monde donne en un
-  pas (signée : négative quand l'énergie baisse) ; h mesure la saison (1 l'hiver, 0 l'été) ;
+  pèse rien. e mesure la variation d'énergie du pas, rapportée à ``Monde.echelle_e`` (signée :
+  négative quand l'énergie baisse) ; h mesure la saison (1 l'hiver, 0 l'été) ;
 - quatre moteurs, ingérer, avancer, tourner à droite, tourner à gauche, lisent le cerveau
   d'avant la mise à jour : l'action décidée à un pas se fait au pas suivant ;
 - ingérer prend toute la nourriture de la case, partagée à parts égales entre ceux qui y
   mangent au même pas ;
 - un pas coûte le métabolisme, plus chaque moteur allumé, plus chaque nœud du cerveau ou de
   perception allumé, plus ses connexions qui servent (|w| de chaque arc qui part d'un nœud
-  allumé, fois ``Monde.connexion``) ; un agent meurt à 0 et se divise au seuil ; à la
-  division, les deux copies mutent, chaque poids avec la probabilité ``TAUX``.
+  allumé, fois ``Monde.connexion``), fois ``Monde.hiver_cout`` l'hiver ; la dépense est
+  déposée sur la case ; un agent meurt à 0 et se divise au seuil ; à la division, les deux
+  copies mutent, chaque poids avec la probabilité ``TAUX``.
 
 Chaque agent porte aussi un **génotype fantôme** : copié et muté comme le sien, jamais lu. Il a
 la généalogie de la population sans être sélectionné : c'est le modèle nul des mesures qui
@@ -44,35 +47,34 @@ CAPS = np.array([[-1, 0], [0, 1], [1, 0], [0, -1]])  # nord, est, sud, ouest (se
 
 @dataclass(frozen=True)
 class Monde:
-    """Règles du monde. Énergies décimales ; une unité de nourriture vaut ``gain``.
+    """Règles du monde. Énergies décimales ; la nourriture est comptée en énergie.
 
-    Le calendrier (``ete`` pas d'été puis un hiver, l'année commençant par l'été) règle
-    toujours la mesure h ; avec ``saisons=False``, la nourriture arrive aussi l'hiver : h ne
-    dit alors rien d'utile (modèle nul de la saison). Les hivers sont progressifs : celui de
-    l'année k dure min(``hiver``, ``hiver_depart`` + ``rampe`` × k) pas (``rampe=0`` : toujours
-    ``hiver``), pour que des génotypes au hasard passent les premiers hivers (résultat 60).
-    L'été dure juste le temps que la population retrouve son plateau (journal
-    2026-12-23_rampe-ete).
+    L'énergie totale (agents et cases) est fixée au départ et ne change plus : chaque dépense
+    est déposée sur la case de l'agent ; à chaque pas, chaque case garde 1 − ``diffusion`` de
+    ce qu'elle porte et en donne ``diffusion`` / 4 à chacune de ses quatre voisines, avant les
+    repas (un dépôt diffuse donc avant de pouvoir être mangé). Le calendrier (``ete`` pas d'été
+    puis un hiver, l'année commençant par l'été) règle la mesure h ; l'hiver, toutes les
+    dépenses sont multipliées par ``hiver_cout`` ; avec ``saisons=False``, elles ne le sont
+    pas, et h ne dit rien d'utile (modèle nul de la saison). Hivers progressifs si ``rampe`` >
+    0 : celui de l'année k dure min(``hiver``, ``hiver_depart`` + ``rampe`` × k) pas.
     """
 
-    # 64 × 64 : environ un agent pour quatre cases, pour mieux voir (Quentin, 23 décembre ;
-    # journal 2026-12-23_grille-64) ; l'effectif reste vers 1000 (apport × gain / coût d'un pas)
-    hauteur: int = 64
-    largeur: int = 64
-    apport: float = 800.0  # unités par pas d'été sur tout le monde (Poisson, au hasard des cases)
-    plafond: int = 5  # nourriture maximale d'une case
-    gain: float = 4.0
+    hauteur: int = 32
+    largeur: int = 32
+    energie_totale: float = 19_000.0  # agents et cases ; vers 270 agents l'été (essai du 23 déc.)
+    diffusion: float = 0.1  # part de ce que porte une case qui passe aux voisines à chaque pas
+    hiver_cout: float = 2.0  # l'hiver, toutes les dépenses sont multipliées par ce facteur
+    echelle_e: float = 20.0  # m_e = variation d'énergie du pas / echelle_e, bornée à [−1, 1]
     metabolisme: float = 1.0  # coût de base d'un pas
     moteur: float = 1.0  # coût de chaque moteur allumé
     noeud: float = 0.1  # coût de chaque nœud du cerveau ou de perception allumé
-    # coût fonctionnel des connexions (Quentin, 23 décembre ; journal 2026-12-23_cout-connexions) :
-    # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception) ; 0,03
-    # depuis le résultat 64 (journal 2026-12-23_connexions-modele)
+    # coût fonctionnel des connexions (journaux 2026-12-23_cout-connexions et _connexions-modele) :
+    # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception)
     connexion: float = 0.03
     division: float = 100.0  # seuil de division (énergie de départ : la moitié)
     ete: int = 60
     hiver: int = 30
-    rampe: int = 1
+    rampe: int = 0
     hiver_depart: int = 10
     saisons: bool = True
 
@@ -80,6 +82,8 @@ class Monde:
         rampe_ok = not self.rampe or 1 <= self.hiver_depart <= self.hiver
         if self.rampe < 0 or self.ete < 1 or not rampe_ok:
             raise ValueError("rampe ≥ 0 ; été d'au moins un pas ; 1 ≤ hiver_depart ≤ hiver")
+        if not 0 <= self.diffusion <= 1 or self.hiver_cout <= 0:
+            raise ValueError("diffusion dans [0, 1] ; hiver_cout > 0")
 
     @property
     def cases(self) -> int:
@@ -107,11 +111,6 @@ class Monde:
                 return k, t - debut
             debut, k = debut + longueur, k + 1
         return k + (t - debut) // self.annee, (t - debut) % self.annee
-
-    @property
-    def plein(self) -> float:
-        """Le plus que le monde donne en un pas : une case pleine, mangée seul."""
-        return self.gain * self.plafond
 
     def est_ete(self, t: int) -> bool:
         return self.instant(t)[1] < self.ete
@@ -180,8 +179,15 @@ def cout_du_pas(monde: Monde, corps: Corps, genome, cerveau, perception, moteurs
 
 
 def mesure_e(monde: Monde, variation: np.ndarray) -> np.ndarray:
-    """m_e : la variation d'énergie du pas, divisée par le plus que le monde donne, signée."""
-    return np.clip(variation / monde.plein, -1.0, 1.0)
+    """m_e : la variation d'énergie du pas, divisée par ``echelle_e``, signée."""
+    return np.clip(variation / monde.echelle_e, -1.0, 1.0)
+
+
+def diffuser(monde: Monde, nourriture: np.ndarray) -> np.ndarray:
+    """Un pas de diffusion : chaque case garde 1 − d et donne d / 4 à chaque voisine."""
+    g = nourriture.reshape(monde.hauteur, monde.largeur)
+    voisines = np.roll(g, 1, 0) + np.roll(g, -1, 0) + np.roll(g, 1, 1) + np.roll(g, -1, 1)
+    return ((1 - monde.diffusion) * g + monde.diffusion / 4 * voisines).ravel()
 
 
 # Tableaux par agent, filtrés aux morts et copiés aux divisions (dans cet ordre).
@@ -200,7 +206,7 @@ class Vie:
     départ), ``generation``, ``mutations`` (portées par la lignée), ``naissance`` (pas),
     ``mesure`` (m_e du dernier pas), ``va_bien`` (l'énergie a monté), ``servi`` (a mangé
     quelque chose), ``moteurs_hiver`` et ``pas_hiver`` (moteurs allumés et pas comptés depuis
-    le 3e pas de l'hiver en cours). ``nourriture`` : une valeur par case.
+    le 3e pas de l'hiver en cours). ``nourriture`` : l'énergie posée sur chaque case.
     """
 
     def __init__(self, genome, monde: Monde, corps: Corps, rng: np.random.Generator,
@@ -229,7 +235,10 @@ class Vie:
         self.servi = np.zeros(n, dtype=bool)
         self.moteurs_hiver = np.zeros(n)
         self.pas_hiver = np.zeros(n, dtype=np.int64)
-        self.nourriture = np.full(monde.cases, monde.plafond, dtype=np.int64)
+        reste = monde.energie_totale - self.energie.sum()
+        if reste < 0:
+            raise ValueError("énergie totale plus petite que celle des agents au départ")
+        self.nourriture = np.full(monde.cases, reste / monde.cases)  # le reste, également
         self.t = 0
         # au dernier pas : agents nés (les deux filles) et leur parent, agents finis
         self.nes = self.parents_nes = self.finis = np.zeros(0, dtype=np.int64)
@@ -254,6 +263,10 @@ class Vie:
         self._remise_a_zero()
         return out
 
+    def energie_du_monde(self) -> float:
+        """Énergie des agents et des cases : constante (aux arrondis près)."""
+        return float(self.energie.sum() + self.nourriture.sum())
+
     def hibernants(self) -> float:
         """Part des agents comptés cet hiver qui ont gardé au plus 0,5 moteur allumé en moyenne
         (à appeler au dernier pas de l'hiver)."""
@@ -263,7 +276,7 @@ class Vie:
         return float(np.mean(self.moteurs_hiver[compte] / self.pas_hiver[compte] <= 0.5))
 
     def step(self) -> None:
-        w, corps, rng = self.monde, self.corps, self.rng
+        w, corps = self.monde, self.corps
         n = len(self)
         ete = w.est_ete(self.t)
         s = int(ete)
@@ -285,13 +298,8 @@ class Vie:
                 self.moteurs_hiver += act.sum(axis=1)
                 self.pas_hiver += 1
 
-        # 1. Le milieu : l'hiver vide les cases ; l'été (ou toute l'année sans saisons),
-        #    l'apport arrive au hasard des cases, plafonné.
-        if w.saisons and not ete:
-            self.nourriture[:] = 0
-        else:
-            arrivees = rng.poisson(w.apport / w.cases, size=w.cases)
-            self.nourriture = np.minimum(self.nourriture + arrivees, w.plafond)
+        # 1. Le milieu : diffusion (les dépôts du pas précédent compris).
+        self.nourriture = diffuser(w, self.nourriture)
 
         # 2. Déplacement : les virages (qui s'annulent ensemble), puis l'avance dans le cap.
         self.cap = (self.cap + act[:, DROITE] - act[:, GAUCHE]) % len(CAPS)
@@ -306,13 +314,18 @@ class Vie:
         qui = np.flatnonzero(act[:, INGERER])
         if len(qui):
             ou = self.case[qui]
-            gains[qui] = w.gain * self.nourriture[ou] / np.bincount(ou, minlength=w.cases)[ou]
+            gains[qui] = self.nourriture[ou] / np.bincount(ou, minlength=w.cases)[ou]
             self.nourriture[ou] = 0
 
-        # 4. Énergie et mesures, puis le cerveau (sur l'état pendant le pas).
+        # 4. Dépense (× hiver_cout l'hiver), déposée sur la case ; au plus ce que l'agent a.
+        #    Puis les mesures et le cerveau (sur l'état pendant le pas).
         cout = cout_du_pas(w, corps, self.genome, self.cerveau, self.perception, act)
+        if w.saisons and not ete:
+            cout = cout * w.hiver_cout
+        paye = np.minimum(cout, self.energie + gains)
+        np.add.at(self.nourriture, self.case, paye)
         variation = gains - cout
-        self.energie = self.energie + variation
+        self.energie = self.energie + gains - paye
         self.va_bien, self.servi = variation > 0, gains > 0
         self.mesure = mesure_e(w, variation)
         mesures = np.stack([self.mesure, np.full(n, 0.0 if ete else 1.0)], axis=1)

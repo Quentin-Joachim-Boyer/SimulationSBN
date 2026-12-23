@@ -1,12 +1,13 @@
 """Séries d'évolution du modèle courant (SIMULATION.md ; journal 2026-12-23_allegement).
 
-Deux régimes : « saisons » (la nourriture disparaît l'hiver) et « sans saisons » (elle arrive
-toute l'année ; h suit quand même le calendrier, il ne dit donc rien : modèle nul de la
+Deux régimes : « saisons » (l'hiver, toutes les dépenses sont multipliées) et « sans saisons »
+(elles ne le sont pas ; h suit quand même le calendrier, il ne dit donc rien : modèle nul de la
 saison). Dans chaque population, le génotype fantôme sert de modèle nul aux mesures portant sur
-un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
+un génotype (somme des |w|, réflexe d'hiver). Une ligne par population et par année.
 
-    PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 1]
-        [--noeud 0.1] [--connexion 0.03] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
+    PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 0]
+        [--energie 19000] [--diffusion 0.1] [--hiver-cout 2] [--noeud 0.1] [--connexion 0.03]
+        [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
 from __future__ import annotations
@@ -20,18 +21,17 @@ from pathlib import Path
 
 import numpy as np
 
-from simsbn import hibernation as hb
-from simsbn.modele import AVANCER, INGERER, Corps, K, Monde, Vie
+from simsbn.modele import AVANCER, Corps, K, Monde, Vie
 
 OUT = Path(__file__).resolve().parent / "out"
 REGIMES = ("saisons", "sans saisons")
 SAISONS = ("ete", "hiver")
 COMPTES = ("mange", "avance", "tourne", "ecoute_e", "ecoute_h", "noeuds")
-MESURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "hibernants", "hiberne_genome",
-           "hiberne_fantome", "poids_genome", "poids_fantome", "reflexe_h_genome",
+MESURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "hibernants", "naissances",
+           "energie_cases", "poids_genome", "poids_fantome", "reflexe_h_genome",
            "reflexe_h_fantome", "generation",
            *[f"{c}_{s}" for c in COMPTES for s in SAISONS]]  # fmt: skip
-SUIVIES = ["perte_hiver", "hibernants", "avance_hiver", "ecoute_h_ete"]  # arrêt à la convergence
+SUIVIES = ["perte_hiver", "avance_ete", "avance_hiver", "ecoute_h_ete"]  # arrêt à la convergence
 POPULATION = 300  # agents au départ, génotypes au hasard
 
 
@@ -40,6 +40,12 @@ def nom(args) -> str:
     out = f"modele_ete{args.ete}_hiver{args.hiver}" + (f"_rampe{args.rampe}" if args.rampe else "")
     if args.noeud != Monde.noeud:
         out += f"_noeud{args.noeud:g}"
+    if args.energie != Monde.energie_totale:
+        out += f"_energie{args.energie:g}"
+    if args.diffusion != Monde.diffusion:
+        out += f"_diffusion{args.diffusion:g}"
+    if args.hiver_cout != Monde.hiver_cout:
+        out += f"_cout{args.hiver_cout:g}"
     if args.connexion != Monde.connexion:
         out += f"_connexion{args.connexion:g}"
     return out + (f"_graine{args.graine}" if args.graine else "")
@@ -47,7 +53,8 @@ def nom(args) -> str:
 
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
     w = Monde(ete=args.ete, hiver=args.hiver, rampe=args.rampe, noeud=args.noeud,
-              connexion=args.connexion)  # fmt: skip
+              connexion=args.connexion, energie_totale=args.energie, diffusion=args.diffusion,
+              hiver_cout=args.hiver_cout)  # fmt: skip
     corps = Corps()
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
@@ -59,33 +66,37 @@ def naissance(args, regime: str, r: int) -> Vie:
 
 
 def reflexe_h(genome) -> float:
-    """Part des génotypes dont les arcs h → ingérer et h → avancer sont négatifs."""
+    """Part des génotypes dont l'arc h → avancer est négatif (au hasard : 2/5) : rester sur
+    place l'hiver par un réflexe (journal 2026-12-23_monde-conserve)."""
     n = genome.shape[1] - K - 4
-    return float(((genome[:, 1, K + n + INGERER] < 0) & (genome[:, 1, K + n + AVANCER] < 0)).mean())
+    return float((genome[:, 1, K + n + AVANCER] < 0).mean())
 
 
 def une_annee(vie: Vie) -> list[float]:
     """Un été puis un hiver ; les mesures de l'année (NaN après une extinction)."""
     w = vie.monde
-    effectifs = []
+    effectifs, divisions, pas_agents, pas = [], 0, 0, 0
     for duree in (w.ete, w.duree_hiver(w.instant(vie.t)[0])):
         for _ in range(duree):
             if len(vie):
+                pas_agents += len(vie)
+                pas += 1
                 vie.step()
+                divisions += len(vie.nes) // 2
         effectifs.append(len(vie))
     if not len(vie):
         return [float(effectifs[0]), 0.0] + [np.nan] * (len(MESURES) - 2)
     st = vie.stats()
-    genome = hb.hibernent(vie.corps, w, vie.genome, vie.cerveau).mean()
-    fantome = hb.hibernent(vie.corps, w, vie.fantome, vie.cerveau).mean()
     valeurs = {
         "effectif_ete": effectifs[0], "effectif_hiver": effectifs[1],
         "perte_hiver": 1 - effectifs[1] / effectifs[0], "hibernants": vie.hibernants(),
-        "hiberne_genome": genome, "hiberne_fantome": fantome,
-        # somme des |w| d'un génotype (33 poids), moyenne sur les agents
+        # divisions par agent et par an (le renouvellement) ; part de l'énergie posée sur les cases
+        "naissances": divisions / (pas_agents / pas),
+        "energie_cases": vie.nourriture.sum() / vie.energie_du_monde(),
+        # somme des |w| d'un génotype (41 poids), moyenne sur les agents
         "poids_genome": np.abs(vie.genome).sum(axis=(1, 2)).mean(),
         "poids_fantome": np.abs(vie.fantome).sum(axis=(1, 2)).mean(),
-        # réflexe d'hiver : arcs h → ingérer et h → avancer tous deux négatifs (au hasard : 0,16)
+        # réflexe d'hiver : arc h → avancer négatif (au hasard : 0,4)
         "reflexe_h_genome": reflexe_h(vie.genome), "reflexe_h_fantome": reflexe_h(vie.fantome),
         "generation": vie.generation.mean(), **st,
     }  # fmt: skip
@@ -128,11 +139,17 @@ def main():
     parser.add_argument("--ete", type=int, default=Monde.ete, help="durée de l'été (pas)")
     parser.add_argument("--hiver", type=int, default=Monde.hiver, help="durée de l'hiver (pas)")
     parser.add_argument("--rampe", type=int, default=Monde.rampe,
-                        help="pas d'hiver ajoutés par an, depuis 10 (0 : fixe)")  # fmt: skip
+                        help="pas d'hiver ajoutés par an, depuis 10 (0 : hiver fixe)")  # fmt: skip
     parser.add_argument("--noeud", type=float, default=Monde.noeud,
                         help="coût d'un nœud allumé (un moteur coûte 1)")  # fmt: skip
     parser.add_argument("--connexion", type=float, default=Monde.connexion,
                         help="coût par |w| des arcs partant d'un nœud allumé")  # fmt: skip
+    parser.add_argument("--energie", type=float, default=Monde.energie_totale,
+                        help="énergie totale du monde (agents et cases)")  # fmt: skip
+    parser.add_argument("--diffusion", type=float, default=Monde.diffusion,
+                        help="part de chaque case qui passe aux voisines à chaque pas")  # fmt: skip
+    parser.add_argument("--hiver-cout", type=float, default=Monde.hiver_cout,
+                        help="facteur des dépenses l'hiver")  # fmt: skip
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")
     parser.add_argument("--arret", action="store_true", help="jusqu'à la convergence")
