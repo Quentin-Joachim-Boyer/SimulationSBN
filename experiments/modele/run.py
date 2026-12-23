@@ -6,7 +6,8 @@ saison). Dans chaque population, le génotype fantôme sert de modèle nul aux m
 un génotype (somme des |w|, réflexe d'hiver). Une ligne par population et par année.
 
     PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 0]
-        [--energie 19000] [--diffusion 0.1] [--hiver-cout 2] [--noeud 0.1] [--connexion 0.03]
+        [--energie 19000] [--diffusion 0.1] [--hiver-cout 2] [--division 100] [--noeud 0.1]
+        [--connexion 0.03]
         [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
@@ -46,6 +47,8 @@ def nom(args) -> str:
         out += f"_diffusion{args.diffusion:g}"
     if args.hiver_cout != Monde.hiver_cout:
         out += f"_cout{args.hiver_cout:g}"
+    if args.division != Monde.division:
+        out += f"_division{args.division:g}"
     if args.connexion != Monde.connexion:
         out += f"_connexion{args.connexion:g}"
     return out + (f"_graine{args.graine}" if args.graine else "")
@@ -54,7 +57,7 @@ def nom(args) -> str:
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
     w = Monde(ete=args.ete, hiver=args.hiver, rampe=args.rampe, noeud=args.noeud,
               connexion=args.connexion, energie_totale=args.energie, diffusion=args.diffusion,
-              hiver_cout=args.hiver_cout)  # fmt: skip
+              hiver_cout=args.hiver_cout, division=args.division)  # fmt: skip
     corps = Corps()
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
@@ -150,6 +153,8 @@ def main():
                         help="part de chaque case qui passe aux voisines à chaque pas")  # fmt: skip
     parser.add_argument("--hiver-cout", type=float, default=Monde.hiver_cout,
                         help="facteur des dépenses l'hiver")  # fmt: skip
+    parser.add_argument("--division", type=float, default=Monde.division,
+                        help="seuil de division (énergie de départ : la moitié)")  # fmt: skip
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")
     parser.add_argument("--arret", action="store_true", help="jusqu'à la convergence")
