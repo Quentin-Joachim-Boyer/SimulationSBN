@@ -1,0 +1,74 @@
+# 2026-12-23 — Un pas d'agent par action, perceptions commandées par le cerveau (étape 1)
+
+Branche `perception-commandee` (depuis `soeurs`).
+
+## Décisions de Quentin (23 décembre, 10 h 47 à 11 h 14)
+
+- La forte dépendance des comportements à k et à d (k pair ou impair) n'est pas souhaitable :
+  revenir à **un pas d'agent par action** (k = 1). La latence qui en découle (ce qui arrive au
+  pas t touche le cerveau à t + 1, les moteurs à t + 2) est acceptée pour l'instant ; un lien
+  direct perception → moteur (réflexes) sera à penser plus tard.
+- **Le cerveau boucle sur ses perceptions** : les nœuds de perception sont allumés ou éteints
+  par le cerveau, et leurs arcs vers le cerveau sont **pondérés par la mesure du milieu**. Ce
+  n'est pas réintégrer le capteur dans le cerveau : le monde n'écrit l'état d'aucun nœud, il
+  module des poids. La mesure graduée viendra à l'étape 3 ; la fonction qui transforme une
+  mesure en poids doit faire le moins d'hypothèses possible (proposition de Claude : linéaire,
+  normalisée par le maximum que le monde donne).
+- **Pas de règle particulière pour l'état nul** : l'asymétrie entre allumé et éteint est gardée
+  (un cerveau éteint ne peut pas ouvrir ses perceptions, le monde ne peut pas le réveiller).
+- Plus tard, des coûts plus unifiés (un coût par nœud allumé, peut-être selon les poids) :
+  étape 2.
+- Ordre convenu : (1) k = 1 et perceptions commandées, mesure binaire, coûts actuels ; (2) coût
+  par nœud allumé ; (3) mesure graduée ; (4) coût des connexions, arcs réflexes. Le signal
+  d'hiver est gardé en impulsion à l'étape 1 (il change de sens : l'agent ne le capte que si
+  son nœud h est allumé au bon pas) ; à l'étape 2, une mesure continue de la saison sera
+  proposée.
+
+## Règle de l'étape 1 (`Corps(perception_commandee=True)`, `run.py --commandee`)
+
+Nœuds : perceptions e (et h), cerveau c1 … cn, moteurs. À chaque pas du milieu (k = 1) :
+
+- mesures m_e (1 si l'énergie a monté au pas précédent, sinon 0) et m_h (1 au premier pas de
+  l'hiver, sinon 0) ;
+- mise à jour synchrone : chaque nœud du cerveau j s'allume si
+  Σ_cerveau w_ij·x_i + Σ_perception w_pj·x_p·m_p > 0 ; chaque nœud de perception p s'allume si
+  Σ_cerveau w_ip·x_i > 0 (il ne lit que le cerveau) ; les moteurs lisent le cerveau d'avant la
+  mise à jour (lecture retardée) et l'action se fait au pas suivant ;
+- tous les arcs qui évoluent (cerveau → cerveau, cerveau → perception, perception → cerveau,
+  cerveau → moteurs) sont dans [−2, 2] et mutent de même (1/96 par poids) : plus de poids
+  dominant E ; aucun arc perception → moteur, perception → perception, ni vers lui-même ;
+- au départ, l'état de chaque nœud (perceptions comprises) est tiré au hasard ; une fille
+  hérite de l'état de son parent.
+
+Monde : la grille uniforme du résultat 51 (apport 800, sans déchet, manger coûte 5, division à
+100, hiver vide de 15 pas avec la rampe), moteurs relatifs, 3 nœuds de cerveau.
+
+Mesures ajoutées : **écoute** (part des agents dont le nœud e, ou h, est allumé, été et hiver)
+et **écoute du signal** (part des agents dont h est allumé au pas où le signal arrive).
+
+## Contrôle de viabilité (écrit avant)
+
+Avec signal, 4 populations par régime, 10 ans : viable si au moins 3 populations sur 4 du régime
+saisons et toutes celles de sans saisons sont vivantes. Sinon, on ajuste l'apport (seul
+paramètre touché), en le disant.
+
+## Séries (écrites avant)
+
+**C1S** (avec signal) et **C1** (sans signal) : 24 populations par régime, 8 au neutre,
+`--arret` (au plus 100 ans). Comparaison avec U3S et U3 (même monde, k = 3, perception qui
+force).
+
+Hypothèses :
+1. **On écoute** : e est allumé dans au moins 80 % des pas-agents d'été (saisons et sans
+   saisons), contre environ la moitié au hasard ; h est allumé au pas du signal chez au moins
+   70 % des agents avec l'hiver, et pas plus qu'au hasard sans saisons (où h ne sert à rien).
+2. **Le signal sauve encore des populations** : moins d'extinctions avec signal que sans
+   (C1S contre C1, Fisher p < 0,05), comme à k = 3 (8 contre 20 sur 24).
+3. **Les rythmes restent** : repas rythmés l'hiver dans au moins la moitié des agents (U3S :
+   64 %) ; à k = 1, tout cycle du cerveau se voit, donc les cycles visibles suivent la loi des
+   cycles du cerveau, sans effet de parité.
+4. Écouter ne coûtant rien à cette étape, **pas de porte saisonnière** : l'écoute de e ne
+   diffère pas de plus de 5 points entre l'été et l'hiver.
+
+Ce qui changerait la suite : si la latence de deux pas rend le monde non viable, ou si
+personne n'écoute h au bon pas, le signal en impulsion n'a plus de sens dès l'étape 1.
