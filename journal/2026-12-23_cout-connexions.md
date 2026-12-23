@@ -45,7 +45,7 @@ Hypothèses (seconde moitié des années) :
 4. **Moins de nœuds allumés** : nœuds du cerveau allumés l'hiver à K03 sous la référence
    (1,33).
 
-## Résultats (séries de 16 h 00 à 16 h 09 ; analyse jusqu'à 16 h 22)
+## Résultats (séries de 16 h 00 à 16 h 09 ; analyse jusqu'à 16 h 21)
 
 K01 a convergé à 35 ans, K03 à 30 ans. Seconde moitié des années, populations vivantes à la
 fin :
