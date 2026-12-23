@@ -473,7 +473,7 @@ def main():
     parser.add_argument("--sans-dechet", action="store_true", help="hiver-vide : ni déchet")
     parser.add_argument("--signal", action="store_true", help="hiver-vide : signal d'hiver h")
     parser.add_argument("--signal-printemps", action="store_true", help="hiver-vide : signal d'été")
-    parser.add_argument("--commandee", action="store_true", help="hiver-vide : perceptions commandées")
+    parser.add_argument("--commandee", action="store_true", help="perceptions commandées")
     parser.add_argument("--saison-continue", action="store_true",
                         help="avec --commandee : h mesure la saison")  # fmt: skip
     args = parser.parse_args()
