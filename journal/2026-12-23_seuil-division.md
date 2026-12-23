@@ -38,3 +38,48 @@ Hypothèses :
    que dans E0 (6,5 points), p < 0,05.
 4. **h** : pas d'avis tranché ; on regarde si l'arc h → avancer devient plus souvent négatif que
    chez le fantôme.
+
+## Calibration (21 h 15)
+
+| énergie totale | fin d'été (saisons) | sans saisons | divisions par agent et par an | énergie sur les cases | avancer été / hiver |
+|---|---|---|---|---|---|
+| 10 000 | 223 | 251 | 0,22 | 58 % | 42 / 27 % |
+| **11 000** | **258** | 289 | 0,21 | 54 % | 40 / 22 % |
+| 12 000 | 296 | 323 | 0,23 | 54 % | 36 / 28 % |
+
+Aucune extinction. Par la règle : **11 000**.
+
+## Résultats de D50 (série de 21 h 15 à 21 h 17)
+
+D50 a convergé à 90 ans (E0 : 60). Seconde moitié des années :
+
+| | D50 saisons | D50 sans saisons | E0 saisons | D50 contre E0 |
+|---|---|---|---|---|
+| extinctions | 0 / 24 | 0 / 24 | 0 / 24 | |
+| effectif de fin d'été / de fin d'hiver | 264 / 239 | 295 / 294 | 276 / 260 | |
+| divisions par agent et par an | **0,153** | 0,102 | 0,091 | ×1,7 |
+| générations à la fin | 43 (90 ans) | 35 | 24 (60 ans) | |
+| énergie posée sur les cases | 52 % | 28 % | 34 % | |
+| avancer, été / hiver | 34,9 / **20,8 %** | 32,3 / 36,0 % | 36,6 / 30,0 % | hiver : p = 0,017 |
+| avancer été − hiver, par population | **+14,1 points** | −3,7 | +6,5 | p = 0,047 |
+| populations à plus de 10 points | 11 sur 24 | | 9 sur 24 | |
+| arc h → avancer négatif, génotype / fantôme | **0,69 / 0,46** (p = 0,018) | 0,39 / 0,37 | 0,42 / 0,41 | |
+| h écouté l'été | 32 % | 10 % (p = 0,005) | 19 % | p = 0,10 |
+| somme des \|w\|, génotype − fantôme | −1,4 (p = 0,05) | −1,7 (p = 0,02) | −2,2 | |
+
+Écart d'avancer entre saisons et sans saisons dans D50 : p < 0,0001. Par population (points) :
+de −3,6 à +42,8 ; 11 populations au-dessus de 10, les autres vers 0.
+
+Hypothèses :
+1. Renouvellement au moins doublé : **réfutée de peu** (×1,7 : 0,153 contre 0,091) ; plus de
+   générations, oui (43 contre 24, mais sur 90 ans au lieu de 60).
+2. Viabilité : **confirmée** (0 extinction).
+3. Conduite saisonnière plus nette : **confirmée** (14,1 points contre 6,5, p = 0,047).
+4. h : l'arc h → avancer devient plus souvent négatif que chez le fantôme (0,69 contre 0,46,
+   p = 0,018) et h est plus écouté l'été qu'en l'absence de saisons (32 contre 10 %,
+   p = 0,005) : **h commence à servir**, par le réflexe, dans une partie des populations.
+
+**Lecture** : avec deux fois moins de réserve, l'hiver pèse davantage, et la conduite
+saisonnière double ; le réflexe de h réapparaît en partie. La série a mis plus d'années à
+converger (90 contre 60) malgré plus de divisions. Les populations restent partagées en deux
+groupes (celles qui changent de conduite l'hiver, celles qui ne changent pas), comme dans E0.

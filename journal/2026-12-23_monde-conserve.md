@@ -191,8 +191,9 @@ E0 a convergé à 60 ans (24 générations en moyenne). Seconde moitié des ann�
 | e écouté l'été | 25 % | 31 % | n.s. |
 | somme des \|w\|, génotype − fantôme | −2,2 (p = 0,0005) | −0,4 (n.s.) | |
 
-Avec l'hiver, les populations se partagent : 10 sur 24 avancent de 11 à 32 points de moins
-l'hiver, les 14 autres à peu près autant (de −14 à +6).
+Avec l'hiver, les populations se partagent : 9 sur 24 avancent de 11 à 32 points de moins
+l'hiver, les 15 autres à peu près autant (de −14 à +6). *(Corrigé à 21 h 17 : j'avais écrit 10 et
+14, une erreur de compte.)*
 
 **X contre les évolués** (8 populations finales de E0, 10 % d'agents X ajoutés, sans mutation,
 30 ans ; témoin : 10 % de copies du génotype dominant de la population) : X finit à 0,105 en
@@ -204,7 +205,7 @@ avec 270 agents, le hasard pèse beaucoup.
 Hypothèses :
 1. Viabilité : **confirmée** (0 extinction).
 2. Conduite saisonnière d'au moins 10 points : **réfutée** (6,5 points en moyenne), mais
-   l'écart avec sans saisons est net (p = 0,008) et 10 populations sur 24 dépassent 10 points.
+   l'écart avec sans saisons est net (p = 0,008) et 9 populations sur 24 dépassent 10 points.
 3. Par h : **réfutée** (arc h → avancer négatif chez 42 % des génotypes, comme le fantôme ; h
    écouté 19 % des pas). La baisse de mouvement l'hiver ne passe pas par le réflexe de h.
 4. Renouvellement : **confirmée** (0,09 division par agent et par an).

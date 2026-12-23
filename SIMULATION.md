@@ -114,7 +114,7 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 Référence **E0** (`modele_ete60_hiver30_60ans` : monde à énergie constante, 32 × 32, réflexes,
 connexions 0,03 ; convergence à 60 ans, 0 extinction ; résultat 65) : environ 276 agents en
 fin d'été, 260 en fin d'hiver ; manger 96 % des pas ; **avancer 37 % des pas l'été, 30 %
-l'hiver** (sans saisons : 38 et 37 %), avec 10 populations sur 24 qui avancent de 11 à 32
+l'hiver** (sans saisons : 38 et 37 %), avec 9 populations sur 24 qui avancent de 11 à 32
 points de moins l'hiver ; l'arc h → avancer n'est pas sélectionné (42 % négatif, fantôme 41 %).
 Avant : le monde à apport (C03, G0, F0, R0 ; résultats 61 à 64), sorties rangées dans
 `experiments/modele/out/apport/`.
