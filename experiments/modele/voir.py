@@ -1,6 +1,6 @@
 """Page du monde 2D : rejoue pas à pas une population d'une série de run.py.
 
-    PYTHONPATH=src python experiments/modele/voir.py --hiver 30 [--noeud 0.1] [--e-binaire]
+    PYTHONPATH=src python experiments/modele/voir.py [--ete 60 --hiver 30 --rampe 5] [--noeud 0.1]
         [--regime saisons] [--population 0] [--annees N] [--sans-milieu]
 
 Resimule la population (même graine que run.py), enregistre trois ou quatre scènes d'une année
@@ -251,7 +251,9 @@ def convergence_data(rows, regime: str, population: int) -> dict | None:
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--ete", type=int, default=run.Monde.ete)
     parser.add_argument("--hiver", type=int, default=run.Monde.hiver)
+    parser.add_argument("--rampe", type=int, default=run.Monde.rampe)
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
     parser.add_argument("--e-binaire", action="store_true")
     parser.add_argument("--connexion", type=float, default=0.0)
@@ -272,8 +274,8 @@ def main():
         raise SystemExit(f"population {args.population} éteinte ; vivantes : {vivantes}")
     vie = run.naissance(args, args.regime, args.population)
     w = vie.monde
-    steps, frames = years * w.annee, w.annee + 50
-    starts = [y * w.annee + w.ete for y in range(years)]  # premiers pas des hivers
+    steps, frames = w.debut_annee(years), w.annee + 50
+    starts = [w.debut_annee(y) + w.ete for y in range(years)]  # premiers pas des hivers
     middle = next(k for k, t in enumerate(starts) if t - 50 >= 2_000)
     last = max(k for k, t in enumerate(starts) if t - 50 + frames <= steps)
     plan = [("Départ", 0), (f"Hiver {middle + 1}", starts[middle] - 50),
@@ -308,7 +310,9 @@ def main():
         "food_scale": min(w.plafond, 7), "divide_at": w.division,
         "costs": {"gain": w.gain, "upkeep": w.metabolisme, "eat": w.moteur, "move": w.moteur,
                   "node": w.noeud, "connexion": w.connexion},
-        "summer": w.ete, "winter": w.hiver, "saisons": w.saisons, "e_signee": vie.corps.e_signee,
+        "summer": w.ete, "winter": w.hiver, "rampe": w.rampe, "hiver_depart": w.hiver_depart,
+        "debuts": [w.debut_annee(y) for y in range(years + 1)],
+        "saisons": w.saisons, "e_signee": vie.corps.e_signee,
         "e_max": w.plein, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
         "brain": vie.corps.cerveau,
         "nodes": ["e", "h", *[f"c{i}" for i in range(1, vie.corps.cerveau + 1)], *MOTEURS],

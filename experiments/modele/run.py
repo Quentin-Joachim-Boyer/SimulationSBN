@@ -5,7 +5,8 @@ toute l'année ; h suit quand même le calendrier, il ne dit donc rien : modèle
 saison). Dans chaque population, le génotype fantôme sert de modèle nul aux mesures portant sur
 un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
 
-    PYTHONPATH=src python experiments/modele/run.py --hiver 30 [--noeud 0.1] [--e-binaire]
+    PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 5]
+        [--noeud 0.1] [--e-binaire]
         [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
@@ -35,8 +36,8 @@ POPULATION = 300  # agents au départ, génotypes au hasard
 
 
 def nom(args) -> str:
-    """Nom des sorties : ce qui diffère du modèle par défaut."""
-    out = f"modele_hiver{args.hiver}"
+    """Nom des sorties : le calendrier, puis ce qui diffère du modèle par défaut."""
+    out = f"modele_ete{args.ete}_hiver{args.hiver}" + (f"_rampe{args.rampe}" if args.rampe else "")
     if args.noeud != Monde.noeud:
         out += f"_noeud{args.noeud:g}"
     if args.e_binaire:
@@ -47,7 +48,8 @@ def nom(args) -> str:
 
 
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
-    w = Monde(hiver=args.hiver, noeud=args.noeud, connexion=args.connexion)
+    w = Monde(ete=args.ete, hiver=args.hiver, rampe=args.rampe, noeud=args.noeud,
+              connexion=args.connexion)  # fmt: skip
     corps = Corps(e_signee=not args.e_binaire)
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
@@ -62,7 +64,7 @@ def une_annee(vie: Vie) -> list[float]:
     """Un été puis un hiver ; les mesures de l'année (NaN après une extinction)."""
     w = vie.monde
     effectifs = []
-    for duree in (w.ete, w.hiver):
+    for duree in (w.ete, w.duree_hiver(w.instant(vie.t)[0])):
         for _ in range(duree):
             if len(vie):
                 vie.step()
@@ -117,7 +119,10 @@ def convergence(series, fenetre: int, seuil: float, rng) -> list[tuple]:
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--ete", type=int, default=Monde.ete, help="durée de l'été (pas)")
     parser.add_argument("--hiver", type=int, default=Monde.hiver, help="durée de l'hiver (pas)")
+    parser.add_argument("--rampe", type=int, default=Monde.rampe,
+                        help="pas d'hiver ajoutés par an, depuis 10 (0 : fixe)")  # fmt: skip
     parser.add_argument("--noeud", type=float, default=Monde.noeud,
                         help="coût d'un nœud allumé (un moteur coûte 1)")  # fmt: skip
     parser.add_argument("--e-binaire", action="store_true", help="e = 1 si l'énergie a monté")

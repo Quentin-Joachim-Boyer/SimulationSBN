@@ -564,7 +564,9 @@ const DATA = /*DONNEES*/null;
       line(V.autre[m], C.muted, 1.4, [4, 3]);
       line(V.mine[m], C.well, 1.2, []);
       line(V.regime[m], C.ink, 2, []);
-      const now = (sc.raw.start + f) / (DATA.summer + DATA.winter);  // en années
+      const step = sc.raw.start + f, D = DATA.debuts;  // en années, rampe comprise
+      let y = 0; while (y + 1 < D.length && D[y + 1] <= step) y++;
+      const now = y + (step - D[y]) / ((D[y + 1] || D[y] + DATA.summer + DATA.winter) - D[y]);
       c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X(now) + 0.5, top); c.lineTo(X(now) + 0.5, h - bottom); c.stroke();
     }
   }
@@ -983,7 +985,7 @@ const DATA = /*DONNEES*/null;
     $("regime").textContent = `${DATA.saisons ? "à saisons" : "sans saisons"} (hiver de ${DATA.winter} pas, nœud allumé à ${fr.format(k.node)}${k.connexion ? `, connexions à ${fr.format(k.connexion)} par |w|` : ""}, e ${DATA.e_signee ? "signée" : "binaire"})`;
     $("divide").textContent = fr.format(DATA.divide_at);
     $("season-note").textContent = (DATA.saisons
-      ? `La nourriture arrive l'été (${DATA.summer} pas) et disparaît des cases dès le premier pas de l'hiver (${DATA.winter} pas) : manger n'y rapporte rien. `
+      ? `La nourriture arrive l'été (${DATA.summer} pas) et disparaît des cases dès le premier pas de l'hiver (${DATA.winter} pas) : manger n'y rapporte rien. ${DATA.rampe ? `Les premiers hivers sont plus courts : ${DATA.hiver_depart} pas la première année, puis ${DATA.rampe} de plus chaque année jusqu'à ${DATA.winter}. ` : ""}`
       : `La nourriture arrive toute l'année : le calendrier (${DATA.summer} pas d'été, ${DATA.winter} d'hiver) ne règle que la mesure h, qui ne dit donc rien d'utile. `)
       + `À chaque division, les deux filles mutent, chaque poids avec la probabilité 1/${Math.round(1 / DATA.mu)}. `;
     $("intro-text").textContent = `Chaque point est un agent dont le cerveau a ${["", "un", "deux", "trois", "quatre", "cinq"][DATA.brain] || DATA.brain} nœuds, lus par quatre moteurs : ingérer, avancer, tourner à droite, tourner à gauche. L'agent a un cap, le trait sur le point : un virage le tourne d'un quart de tour, « avancer » le déplace d'une case droit devant. Ses perceptions sont des nœuds que le cerveau allume ou éteint : e mesure ${DATA.e_signee ? `de combien l'énergie vient de varier (variation du pas divisée par ${fr.format(DATA.e_max)}, le plus que le monde donne en un pas ; négative si elle baisse)` : "« mon énergie vient-elle de monter ? »"}, h mesure la saison (1 l'hiver, 0 l'été). Une perception allumée pèse sur le cerveau par ses arcs, poids × mesure ; éteinte, elle ne pèse rien. Un pas d'agent par pas du milieu ; tous les poids sont dans [−2, 2].`;

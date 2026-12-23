@@ -46,9 +46,13 @@ CAPS = np.array([[-1, 0], [0, 1], [1, 0], [0, -1]])  # nord, est, sud, ouest (se
 class Monde:
     """Règles du monde. Énergies décimales ; une unité de nourriture vaut ``gain``.
 
-    Le calendrier (``ete`` pas d'été puis ``hiver`` pas d'hiver, l'année commençant par l'été)
-    règle toujours la mesure h ; avec ``saisons=False``, la nourriture arrive aussi l'hiver :
-    h ne dit alors rien d'utile (modèle nul de la saison).
+    Le calendrier (``ete`` pas d'été puis un hiver, l'année commençant par l'été) règle
+    toujours la mesure h ; avec ``saisons=False``, la nourriture arrive aussi l'hiver : h ne
+    dit alors rien d'utile (modèle nul de la saison). Les hivers sont progressifs : celui de
+    l'année k dure min(``hiver``, ``hiver_depart`` + ``rampe`` × k) pas (``rampe=0`` : toujours
+    ``hiver``), pour que des génotypes au hasard passent les premiers hivers (résultat 60).
+    L'été dure juste le temps que la population retrouve son plateau (journal
+    2026-12-23_rampe-ete).
     """
 
     hauteur: int = 32
@@ -63,9 +67,16 @@ class Monde:
     # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception)
     connexion: float = 0.0
     division: float = 100.0  # seuil de division (énergie de départ : la moitié)
-    ete: int = 300
+    ete: int = 60
     hiver: int = 30
+    rampe: int = 5
+    hiver_depart: int = 10
     saisons: bool = True
+
+    def __post_init__(self):
+        rampe_ok = not self.rampe or 1 <= self.hiver_depart <= self.hiver
+        if self.rampe < 0 or self.ete < 1 or not rampe_ok:
+            raise ValueError("rampe ≥ 0 ; été d'au moins un pas ; 1 ≤ hiver_depart ≤ hiver")
 
     @property
     def cases(self) -> int:
@@ -73,7 +84,26 @@ class Monde:
 
     @property
     def annee(self) -> int:
+        """Durée d'une année une fois la rampe finie."""
         return self.ete + self.hiver
+
+    def duree_hiver(self, k: int) -> int:
+        """Durée de l'hiver de l'année ``k`` (k = 0 : la première)."""
+        return min(self.hiver, self.hiver_depart + self.rampe * k) if self.rampe else self.hiver
+
+    def debut_annee(self, k: int) -> int:
+        """Premier pas de l'année ``k``."""
+        return sum(self.ete + self.duree_hiver(j) for j in range(k))
+
+    def instant(self, t: int) -> tuple[int, int]:
+        """(année, pas dans l'année) du pas ``t``."""
+        k, debut = 0, 0
+        while self.rampe and self.duree_hiver(k) < self.hiver:  # années de la rampe
+            longueur = self.ete + self.duree_hiver(k)
+            if t < debut + longueur:
+                return k, t - debut
+            debut, k = debut + longueur, k + 1
+        return k + (t - debut) // self.annee, (t - debut) % self.annee
 
     @property
     def plein(self) -> float:
@@ -81,7 +111,7 @@ class Monde:
         return self.gain * self.plafond
 
     def est_ete(self, t: int) -> bool:
-        return t % self.annee < self.ete
+        return self.instant(t)[1] < self.ete
 
 
 @dataclass(frozen=True)
@@ -244,7 +274,7 @@ class Vie:
         c["ecoute_h"][s] += self.perception[:, 1].sum()
         c["noeuds"][s] += self.cerveau.sum()
         if not ete:  # moteurs de l'hiver, à partir du 3e pas (latence de deux pas)
-            rang = self.t % w.annee - w.ete
+            rang = w.instant(self.t)[1] - w.ete
             if rang == 0:
                 self.moteurs_hiver[:] = 0
                 self.pas_hiver[:] = 0

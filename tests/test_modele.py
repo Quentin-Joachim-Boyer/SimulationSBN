@@ -119,7 +119,7 @@ def test_le_fantome_ne_change_rien():
 
 
 def test_saisons_hiver_vide_et_mesure_h():
-    w = Monde(ete=5, hiver=3, apport=1e6)
+    w = Monde(ete=5, hiver=3, rampe=0, apport=1e6)
     v = vie(monde=w, n=5)
     for t in range(8):
         v.step()
@@ -130,8 +130,24 @@ def test_saisons_hiver_vide_et_mesure_h():
     assert (sans.nourriture == 5).sum() > 0  # la nourriture arrive aussi l'« hiver »
 
 
+def test_calendrier_et_rampe():
+    w = Monde(ete=60, hiver=30, rampe=5, hiver_depart=10)
+    assert [w.duree_hiver(k) for k in range(6)] == [10, 15, 20, 25, 30, 30]
+    assert [w.debut_annee(k) for k in range(4)] == [0, 70, 145, 225]
+    assert w.instant(69) == (0, 69) and w.instant(70) == (1, 0) and w.instant(225) == (3, 0)
+    assert w.instant(w.debut_annee(7) + 61) == (7, 61)
+    ete = [w.est_ete(t) for t in range(w.debut_annee(6))]
+    hivers = [sum(1 for t in range(w.debut_annee(k), w.debut_annee(k + 1)) if not ete[t])
+              for k in range(5)]  # fmt: skip
+    assert hivers == [10, 15, 20, 25, 30]
+    fixe = Monde(ete=5, hiver=3, rampe=0)
+    assert [fixe.est_ete(t) for t in range(9)] == [1, 1, 1, 1, 1, 0, 0, 0, 1]
+    with pytest.raises(ValueError):
+        Monde(hiver=5, hiver_depart=10)
+
+
 def test_hibernants_dans_la_simulation():
-    w = Monde(ete=5, hiver=6, apport=0.0)
+    w = Monde(ete=5, hiver=6, rampe=0, apport=0.0)
     v = vie(monde=w, n=20)
     for _ in range(10):
         v.moteurs[:10] = 0  # la moitié n'agit pas l'hiver
@@ -145,7 +161,7 @@ def test_protocole_contre_la_simulation(signee, connexion):
     """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille (repas
     rarement partagés), ni mort ni division."""
     corps = replace(CORPS, e_signee=signee)
-    w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, division=1e9,
+    w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, rampe=0, division=1e9,
               connexion=connexion)  # fmt: skip
     rng = np.random.default_rng(4)
     v = Vie(corps.aleatoire(rng, 100), w, corps, rng)
