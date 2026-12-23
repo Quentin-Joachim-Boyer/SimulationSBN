@@ -1056,40 +1056,16 @@ const DATA = /*DONNEES*/null;
     // d'agent où un stimulus agit est tracé à part, en tirets, sur ce même graphe.
     const single = DATA.perception;
     const hName = DATA.moment_signal === "continu" ? "la mesure de la saison (h)" : "le signal d'hiver (h)";
-    const kick = !DATA.commandee && path && faces[0] === 1 ? [path.sensor ? "e" : "", path.cue ? "h" : ""].filter(Boolean).join("+") : "";
+    const kick = path && faces[0] === 1 ? [path.sensor ? "e" : "", path.cue ? "h" : ""].filter(Boolean).join("+") : "";
     // Les moteurs lisent l'état d'avant la dernière mise à jour (un pas interne de retard) :
     // l'action décidée pendant ce pas se lit sur l'avant-dernier état du trajet, states[ticks − 1],
     // et l'agent la fait au pas suivant. L'état final, states[ticks], n'est pas celui de l'action.
     let read = path ? states[ticks - 1] : null;
-    // Perceptions commandées (Quentin, 23 décembre) : le graphe est celui du réseau sous les
-    // mesures du pas affiché, le cerveau plus chaque perception dont la mesure vaut 1 (une
-    // perception de mesure nulle ne pèse rien). L'état se lit c1 … cn, puis ces perceptions.
+    // Perceptions commandées (Quentin, 23 décembre, 12 h 11) : le graphe reste celui du cerveau
+    // seul ; un pas où une perception allumée de mesure 1 pèse sur le cerveau ne suit pas le
+    // graphe, il est tracé à part (flèche en tirets), comme avec les arcs de perception.
     const cmd = DATA.commandee, nin = DATA.signal ? 2 : 1;
-    const active = cmd && path ? [path.me ? 0 : -1, path.mh ? 1 : -1].filter((p) => p >= 0) : [];
-    const wl = (i, p) => weights[(nin + n) * nc + i * nin + p];  // cerveau i → perception p
-    const joint = (x) => {
-      let y = 0;
-      for (let j = 0; j < n; j++) {
-        let sum = 0;
-        for (let i = 0; i < n; i++) sum += bit(x, i) * wb(i, j);
-        active.forEach((p, a) => { sum += bit(x, n + a) * w(p, j); });
-        if (sum > 0) y |= 1 << j;
-      }
-      active.forEach((p, a) => {
-        let sum = 0;
-        for (let i = 0; i < n; i++) sum += bit(x, i) * wl(i, p);
-        if (sum > 0) y |= 1 << (n + a);
-      });
-      return y;
-    };
-    if (cmd && path) {
-      let x = path.from;
-      active.forEach((p, a) => { if (p === 0 ? path.pe : path.ph) x |= 1 << (n + a); });
-      faces.length = 0; states.length = 0;
-      faces.push(0); states.push(x, joint(x));
-      read = x;  // un pas d'agent : les moteurs lisent l'état d'avant la mise à jour
-    }
-    const G = n + active.length, names = [...DATA.nodes.slice(nin, nin + n), ...active.map((p) => ["e", "h"][p])];
+    const G = n, names = DATA.nodes.slice(nin, nin + n);
     // Un cube par valeur des nœuds au-delà du troisième (4 nœuds : deux cubes côte à côte ;
     // 5 nœuds : quatre cubes), chacun dessiné comme le cube d'un cerveau de 3 nœuds.
     const S = 1 << G, wide4 = G > 3 ? 1 : 0, tall5 = G > 4 ? 1 : 0, R = G > 3 ? 12 : 10;
@@ -1099,7 +1075,7 @@ const DATA = /*DONNEES*/null;
     const css = getComputedStyle(document.documentElement);
     $("cubes").style.gridTemplateColumns = G > 3 ? "1fr" : "";
     const figure = (sensor) => {
-      const T = Array.from({ length: S }, (_, x) => (cmd ? joint(x) : next(sensor, x)));
+      const T = Array.from({ length: S }, (_, x) => next(sensor, x));
       const basin = T.map((_, x) => { let y = x; for (let k = 0; k < S; k++) y = T[y]; let m = y, z = T[y]; while (z !== y) { m = Math.min(m, z); z = T[z]; } return m; });
       const onCycle = T.map((_, x) => { let y = T[x]; for (let k = 0; k < S; k++) { if (y === x) return true; y = T[y]; } return false; });
       const ids = [...new Set(basin)].sort((a, b) => a - b);
@@ -1111,7 +1087,9 @@ const DATA = /*DONNEES*/null;
       const seen = new Set(all.map((t) => states[t]));
       const visited = here ? [states[all[0]], ...all.map((t) => states[t + 1])] : [];
       const ends = here && all[all.length - 1] === ticks - 1;  // l'agent finit dans ce cube
-      const dim = (x) => (here && !seen.has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
+      // un seul graphe : seules les flèches suivies pendant le pas restent vives (celle d'un pas
+      // dévié par une perception est tracée à part, en tirets)
+      const dim = (x) => (here && !(single ? taken : seen).has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
       let out = `<svg viewBox="0 0 ${192 * (1 + wide4)} ${(G > 3 ? RH : 150) * (1 + tall5)}" role="img" aria-label="Transitions du cerveau, ${caption(sensor)}">`;
       if (G > 3) for (let hi = 0; hi < S >> 3; hi++) {  // valeur des nœuds au-delà du troisième, par cube
         const extra = (cmd ? names.slice(3, G) : DATA.nodes.slice(3, n)).map((name, i) => `${name} = ${(hi >> i) & 1}`).join(", ");
@@ -1137,9 +1115,9 @@ const DATA = /*DONNEES*/null;
       });
       if (single && kick && sensor === 0) {  // le pas d'agent où le stimulus agit, en tirets
         const [x1, y1] = pos(states[0]), [x2, y2] = pos(states[1]);
-        if (states[0] === states[1]) {
-          out += `<circle cx="${x1 + R + 1}" cy="${y1 - R + 1}" r="6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2"/>`;
-          out += `<text class="kick" x="${x1 + R + 12}" y="${y1 - R - 4}">${kick}</text>`;
+        if (states[0] === states[1]) {  // le pas reste sur place : boucle à droite de l'état
+          out += `<circle cx="${x1 + R + 6}" cy="${y1}" r="6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2"/>`;
+          out += `<text class="kick" x="${x1 + R + 19}" y="${y1 + 3.5}">${kick}</text>`;
         } else {
           const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
           const sx = x1 + R * ux, sy = y1 + R * uy, ex = x2 - (R + 2) * ux, ey = y2 - (R + 2) * uy;
@@ -1161,10 +1139,7 @@ const DATA = /*DONNEES*/null;
         if (nc > n) out += `<text class="act${ends && x === read ? " read" : ""}" x="${cx}" y="${cy + R + 9}">${lit(x)}</text>`;
       }
       const action = ends && nc > n ? ` · moteurs lus sur ▸ : ${lit(read)}, action du pas suivant` : "";
-      const cmdLabel = () => !active.length
-        ? "réseau sous des mesures nulles : le cerveau seul (une perception de mesure nulle ne pèse rien)"
-        : `réseau sous ${active.map((p) => (p === 0 ? "le repas (e = 1)" : DATA.moment_signal === "continu" ? "la mesure de l'hiver (h = 1)" : "le signal (h = 1)")).join(" et ")} : le cerveau et ${active.length > 1 ? "ces perceptions" : `le nœud ${names[n]}`}`;
-      const label = cmd ? cmdLabel() : single
+      const label = single
         ? "dynamique du cerveau sans stimulus" + (kick ? ` ; en tirets, le ${ticks > 1 ? "premier " : ""}pas d'agent, avec ${kick === "e" ? "le stimulus (e)" : kick === "h" ? hName : `le stimulus (e) et ${hName}`}` : "")
         : caption(sensor);
       return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>${label}${action}</figcaption></figure>`;
@@ -1183,7 +1158,7 @@ const DATA = /*DONNEES*/null;
       + (nc > n ? (DATA.relatif ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger.") : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
       + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${single ? "sans stimulus (en tirets, le pas avec stimulus)" : impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
-    if (cmd) $("cubes-note").textContent = `Graphe du réseau sous les mesures du pas affiché. Une perception dont la mesure vaut 0 ne pèse rien : sous des mesures nulles (l'été, sans repas), le graphe est celui du cerveau seul, ${n} nœuds (${names.slice(0, n).join(" ")}). Quand une mesure vaut 1 (e : l'énergie vient de monter ; h : ${DATA.moment_signal === "continu" ? "c'est l'hiver" : "le signal"}), son nœud de perception entre dans le graphe : l'état se lit alors ${names.slice(0, n).join(" ")} puis ce nœud, un cube par valeur de ce nœud ; un nœud de perception ne lit que le cerveau, et il pèse sur le cerveau (poids × mesure) s'il est allumé. Une flèche par pas d'agent (un par pas du milieu), une couleur par attracteur ; les états pleins sont ceux d'un attracteur. En gras, la transition faite pendant le pas affiché ; cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs lisent l'état de départ (marqué ▸) et agissent au pas suivant.`
+    if (cmd) $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure de 1 (e : l'énergie vient de monter ; h : ${DATA.moment_signal === "continu" ? "c'est l'hiver" : "le signal"}), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une flèche par pas d'agent (un par pas du milieu), une couleur par attracteur ; les états pleins sont ceux d'un attracteur. Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs lisent l'état de départ (marqué ▸) et agissent au pas suivant.`
       + (nc > n ? " Sous chaque état, les moteurs qu'il allume : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : "");
     return path && nc > n ? lit(read) : null;
   }

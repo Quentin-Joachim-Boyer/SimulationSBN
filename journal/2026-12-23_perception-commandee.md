@@ -190,3 +190,11 @@ les arcs cerveau → perception). Changements, pour les perceptions commandées 
 Erreur corrigée en route : dans les pages à signal (k = 3), la note du graphe lisait les états
 dans le désordre (« h c1 c2 » au lieu de « c1 c2 c3 »). Vérifié dans un navigateur (pas d'erreur,
 un pas d'hiver et un pas d'été) ; une page de l'ancienne règle régénérée reste correcte.
+
+Correction demandée par Quentin (12 h 11) : garder le graphe du cerveau seul ; les flèches en
+tirets (blanches en mode sombre) disent ce qui se passe au pas affiché, et elles ne suivent pas
+forcément le graphe quand une perception pèse, ce qui est normal. Le graphe à 4 nœuds sous la
+mesure de l'hiver est retiré : le graphe est toujours celui du cerveau seul (3 nœuds) ; un pas où
+une perception allumée de mesure 1 pèse est tracé en tirets avec le nom de la perception
+(boucle à droite de l'état quand il reste sur place) ; seules les flèches suivies restent vives.
+Le tableau de tous les arcs et les lectures d'écoute sont gardés.
