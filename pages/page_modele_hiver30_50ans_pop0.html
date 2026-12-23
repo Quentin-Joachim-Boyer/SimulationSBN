@@ -128,6 +128,8 @@ details.how[open] summary { margin-bottom: 6px; }
 .cubes.single.small svg { max-width: 300px; margin: 0 auto; }
 .cubes text.act { font-size: 8px; fill: var(--muted); }
 .cubes text.act.read { font-weight: 700; fill: var(--ink); }
+.cubes text.opens { font-size: 8px; font-style: italic; fill: var(--muted); }
+.cubes text.opens.read { font-weight: 700; fill: var(--ink); }
 .cubes text.mark { font-size: 10px; fill: var(--ink); }
 .cubes .on text { fill: var(--surface); }
 table.brain th { font: 500 11px/1.2 var(--body); color: var(--muted); padding: 5px 2px; text-align: center; }
@@ -888,11 +890,22 @@ const DATA = {"convergence":{"t":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,1
       }
       return out || "–";
     };
+    // perceptions que l'état allume au pas suivant (arcs cerveau → perception)
+    const wl = (i, p) => weights[(K + n) * nc + i * K + p];
+    const opens = (x) => {
+      const out = [];
+      for (let p = 0; p < K; p++) {
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += bit(x, i) * wl(i, p);
+        if (sum > 0) out.push(DATA.nodes[p]);
+      }
+      return out.join(" ");
+    };
     const names = DATA.nodes.slice(K, K + n), G = n, S = 1 << G;
     // Un cube par valeur des nœuds au-delà du troisième (4 nœuds : deux cubes côte à côte ;
     // 5 nœuds : quatre cubes), chacun dessiné comme le cube d'un cerveau de 3 nœuds.
     const wide4 = G > 3 ? 1 : 0, tall5 = G > 4 ? 1 : 0, R = G > 3 ? 12 : 10;
-    const top = G > 3 ? 18 : 0, RH = 150 + top;
+    const top = G > 3 ? 18 : 12, RH = 150 + top;  // bande du haut : noms des cubes, perceptions
     const pos = (x) => [26 + 92 * bit(x, 0) + 46 * bit(x, 2) + 192 * wide4 * bit(x, 3),
       top + 124 - 80 * bit(x, 1) - 30 * bit(x, 2) + RH * tall5 * bit(x, 4)];
     const css = getComputedStyle(document.documentElement);
@@ -906,7 +919,7 @@ const DATA = {"convergence":{"t":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,1
     const follows = path && !kick;  // aucune perception n'a pesé : le pas suit le graphe
     const dim = (x) => (path && !(follows && x === from) ? ' class="dim"' : "");
     const wide = (x) => (follows && x === from ? 3.4 : 1.8);
-    let out = `<svg viewBox="0 0 ${192 * (1 + wide4)} ${(G > 3 ? RH : 150) * (1 + tall5)}" role="img" aria-label="Transitions du cerveau seul">`;
+    let out = `<svg viewBox="0 0 ${192 * (1 + wide4)} ${RH * (1 + tall5)}" role="img" aria-label="Transitions du cerveau seul">`;
     if (G > 3) for (let hi = 0; hi < S >> 3; hi++) {
       const extra = names.slice(3, G).map((name, i) => `${name} = ${(hi >> i) & 1}`).join(", ");
       out += `<text class="act" x="${96 + 192 * (hi & 1)}" y="${12 + RH * (hi >> 1)}">${extra}</text>`;
@@ -952,14 +965,15 @@ const DATA = {"convergence":{"t":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,1
       const small = G > 3 ? ' style="font-size:7px"' : "";
       out += `<g class="${onCycle[x] ? "on" : ""}"><circle class="node" cx="${cx}" cy="${cy}" r="${R}" stroke="${c}" ${onCycle[x] ? `style="fill:${c}"` : ""}/><text x="${cx}" y="${cy + 3}"${small}>${label}</text></g>`;
       out += `<text class="act${path && x === from ? " read" : ""}" x="${cx}" y="${cy + R + 9}">${lit(x)}</text>`;
+      if (opens(x)) out += `<text class="opens${path && x === from ? " read" : ""}" x="${cx}" y="${cy - R - 3}">${opens(x)}</text>`;
     }
     const hName = { e: "e", h: "h (c'est l'hiver)", "e+h": "e et h" }[kick];
     const label = "dynamique du cerveau seul" + (kick ? ` ; en tirets, le pas affiché, dévié par ${hName}` : "")
-      + (path ? ` · moteurs lus sur ▸ : ${lit(from)}, action du pas suivant` : "");
+      + (path ? ` · lus sur ▸ : moteurs ${lit(from)}, perceptions ${opens(from) || "aucune"}, pour le pas suivant` : "");
     $("cubes").innerHTML = `<figure>${out}</svg><figcaption>${label}</figcaption></figure>`;
     $("cubes").classList.add("single");
     $("cubes").classList.toggle("small", n <= 3);
-    $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (états lus ${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure non nulle (e : ${DATA.e_signee ? `variation d'énergie du pas divisée par ${fr.format(DATA.e_max)}, négative si l'énergie baisse` : "1 si l'énergie vient de monter"} ; h : 1 l'hiver), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle). Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs lisent l'état de départ (marqué ▸) et agissent au pas suivant ; sous chaque état, les moteurs qu'il allume : I ingérer, A avancer, D tourner à droite, G tourner à gauche.`;
+    $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (états lus ${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure non nulle (e : ${DATA.e_signee ? `variation d'énergie du pas divisée par ${fr.format(DATA.e_max)}, négative si l'énergie baisse` : "1 si l'énergie vient de monter"} ; h : 1 l'hiver), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle). Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs et les perceptions lisent l'état de départ (marqué ▸) : l'agent agit et perçoit ainsi au pas suivant. Sous chaque état, les moteurs qu'il allume (I ingérer, A avancer, D tourner à droite, G tourner à gauche) ; au-dessus, en italique, les perceptions qu'il ouvre (e, h ; rien : il les ferme toutes).`;
     return path ? lit(from) : null;
   }
 
