@@ -1,6 +1,6 @@
 # 2026-12-23 — Étape 2 : un coût par nœud allumé
 
-Branche `cout-noeuds` (depuis `perception-commandee`).
+Branche `cout-noeuds` (depuis `perception-commandee`). Résultat 54 de l'état du projet.
 
 ## Décision de Quentin (12 h 16)
 
