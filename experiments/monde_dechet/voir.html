@@ -319,6 +319,10 @@ const DATA = /*DONNEES*/null;
     const b = bytes(text);
     return new Uint16Array(b.buffer, 0, b.length >> 1);
   }
+  function shorts(text) {  // entiers signés sur 16 bits
+    const b = bytes(text);
+    return new Int16Array(b.buffer, 0, b.length >> 1);
+  }
 
   // Âges : clé, format de la valeur, couleur de la courbe
   const AGES = [
@@ -344,7 +348,8 @@ const DATA = /*DONNEES*/null;
     const raw = DATA.scenes[i], F = raw.frames, A = raw.ident.length;
     const sc = {
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
-      state: bytes(raw.state), energy: raw.energy16 ? words(raw.energy) : bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
+      state: bytes(raw.state), energy: raw.energy16 ? words(raw.energy) : bytes(raw.energy),
+      level: raw.level ? shorts(raw.level) : null, pre: raw.pre ? bytes(raw.pre) : null,
       geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null,
       heading: raw.heading ? bytes(raw.heading) : null,
       ages: Object.fromEntries(AGES.map(([key]) => [key, raw[key] ? filled(raw[key]) : null])), mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),
@@ -838,6 +843,7 @@ const DATA = /*DONNEES*/null;
         sc.gen ? chip(`Génération ${fr.format(sc.gen[k])}`) : "",
         sc.mut ? chip(`${fr.format(sc.mut[k])} mutation${sc.mut[k] > 1 ? "s" : ""} dans la lignée`) : "",
         bits & BIT.SENSOR ? chip("Va bien", "well") : chip("Va mal", "unwell"),
+        DATA.e_gradue && sc.level ? chip(`Mesure e ${fr2.format(sc.level[k] / DATA.e_max)}`) : "",
         DATA.commandee && sc.pre && sc.pre[k] & (1 << DATA.brain) ? chip(`Écoute : ${[(sc.pre[k] >> (DATA.brain + 1)) & 1 ? "e" : "", DATA.signal && (sc.pre[k] >> (DATA.brain + 2)) & 1 ? "h" : ""].filter(Boolean).join(", ") || "rien"}`, "on") : "",
         bits & BIT.BORN ? chip("Vient de naître", "on") : "",
         chip(bits & BIT.EAT ? "A tenté d'ingérer" : "N'a pas ingéré", bits & BIT.EAT ? "on" : ""),
@@ -888,7 +894,7 @@ const DATA = /*DONNEES*/null;
       for (let i = 0; i < n; i++) if (wl(i, p)) parts.push(`${DATA.nodes[nin + i]} (${sign(wl(i, p))})`);
       return parts.length ? parts.join(", ") : "aucun nœud : il reste éteint";
     };
-    if (!m && DATA.commandee) $("motif").textContent = `Le tableau montre tous les arcs. Colonnes ${DATA.signal ? "e et h" : "e"} : ce que le cerveau envoie à chaque perception (elle s'allume si la somme est strictement positive) ; ici, e s'allume selon ${listen(0)}${DATA.signal ? `, h selon ${listen(1)}` : ""}. Lignes ${DATA.signal ? "e et h" : "e"} : ce que chaque perception allumée envoie au cerveau, multiplié par sa mesure (e : 1 si l'énergie vient de monter${DATA.signal ? (DATA.moment_signal === "continu" ? " ; h : 1 à chaque pas d'hiver" : " ; h : 1 au pas du signal") : ""}). « · » : pas d'arc possible (une perception ne lit que le cerveau et n'agit pas sur les moteurs).`;
+    if (!m && DATA.commandee) $("motif").textContent = `Le tableau montre tous les arcs. Colonnes ${DATA.signal ? "e et h" : "e"} : ce que le cerveau envoie à chaque perception (elle s'allume si la somme est strictement positive) ; ici, e s'allume selon ${listen(0)}${DATA.signal ? `, h selon ${listen(1)}` : ""}. Lignes ${DATA.signal ? "e et h" : "e"} : ce que chaque perception allumée envoie au cerveau, multiplié par sa mesure (e : ${DATA.e_gradue ? `variation d'énergie du pas divisée par ${DATA.e_max}` : "1 si l'énergie vient de monter"}${DATA.signal ? (DATA.moment_signal === "continu" ? " ; h : 1 à chaque pas d'hiver" : " ; h : 1 au pas du signal") : ""}). « · » : pas d'arc possible (une perception ne lit que le cerveau et n'agit pas sur les moteurs).`;
     else if (!m) $("motif").textContent = DATA.perception
       ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} ${DATA.relatif ? "Les quatre moteurs (ingérer, avancer, tourner à droite, tourner à gauche)" : "Les cinq moteurs"} lisent les ${n} nœuds du cerveau, jamais e.${DATA.signal ? ` Un second nœud de perception, h (ligne h), reçoit une impulsion au premier pas de chaque ${DATA.moment_signal === "printemps" ? "été" : "hiver"}, pour tous les agents ; ses arcs valent eux aussi −, 0 ou + et évoluent. Les graphes de transitions ci-dessous ne montrent que e (h est éteint presque tout le temps).` : ""}`
       : DATA.interne
@@ -897,11 +903,14 @@ const DATA = /*DONNEES*/null;
     else $("motif").innerHTML = `Nœud « bouger », ingestion allumée : <b>${word(m[0])}</b> quand le capteur vaut 0, <b>${word(m[1])}</b> quand il vaut 1.`;
     // état d'avant le pas : bits 0 à n − 1, et bit n si l'agent existait déjà
     const pre = k >= 0 && sc.pre ? sc.pre[k] : 0, st = k >= 0 ? sc.state[k] : 0;
+    // mesure e graduée et signée (journal 2026-12-23_e-gradue) : variation d'énergie / e_max
+    const me = DATA.e_gradue && sc.level && k >= 0 ? sc.level[k] / DATA.e_max : (st & BIT.SENSOR ? 1 : 0);
     const decided = renderCubes(weights, pre & (1 << n) ? {
-      sensor: st & BIT.SENSOR && (!DATA.commandee || (pre >> (n + 1)) & 1) ? 1 : 0,
+      sensor: DATA.e_gradue ? ((pre >> (n + 1)) & 1 ? me : 0)
+        : st & BIT.SENSOR && (!DATA.commandee || (pre >> (n + 1)) & 1) ? 1 : 0,
       cue: st & BIT.CUE && (!DATA.commandee || (pre >> (n + 2)) & 1) ? 1 : 0,
       from: pre & ((1 << n) - 1),
-      me: st & BIT.SENSOR ? 1 : 0, mh: st & BIT.CUE ? 1 : 0,  // mesures du pas (perceptions commandées)
+      me, mh: st & BIT.CUE ? 1 : 0,  // mesures du pas (perceptions commandées)
       pe: (pre >> (n + 1)) & 1, ph: (pre >> (n + 2)) & 1,  // perceptions allumées au début du pas
     } : null);
     // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
@@ -1158,7 +1167,7 @@ const DATA = /*DONNEES*/null;
       + (nc > n ? (DATA.relatif ? " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : " Sous chaque état, les moteurs qu'il allume au pas d'agent suivant : I ingérer, N nord, S sud, E est, O ouest, B bouger.") : "")
       + (DATA.ticks > 1 ? ` ${DATA.ticks} pas d'agent par pas du milieu.` : "")
       + (DATA.scenes[0].pre ? ` En gras : les transitions faites par l'agent pendant le pas affiché, ${single ? "sans stimulus (en tirets, le pas avec stimulus)" : impulse ? "dans le cube de la face suivie à chaque pas d'agent" : `dans le cube du ${what} qu'il vient de recevoir`} ; cercle en tirets, les états traversés ; cercle épais, l'état où il arrive.` : "");
-    if (cmd) $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure de 1 (e : l'énergie vient de monter ; h : ${DATA.moment_signal === "continu" ? "c'est l'hiver" : "le signal"}), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une flèche par pas d'agent (un par pas du milieu), une couleur par attracteur ; les états pleins sont ceux d'un attracteur. Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs lisent l'état de départ (marqué ▸) et agissent au pas suivant.`
+    if (cmd) $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure non nulle (e : ${DATA.e_gradue ? `variation d'énergie du pas divisée par ${DATA.e_max}, négative si l'énergie baisse` : "1 si l'énergie vient de monter"} ; h : ${DATA.moment_signal === "continu" ? "1 l'hiver" : "le signal"}), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une flèche par pas d'agent (un par pas du milieu), une couleur par attracteur ; les états pleins sont ceux d'un attracteur. Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs lisent l'état de départ (marqué ▸) et agissent au pas suivant.`
       + (nc > n ? " Sous chaque état, les moteurs qu'il allume : I ingérer, A avancer, D tourner à droite, G tourner à gauche." : "");
     return path && nc > n ? lit(read) : null;
   }
@@ -1187,7 +1196,7 @@ const DATA = /*DONNEES*/null;
     if (DATA.relatif) {  // moteurs relatifs (Quentin, 20 décembre) : un cap dans le corps
       const many = ["", "un", "deux", "trois", "quatre", "cinq"];
       const sense = DATA.commandee
-        ? `Ses perceptions sont des nœuds que le cerveau allume ou éteint : e mesure « mon énergie vient-elle de monter ? »${DATA.signal ? (DATA.moment_signal === "continu" ? ", h mesure la saison (1 l'hiver, 0 l'été)" : ", h reçoit le signal de saison") : ""}. Un nœud de perception allumé pèse sur le cerveau par ses arcs, poids × mesure ; éteint, il ne pèse rien.`
+        ? `Ses perceptions sont des nœuds que le cerveau allume ou éteint : e mesure ${DATA.e_gradue ? `de combien l'énergie vient de varier (variation du pas divisée par ${DATA.e_max}, le plus que le monde donne en un pas ; négative si elle baisse)` : "« mon énergie vient-elle de monter ? »"}${DATA.signal ? (DATA.moment_signal === "continu" ? ", h mesure la saison (1 l'hiver, 0 l'été)" : ", h reçoit le signal de saison") : ""}. Un nœud de perception allumé pèse sur le cerveau par ses arcs, poids × mesure ; éteint, il ne pèse rien.`
         : DATA.perception
         ? "Un nœud de perception e, hors du cerveau, reçoit le stimulus « mon énergie vient-elle de monter ? » et pèse sur chaque nœud du cerveau par un arc qui évolue : il peut l'allumer, l'éteindre ou le laisser au cerveau."
         : "Le stimulus, « mon énergie vient-elle de monter ? », allume le capteur ; sans stimulus, le cerveau peut l'allumer lui-même.";

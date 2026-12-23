@@ -230,6 +230,9 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         return genotypes[key]
 
     commandee = vie.corps.perception_commandee
+    graded = vie.corps.e_gradue  # mesure e graduée et signée (journal 2026-12-23_e-gradue)
+    emax = monde.gain * monde.food_cap
+    level = []  # par agent et par pas : variation d'énergie retenue par la mesure (m_e × emax)
     for f in range(frames):
         before = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
         # perceptions commandées : nœuds de perception allumés au début du pas
@@ -273,6 +276,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
                                int(vie.born_at[k])))  # fmt: skip
             geno.append(genotype_index(used[ident] if ident in used else vie.population[k]))
             bits = SENSOR * int(vie.sensor[k]) | CUE * int(vie.last_cue)
+            if graded:
+                level.append(int(np.rint(vie.level[k] * emax)))
             if ident in acted:
                 e, m, h = acted[ident]
                 if motors:  # déplacement net : nord et sud allumés ensemble s'annulent
@@ -298,7 +303,8 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         if commandee:
             p = np.array([before_p[i] for i in vie.ident[old].tolist()]).reshape(len(old), -1)
             k_in = p.shape[1]
-            measures = np.stack([vie.sensor[old], np.full(len(old), vie.last_cue)], axis=1)
+            e = vie.level[old] if graded else vie.sensor[old]
+            measures = np.stack([e, np.full(len(old), vie.last_cue)], axis=1)
             p_next, x = step_brains_commandee(during, p * measures[:, :k_in], p, x)
             assert np.array_equal(p_next, vie.perception[old]), "perceptions incohérentes"
         for tick in range(0 if commandee else vie.corps.ticks):
@@ -346,6 +352,7 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         "energy": encode(energy, "<u2" if max(energy, default=0) > 255 else np.uint8),
         "energy16": max(energy, default=0) > 255,
         "pre": encode(pre, np.uint8),
+        "level": encode(level, "<i2") if graded else None,
         "geno": encode(geno, "<u2"),
         "gen": encode(generation, "<u2"),
         "mut": encode(mutations, "<u2"),
@@ -480,6 +487,7 @@ def main():
                         help="avec --commandee : h mesure la saison")  # fmt: skip
     parser.add_argument("--cout-noeud", type=int, default=0, help="coût par nœud allumé")
     parser.add_argument("--echelle", type=int, default=1, help="multiplie les énergies")
+    parser.add_argument("--e-gradue", action="store_true", help="mesure e graduée et signée")
     parser.add_argument("--sans-milieu", action="store_true",
                         help="sans la scène du milieu (page trop lourde)")  # fmt: skip
     args = parser.parse_args()
@@ -612,7 +620,8 @@ def main():
                          signal=args.signal or args.signal_printemps,
                          printemps=args.signal_printemps, commandee=args.commandee,
                          saison_continue=args.saison_continue,
-                         cout_noeud=args.cout_noeud, echelle=args.echelle)  # fmt: skip
+                         cout_noeud=args.cout_noeud, echelle=args.echelle,
+                         e_gradue=args.e_gradue)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -808,6 +817,8 @@ def main():
         else len(nodes) - 1,
         "signal": vie.corps.signal_hiver,
         "commandee": vie.corps.perception_commandee,
+        "e_gradue": vie.corps.e_gradue,
+        "e_max": vie.monde.gain * vie.monde.food_cap,
         "moment_signal": vie.corps.moment_signal,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
@@ -877,6 +888,8 @@ def main():
         suffix += f"_coutnoeud{args.cout_noeud}"
     if args.echelle != 1:
         suffix += f"_echelle{args.echelle}"
+    if args.e_gradue:
+        suffix += "_egradue"
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:

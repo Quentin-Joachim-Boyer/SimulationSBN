@@ -137,6 +137,7 @@ def configure(
     saison_continue: bool = False,
     cout_noeud: int = 0,
     echelle: int = 1,
+    e_gradue: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
@@ -160,6 +161,8 @@ def configure(
         CORPS = replace(CORPS, perception_commandee=True, ticks=1, forcage=1)
         if saison_continue:  # la mesure de la saison vaut 1 à chaque pas d'hiver
             CORPS = replace(CORPS, moment_signal="continu")
+        if e_gradue:  # e = variation d'énergie / (gain × cap) (journal 2026-12-23_e-gradue)
+            CORPS = replace(CORPS, e_gradue=True)
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart, sources, rayon, diffusion, dechet, tout, sans_dechet,
@@ -216,6 +219,8 @@ def configure(
         STEM += f"_coutnoeud{cout_noeud}"
     if echelle != 1:  # énergies multipliées (journal 2026-12-23_cout-differencie)
         STEM += f"_echelle{echelle}"
+    if e_gradue:  # mesure e graduée (journal 2026-12-23_e-gradue)
+        STEM += "_egradue"
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -602,6 +607,8 @@ def main():
                         help="coût par nœud du cerveau ou de perception allumé")  # fmt: skip
     parser.add_argument("--echelle", type=int, default=1,
                         help="multiplie toutes les énergies sauf le coût d'un nœud")  # fmt: skip
+    parser.add_argument("--e-gradue", action="store_true",
+                        help="avec --commandee : e = variation d'énergie / (gain × cap)")
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -618,7 +625,7 @@ def main():
               args.tout_manger, args.sans_dechet, args.signal or args.signal_printemps,
               args.signal_printemps, commandee=args.commandee,
               saison_continue=args.saison_continue, cout_noeud=args.cout_noeud,
-              echelle=args.echelle)  # fmt: skip
+              echelle=args.echelle, e_gradue=args.e_gradue)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)

@@ -110,6 +110,11 @@ class Corps:
     # cerveau lui envoie (il ne lit que le cerveau) ; ses arcs vers le cerveau sont pondérés
     # par la mesure du milieu (w·x_p·m_p) ; tous les arcs dans [−B, B], aucun poids dominant.
     perception_commandee: bool = False
+    # Mesure e graduée et signée (Quentin, 23 décembre ; journal 2026-12-23_e-gradue) : avec
+    # les perceptions commandées, m_e = (variation d'énergie du pas) / (gain × cap de
+    # nourriture d'une case, le plus que le monde donne en un pas), bornée à [−1, 1], au lieu
+    # de 1 si l'énergie a monté et 0 sinon. Une baisse donne une mesure négative.
+    e_gradue: bool = False
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -128,6 +133,8 @@ class Corps:
             raise ValueError("le signal d'hiver exige les arcs de perception")
         if self.perception_commandee and not self.perception_arcs:
             raise ValueError("les perceptions commandées exigent les arcs de perception")
+        if self.e_gradue and not self.perception_commandee:
+            raise ValueError("la mesure e graduée exige les perceptions commandées")
         if self.moment_signal not in ("hiver", "printemps", "continu"):
             raise ValueError(f"moment du signal inconnu : {self.moment_signal}")
         if self.perception_arcs and not self.capteur_interne:
@@ -484,6 +491,7 @@ class Vie:
         n_brain = self.corps.arch.n_brain
         self.brain = rng.integers(0, 2, size=(n, n_brain))
         self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
+        self.level = np.zeros(n)  # mesure e graduée et signée (Corps.e_gradue), dans [−1, 1]
         self.strength = stimulus_strength(bound, n_brain)
         self.perception = np.zeros((n, 0), dtype=np.int64)
         if self.corps.perception_commandee:  # états des nœuds de perception, au hasard
@@ -874,6 +882,8 @@ class Vie:
         self._lose(spent)
         self.sensor_prev = self.sensor
         self.sensor = (energy > self.energy).astype(np.int64)
+        if self.corps.e_gradue:  # variation d'énergie rapportée au plus que le monde donne
+            self.level = np.clip((energy - self.energy) / (w.gain * w.food_cap), -1.0, 1.0)
         self.energy = energy
         self.fed, self.poisoned = units > 0, poisoned
         first = self.corps.arch.n_in
@@ -904,7 +914,8 @@ class Vie:
             if self.corps.perception_commandee:
                 forced = tick < self.corps.forced_ticks
                 k = self.perception.shape[1]
-                measures = np.stack([self.sensor, silent if cue is None else cue], axis=1)[:, :k]
+                e = self.level if self.corps.e_gradue else self.sensor
+                measures = np.stack([e, silent if cue is None else cue], axis=1)[:, :k]
                 inputs = self.perception * measures if forced else np.zeros_like(self.perception)
                 self.perception, self.brain = step_brains_commandee(
                     self.population, inputs, self.perception, previous
@@ -941,8 +952,8 @@ class Vie:
         self.ended_divided = np.zeros(len(self.ended_ages), dtype=bool)
         if self.record_sisters and (~alive).any():
             self.sister_ends.append((self.ident[~alive].copy(), end, False))
-        names = ("population", "brain", "perception", "sensor", "energy", "cell", "ident",
-                 "lineage", "generation", "mutations", "born_at")  # fmt: skip
+        names = ("population", "brain", "perception", "sensor", "level", "energy", "cell",
+                 "ident", "lineage", "generation", "mutations", "born_at")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta", "heading"):
             setattr(self, name, getattr(self, name)[alive])
         parents = np.flatnonzero(self.energy >= w.divide_at)
@@ -1017,7 +1028,8 @@ class Vie:
             for name in ("fed", "poisoned"):
                 born = np.zeros(len(parents), dtype=bool)
                 setattr(self, name, np.concatenate([getattr(self, name), born]))
-            copied = ("brain", "perception", "sensor", "cell", "lineage", "motor", "sensor_prev")
+            copied = ("brain", "perception", "sensor", "level", "cell", "lineage", "motor",
+                      "sensor_prev")  # fmt: skip
             for name in copied:
                 values = getattr(self, name)
                 setattr(self, name, np.concatenate([values, values[parents]]))
