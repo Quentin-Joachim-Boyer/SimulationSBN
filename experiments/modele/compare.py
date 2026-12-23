@@ -88,7 +88,7 @@ def main():
     a = series["A"]
     print("\n=== Tests (populations) ===")
     for regime in a:
-        for m in ("hiberne", "poids"):
+        for m in ("hiberne", "poids", "reflexe_h"):
             if f"{m}_genome" not in next(iter(a[regime].values()))[0]:
                 continue  # série d'avant cette mesure
             fantome = seconde_moitie(a[regime], f"{m}_fantome")

@@ -754,7 +754,7 @@ const DATA = /*DONNEES*/null;
     const g = k >= 0 ? sc.geno[k] : raw.genotype[a], weights = raw.weights[g], n = DATA.brain, nc = DATA.ncols;
     const k0 = 2, all = DATA.nodes.length;
     const value = (i, j) => (j < k0 ? (i < k0 ? null : weights[(k0 + n) * nc + (i - k0) * k0 + j])
-      : i < k0 && j >= k0 + n ? null : weights[i * nc + (j - k0)]);
+      : i < k0 && j >= k0 + n && !DATA.reflexes ? null : weights[i * nc + (j - k0)]);
     let html = '<thead><tr><td></td>';
     for (let j = 0; j < all; j++) html += `<th scope="col"${j < k0 ? ' class="percep"' : ""}>${DATA.nodes[j]}</th>`;
     html += "</tr></thead><tbody>";
@@ -778,7 +778,10 @@ const DATA = /*DONNEES*/null;
     // n + 2 : perceptions e, h allumées) et état d'arrivée ; quelles perceptions ont pesé
     const pre = k >= 0 ? sc.pre[k] : 0, st = k >= 0 ? sc.state[k] : 0;
     const weighs = [(pre >> (n + 1)) & 1 && sc.level[k] !== 0 ? "e" : "", (pre >> (n + 2)) & 1 && st & BIT.CUE ? "h" : ""];
-    const decided = renderCubes(weights, pre & (1 << n) ? { from: pre & ((1 << n) - 1), to: sc.post[k], kick: weighs.filter(Boolean).join("+") } : null);
+    // état d'arrivée et moteurs du pas suivant, tels que la simulation les a donnés (réflexes compris)
+    const post = k >= 0 ? sc.post[k] : 0, next = post >> n;
+    const decided = k >= 0 ? ["I", "A", "D", "G"].filter((_, j) => (next >> j) & 1).join("") || "–" : null;
+    renderCubes(weights, pre & (1 << n) ? { from: pre & ((1 << n) - 1), to: post & ((1 << n) - 1), kick: weighs.filter(Boolean).join("+"), motors: decided } : null);
     // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
     if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (I ingérer, A avancer, D tourner à droite, G tourner à gauche, – rien).">Action suivante : <b>${decided}</b></span>`;
     drawStrip();
@@ -971,12 +974,12 @@ const DATA = /*DONNEES*/null;
     }
     const hName = { e: "e", h: "h (c'est l'hiver)", "e+h": "e et h" }[kick];
     const label = "dynamique du cerveau seul" + (kick ? ` ; en tirets, le pas affiché, dévié par ${hName}` : "")
-      + (path ? ` · lus sur ▸ : moteurs ${lit(from)}, perceptions ${opens(from) || "aucune"}, pour le pas suivant` : "");
+      + (path ? ` · pour le pas suivant : moteurs ${path.motors}${path.motors !== lit(from) ? ` (le cerveau seul : ${lit(from)} ; les réflexes ont pesé)` : ""}, perceptions ${opens(from) || "aucune"}` : "");
     $("cubes").innerHTML = `<figure>${out}</svg><figcaption>${label}</figcaption></figure>`;
     $("cubes").classList.add("single");
     $("cubes").classList.toggle("small", n <= 3);
-    $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (états lus ${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure non nulle (e : ${DATA.e_signee ? `variation d'énergie du pas divisée par ${fr.format(DATA.e_max)}, négative si l'énergie baisse` : "1 si l'énergie vient de monter"} ; h : 1 l'hiver), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle). Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs et les perceptions lisent l'état de départ (marqué ▸) : l'agent agit et perçoit ainsi au pas suivant. Sous chaque état, les moteurs qu'il allume (I ingérer, A avancer, D tourner à droite, G tourner à gauche) ; au-dessus, en italique, les perceptions qu'il ouvre (e, h ; rien : il les ferme toutes).`;
-    return path ? lit(from) : null;
+    $("cubes-note").textContent = `Le graphe est la dynamique du cerveau seul, ${n} nœuds (états lus ${names.join(" ")}), c'est-à-dire ce qu'il fait quand aucune perception ne pèse : une perception éteinte, ou dont la mesure vaut 0, ne pèse rien. Quand une perception allumée a une mesure non nulle (e : ${DATA.e_signee ? `variation d'énergie du pas divisée par ${fr.format(DATA.e_max)}, négative si l'énergie baisse` : "1 si l'énergie vient de monter"} ; h : 1 l'hiver), sa ligne du tableau s'ajoute (poids × mesure) et le pas ne suit plus forcément le graphe : il est tracé en tirets, de l'état de départ à l'état d'arrivée, avec le nom de la perception. Sans perception qui pèse, le pas suit une flèche du graphe, en gras. Une couleur par attracteur ; les états pleins sont ceux d'un attracteur (point fixe ou cycle). Cercle en tirets, l'état de départ ; cercle épais, l'état d'arrivée. Les moteurs et les perceptions lisent l'état de départ (marqué ▸) : l'agent agit et perçoit ainsi au pas suivant${DATA.reflexes ? " ; avec les réflexes, les moteurs lisent aussi les perceptions allumées du pas (lignes e et h du tableau, colonnes des moteurs, poids × mesure)" : ""}. Sous chaque état, les moteurs qu'il allume (I ingérer, A avancer, D tourner à droite, G tourner à gauche) ; au-dessus, en italique, les perceptions qu'il ouvre (e, h ; rien : il les ferme toutes).`;
+    return null;
   }
 
   function start(saved) {

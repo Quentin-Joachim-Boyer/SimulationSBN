@@ -117,10 +117,13 @@ class Monde:
 @dataclass(frozen=True)
 class Corps:
     """Le corps d'un agent : ``cerveau`` nœuds ; ``e_signee`` : e mesure la variation
-    d'énergie (sinon 1 si l'énergie a monté, 0 sinon)."""
+    d'énergie (sinon 1 si l'énergie a monté, 0 sinon) ; ``reflexes`` : des arcs perception →
+    moteur, pondérés par la mesure comme les arcs perception → cerveau (journal
+    2026-12-23_reflexes : à l'essai)."""
 
     cerveau: int = 3
     e_signee: bool = True
+    reflexes: bool = False
 
     @property
     def d(self) -> int:
@@ -128,17 +131,20 @@ class Corps:
 
     def blocs(self, genome: np.ndarray):
         """Poids cerveau → cerveau, perception → cerveau, cerveau → perception, cerveau →
-        moteurs, pour des génotypes ``(N, d, d)``."""
-        c = slice(K, K + self.cerveau)
-        return genome[:, c, c], genome[:, :K, c], genome[:, c, :K], genome[:, c, K + self.cerveau :]
+        moteurs, perception → moteurs (nuls sans réflexes), pour des génotypes ``(N, d, d)``."""
+        c, m = slice(K, K + self.cerveau), slice(K + self.cerveau, None)
+        g = genome
+        return g[:, c, c], g[:, :K, c], g[:, c, :K], g[:, c, m], g[:, :K, m]
 
     def masque(self) -> np.ndarray:
-        """Poids qui existent et évoluent ; aucun arc perception → perception ni perception →
-        moteur, aucun arc vers une perception sinon du cerveau, rien ne sort des moteurs."""
+        """Poids qui existent et évoluent ; aucun arc perception → perception, aucun arc vers
+        une perception sinon du cerveau, rien ne sort des moteurs ; perception → moteur avec les
+        réflexes seulement."""
         m = np.zeros((self.d, self.d), dtype=bool)
         c = slice(K, K + self.cerveau)
         m[:K, c] = m[c, :K] = m[c, c] = True
         m[c, K + self.cerveau :] = True
+        m[:K, K + self.cerveau :] = self.reflexes
         return m
 
     def aleatoire(self, rng: np.random.Generator, n: int) -> np.ndarray:
@@ -152,12 +158,15 @@ class Corps:
 def mise_a_jour(corps: Corps, genome, cerveau, perception, mesures):
     """Un pas d'agent : renvoie (perception, cerveau, moteurs) suivants. ``mesures`` ``(N, 2)``
     : m_e et m_h ; une perception éteinte ne pèse rien. Les moteurs lisent le cerveau d'avant
-    la mise à jour."""
-    w_bb, w_pb, w_bp, w_bm = corps.blocs(genome)
+    la mise à jour (et, avec les réflexes, les perceptions du pas, poids × mesure)."""
+    w_bb, w_pb, w_bp, w_bm, w_pm = corps.blocs(genome)
     entrees = perception * mesures
     somme = np.einsum("ni,nij->nj", cerveau, w_bb) + np.einsum("ni,nij->nj", entrees, w_pb)
     nouvelle_perception = (np.einsum("ni,nij->nj", cerveau, w_bp) > 0).astype(np.int64)
-    moteurs = (np.einsum("ni,nij->nj", cerveau, w_bm) > 0).astype(np.int64)
+    pousse = np.einsum("ni,nij->nj", cerveau, w_bm)
+    if corps.reflexes:
+        pousse = pousse + np.einsum("ni,nij->nj", entrees, w_pm)
+    moteurs = (pousse > 0).astype(np.int64)
     return nouvelle_perception, (somme > 0).astype(np.int64), moteurs
 
 

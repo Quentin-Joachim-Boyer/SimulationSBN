@@ -26,14 +26,18 @@ def test_masque_et_genomes():
         Vie(g + 1, VIDE, CORPS, np.random.default_rng(0))
 
 
-def test_regle_de_mise_a_jour():
+@pytest.mark.parametrize("reflexes", [False, True])
+def test_regle_de_mise_a_jour(reflexes):
     """Contre un calcul nœud par nœud : seuil strict, perception ne lisant que le cerveau,
-    perception éteinte sans poids, moteurs lus sur le cerveau d'avant."""
+    perception éteinte sans poids, moteurs lus sur le cerveau d'avant (et, avec les réflexes,
+    sur les perceptions du pas, poids × mesure)."""
+    corps = replace(CORPS, reflexes=reflexes)
+    assert corps.masque().sum() == 33 + 8 * reflexes
     rng = np.random.default_rng(2)
-    g = CORPS.aleatoire(rng, 300)
+    g = corps.aleatoire(rng, 300)
     b, p = rng.integers(0, 2, (300, 3)), rng.integers(0, 2, (300, K))
     mes = np.stack([rng.uniform(-1, 1, 300), rng.integers(0, 2, 300)], axis=1)
-    p2, b2, m2 = mise_a_jour(CORPS, g, b, p, mes)
+    p2, b2, m2 = mise_a_jour(corps, g, b, p, mes)
     for a in range(300):
         x = np.concatenate([p[a] * mes[a], b[a]])  # ce qui pèse : perceptions × mesures, cerveau
         for j in range(3):
@@ -41,7 +45,7 @@ def test_regle_de_mise_a_jour():
         for q in range(K):
             assert p2[a, q] == (b[a] @ g[a, K : K + 3, q] > 0)
         for j in range(M):
-            assert m2[a, j] == (b[a] @ g[a, K : K + 3, K + 3 + j] > 0)
+            assert m2[a, j] == (x @ g[a, : K + 3, K + 3 + j] > 0)  # sans réflexes : zéros
 
 
 def test_couts_et_mesure_e():
@@ -156,11 +160,12 @@ def test_hibernants_dans_la_simulation():
     assert v.pas_hiver.max() == 3 and abs(v.hibernants() - 0.5) < 0.2
 
 
-@pytest.mark.parametrize("signee,connexion", [(True, 0.0), (False, 0.0), (True, 0.03)])
-def test_protocole_contre_la_simulation(signee, connexion):
-    """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille (repas
-    rarement partagés), ni mort ni division."""
-    corps = replace(CORPS, e_signee=signee)
+@pytest.mark.parametrize("signee,connexion,reflexes",
+                         [(True, 0.0, False), (False, 0.0, False), (True, 0.03, True)])  # fmt: skip
+def test_protocole_contre_la_simulation(signee, connexion, reflexes):
+    """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille, ni mort ni
+    division ; un agent qui a partagé une case (son repas, donc e, diffère) est écarté ensuite."""
+    corps = replace(CORPS, e_signee=signee, reflexes=reflexes)
     w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, rampe=0, division=1e9,
               connexion=connexion)  # fmt: skip
     rng = np.random.default_rng(4)
@@ -168,9 +173,12 @@ def test_protocole_contre_la_simulation(signee, connexion):
     v.cerveau, v.perception, v.moteurs = hb.depart(corps, v.genome, v.cerveau)
     attendu = hb.simuler(corps, w, v.genome, v.cerveau, v.perception, v.moteurs,
                          hb.calendrier(w))  # fmt: skip
+    seul = np.ones(len(v), dtype=bool)
     for t in range(len(attendu)):
-        assert np.array_equal(v.moteurs, attendu[t]), t
+        assert np.array_equal(v.moteurs[seul], attendu[t][seul]), t
         v.step()
+        seul &= np.bincount(v.case, minlength=w.cases)[v.case] == 1
+    assert seul.sum() >= 50
 
 
 def test_une_population_eteinte_le_reste():
@@ -184,7 +192,7 @@ def test_une_population_eteinte_le_reste():
     import run
 
     args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, e_binaire=False, graine=0,
-                              connexion=0.0)  # fmt: skip
+                              connexion=0.0, reflexes=False)  # fmt: skip
     vie = run.naissance(args, "saisons", 0)
     vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
     vie.moteurs[:] = 0

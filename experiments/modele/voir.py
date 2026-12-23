@@ -186,7 +186,9 @@ def record(vie, frames: int, history, genealogy) -> dict:
             # état du cerveau avant le pas (bits 0 à n − 1), bit n, perceptions e et h ensuite
             pre.append((1 << n) | sum(v << i for i, v in enumerate(b))
                        | sum(v << (n + 1 + i) for i, v in enumerate(p)))  # fmt: skip
-            post.append(sum(v << i for i, v in enumerate(vie.cerveau[k].tolist())))
+            # état du cerveau après le pas (bits 0 à n − 1), puis les moteurs du pas suivant
+            apres = [*vie.cerveau[k].tolist(), *vie.moteurs[k].tolist()]
+            post.append(sum(v << i for i, v in enumerate(apres)))
             level.append(int(np.rint(vie.mesure[k] * SCALE)))
             index.append(local[ident])
             check.append((g, b, p, k))
@@ -196,8 +198,9 @@ def record(vie, frames: int, history, genealogy) -> dict:
         p = np.array([c[2] for c in check]).reshape(-1, K)
         rows = np.array([c[3] for c in check], dtype=int)
         mes = np.stack([vie.mesure[rows], np.full(len(rows), 1.0 - summer[-1])], axis=1)
-        p2, b2, _ = mise_a_jour(corps, g, b, p, mes)
+        p2, b2, m2 = mise_a_jour(corps, g, b, p, mes)
         assert np.array_equal(b2, vie.cerveau[rows]) and np.array_equal(p2, vie.perception[rows])
+        assert np.array_equal(m2, vie.moteurs[rows])
         cell.extend(vie.case.tolist())
         heading.extend(vie.cap.tolist())
         energy.extend(np.rint(vie.energie).astype(int).tolist())
@@ -258,6 +261,7 @@ def main():
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
     parser.add_argument("--e-binaire", action="store_true")
     parser.add_argument("--connexion", type=float, default=0.0)
+    parser.add_argument("--reflexes", action="store_true")
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)
@@ -315,7 +319,7 @@ def main():
                   "node": w.noeud, "connexion": w.connexion},
         "summer": w.ete, "winter": w.hiver, "rampe": w.rampe, "hiver_depart": w.hiver_depart,
         "debuts": [w.debut_annee(y) for y in range(years + 1)],
-        "saisons": w.saisons, "e_signee": vie.corps.e_signee,
+        "saisons": w.saisons, "e_signee": vie.corps.e_signee, "reflexes": vie.corps.reflexes,
         "e_max": w.plein, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
         "brain": vie.corps.cerveau,
         "nodes": ["e", "h", *[f"c{i}" for i in range(1, vie.corps.cerveau + 1)], *MOTEURS],

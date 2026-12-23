@@ -22,14 +22,15 @@ from pathlib import Path
 import numpy as np
 
 from simsbn import hibernation as hb
-from simsbn.modele import Corps, Monde, Vie
+from simsbn.modele import AVANCER, INGERER, Corps, K, Monde, Vie
 
 OUT = Path(__file__).resolve().parent / "out"
 REGIMES = ("saisons", "sans saisons")
 SAISONS = ("ete", "hiver")
 COMPTES = ("mange", "avance", "tourne", "ecoute_e", "ecoute_h", "noeuds")
 MESURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "hibernants", "hiberne_genome",
-           "hiberne_fantome", "poids_genome", "poids_fantome", "generation",
+           "hiberne_fantome", "poids_genome", "poids_fantome", "reflexe_h_genome",
+           "reflexe_h_fantome", "generation",
            *[f"{c}_{s}" for c in COMPTES for s in SAISONS]]  # fmt: skip
 SUIVIES = ["perte_hiver", "hibernants", "avance_hiver", "ecoute_h_ete"]  # arrêt à la convergence
 POPULATION = 300  # agents au départ, génotypes au hasard
@@ -44,13 +45,15 @@ def nom(args) -> str:
         out += "_ebinaire"
     if args.connexion:
         out += f"_connexion{args.connexion:g}"
+    if args.reflexes:
+        out += "_reflexes"
     return out + (f"_graine{args.graine}" if args.graine else "")
 
 
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
     w = Monde(ete=args.ete, hiver=args.hiver, rampe=args.rampe, noeud=args.noeud,
               connexion=args.connexion)  # fmt: skip
-    corps = Corps(e_signee=not args.e_binaire)
+    corps = Corps(e_signee=not args.e_binaire, reflexes=args.reflexes)
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
 
@@ -58,6 +61,12 @@ def naissance(args, regime: str, r: int) -> Vie:
     w, corps = mondes(args)[regime]
     rng = np.random.default_rng([args.graine, r, REGIMES.index(regime)])
     return Vie(corps.aleatoire(rng, POPULATION), w, corps, rng)
+
+
+def reflexe_h(genome) -> float:
+    """Part des génotypes dont les arcs h → ingérer et h → avancer sont négatifs."""
+    n = genome.shape[1] - K - 4
+    return float(((genome[:, 1, K + n + INGERER] < 0) & (genome[:, 1, K + n + AVANCER] < 0)).mean())
 
 
 def une_annee(vie: Vie) -> list[float]:
@@ -81,6 +90,8 @@ def une_annee(vie: Vie) -> list[float]:
         # somme des |w| d'un génotype (33 poids), moyenne sur les agents
         "poids_genome": np.abs(vie.genome).sum(axis=(1, 2)).mean(),
         "poids_fantome": np.abs(vie.fantome).sum(axis=(1, 2)).mean(),
+        # réflexe d'hiver : arcs h → ingérer et h → avancer tous deux négatifs (au hasard : 0,16)
+        "reflexe_h_genome": reflexe_h(vie.genome), "reflexe_h_fantome": reflexe_h(vie.fantome),
         "generation": vie.generation.mean(), **st,
     }  # fmt: skip
     return [float(valeurs[m]) for m in MESURES]
@@ -128,6 +139,7 @@ def main():
     parser.add_argument("--e-binaire", action="store_true", help="e = 1 si l'énergie a monté")
     parser.add_argument("--connexion", type=float, default=0.0,
                         help="coût par |w| des arcs partant d'un nœud allumé")  # fmt: skip
+    parser.add_argument("--reflexes", action="store_true", help="arcs perception → moteur")
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")
     parser.add_argument("--arret", action="store_true", help="jusqu'à la convergence")
