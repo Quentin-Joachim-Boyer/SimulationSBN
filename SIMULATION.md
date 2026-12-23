@@ -17,17 +17,23 @@ commande une partie opérative) ? Le contexte, ici, est la saison.
 
 ## Le monde (`simsbn.modele.Monde`)
 
-- Grille torique de 64 × 64 cases ; une case porte au plus 5 unités de nourriture. L'effectif
-  d'équilibre vaut environ apport × gain / coût d'un pas (vers 1000 agents) : un agent pour
-  quatre cases (32 × 32 jusqu'au résultat 62 ; journal `2026-12-23_grille-64.md`).
-- L'été (60 pas : juste le temps que la population retrouve son plateau après l'hiver ; journal
-  `2026-12-23_rampe-ete.md`), 800 unités par pas arrivent au hasard des cases (Poisson),
-  plafonnées.
-- L'hiver (30 pas), la nourriture disparaît des cases dès le premier pas et rien n'arrive.
-  Les premiers hivers sont plus courts (rampe) : 10 pas la première année, un de plus chaque
-  année jusqu'à 30 (année 20), pour que des génotypes au hasard passent les premiers hivers.
-- Régime **sans saisons** (`saisons=False`) : la nourriture arrive toute l'année ; le
-  calendrier ne règle plus que la mesure h, qui ne dit donc rien d'utile.
+Depuis le résultat 65 (journal `2026-12-23_monde-conserve.md`), un monde **à énergie
+constante** : plus d'apport d'été, de plafond par case ni d'hiver vide.
+
+- Grille torique de 32 × 32 cases. L'énergie totale (agents et cases) vaut 19 000 et ne change
+  jamais (vers 275 agents l'été, un pour quatre cases ; valeur choisie par un essai). La
+  nourriture est comptée en énergie : une unité vaut une unité.
+- Ce qu'un agent dépense est **déposé sur sa case**. À chaque pas, avant les repas, chaque case
+  garde 90 % de ce qu'elle porte et en donne 2,5 % à chacune de ses quatre voisines
+  (**diffusion** d = 0,1) : un dépôt diffuse avant de pouvoir être mangé, sinon rester sur place
+  en mangeant serait gratuit.
+- Au départ, 300 agents à 50 ; le reste de l'énergie est réparti également sur les cases.
+- L'été dure 60 pas, l'hiver 30 (fixe, sans rampe) ; **l'hiver, toutes les dépenses sont
+  multipliées par 2**. Le monde ne perd rien l'hiver : l'énergie circule plus vite des agents
+  vers les cases.
+- Régime **sans saisons** (`saisons=False`) : les dépenses ne changent pas l'hiver ; le
+  calendrier ne règle plus que la mesure h. h n'y est pas inutile : il peut servir d'horloge
+  (résultat 65).
 
 ## L'agent (`simsbn.modele.Corps`, `Vie`)
 
@@ -38,14 +44,16 @@ moteur, et perception → moteur (les **réflexes**, depuis le résultat 62) : 4
 
 À chaque pas du milieu, un pas d'agent :
 
-1. **Agir** : les moteurs allumés au pas précédent agissent. Tourner d'un quart de tour (les
+1. **Agir** (après la diffusion du milieu) : les moteurs allumés au pas précédent agissent.
+   Tourner d'un quart de tour (les
    deux virages ensemble s'annulent), puis avancer d'une case dans le cap, puis ingérer :
    toute la nourriture de la case, partagée à parts égales entre ceux qui y mangent.
 2. **Payer** : métabolisme 1, plus 1 par moteur allumé, plus 0,1 par nœud du cerveau ou de
    perception allumé, plus 0,03 par unité de |w| de chaque arc qui part d'un nœud allumé (le
-   coût des connexions, depuis le résultat 64) ; +4 par unité mangée. Énergies décimales.
-3. **Mesurer** : m_e = variation d'énergie du pas / 20 (le plus que le monde donne en un pas :
-   une case pleine mangée seul), bornée à [−1, 1], négative quand l'énergie baisse ;
+   coût des connexions, depuis le résultat 64), le tout × 2 l'hiver ; la dépense (au plus
+   l'énergie de l'agent) est déposée sur sa case. Énergies décimales.
+3. **Mesurer** : m_e = variation d'énergie du pas / 20 (`Monde.echelle_e`, la valeur du monde
+   d'avant), bornée à [−1, 1], négative quand l'énergie baisse ;
    m_h = 1 l'hiver, 0 l'été.
 4. **Mettre à jour**, ensemble : un nœud du cerveau s'allume si
    Σ_cerveau w·x + Σ_perceptions w·x_p·m_p > 0 ; un nœud de perception s'allume si ce que le
@@ -76,26 +84,26 @@ valeur de [−2, 2]). L'enfant prend un cap au hasard. Au départ, 300 génotype
 | `ecoute_e_*`, `ecoute_h_*` | part des pas-agents où le nœud de perception est allumé |
 | `noeuds_*` | nœuds du cerveau allumés en moyenne |
 | `hibernants` | part des agents de la fin de l'hiver qui ont gardé au plus 0,5 moteur allumé en moyenne pendant l'hiver (dès le 3e pas) : mesurée dans la simulation |
-| `hiberne_genome`, `hiberne_fantome` | part des génotypes (des fantômes) qui hibernent dans un protocole fixe : agent seul, 100 pas d'été, un hiver, 30 pas d'été (`simsbn.hibernation`, vérifié contre la simulation) |
-| `reflexe_h_genome`, `reflexe_h_fantome` | part des génotypes (des fantômes) dont les arcs h → ingérer et h → avancer sont tous deux négatifs (au hasard : 0,16) |
+| `naissances` | divisions par agent et par an (le renouvellement) |
+| `energie_cases` | part de l'énergie du monde posée sur les cases à la fin de l'année |
+| `reflexe_h_genome`, `reflexe_h_fantome` | part des génotypes (des fantômes) dont l'arc h → avancer est négatif (au hasard : 0,4) |
 | `poids_genome`, `poids_fantome` | somme des \|w\| d'un génotype (d'un fantôme), en moyenne |
 | `generation` | générations moyennes depuis le départ |
 
-Le protocole d'hibernation suppose une case pleine à chaque repas d'été : avec e signée, il
-reproduit mal les populations qui se servent de e l'hiver (résultat 58). La mesure
-`hibernants`, prise dans la simulation, fait foi ; le protocole sert à comparer un génotype à
-son fantôme.
+Le protocole d'hibernation (`simsbn.hibernation`, mesures `hiberne_*`) est retiré avec le
+monde à apport (résultat 65) : il supposait des repas d'une case pleine et un hiver sans
+nourriture.
 
 ## Une série
 
     PYTHONPATH=src python experiments/modele/run.py --arret
-    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_<N>ans [AUTRE]
+    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_<N>ans [AUTRE]
     PYTHONPATH=src python experiments/modele/voir.py
 
-Options : `--ete`, `--hiver`, `--rampe` (0 : hiver fixe), `--noeud` (coût d'un nœud ; un moteur coûte 1), `--connexion`, `--rep`
+Options : `--ete`, `--hiver`, `--rampe` (0 : hiver fixe), `--energie`, `--diffusion`, `--hiver-cout`, `--noeud` (coût d'un nœud ; un moteur coûte 1), `--connexion`, `--rep`
 (24 populations par régime), `--annees` ou `--arret` (par tranches de 5 ans jusqu'à la
-convergence : pour chaque régime et chaque mesure suivie — perte d'hiver, hibernants, avancer
-l'hiver, écoute de h l'été —, l'écart entre les 10 dernières années et les 10 d'avant tient
+convergence : pour chaque régime et chaque mesure suivie — perte d'hiver, avancer l'été,
+avancer l'hiver, écoute de h l'été —, l'écart entre les 10 dernières années et les 10 d'avant tient
 dans ± 2 points ; au plus 100 ans), `--graine`. `compare.py` donne la seconde moitié des années
 avec intervalle à 95 % et les tests de permutation (régimes, génotype contre fantôme, deux
 séries). `voir.py` écrit la page qui rejoue une population pas à pas (trois scènes : le départ,
@@ -103,12 +111,13 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 
 ## Où en est le modèle
 
-Référence **C03** (`modele_ete60_hiver30_rampe1_75ans` : réflexes, 64 × 64, coût des
-connexions 0,03, convergence à 75 ans, 1 extinction sur 24 ; résultat 64) : environ 970 agents
-en fin d'été, 466 en fin d'hiver (perte 0,52) ; 97 % des agents hibernent ; 94 % des génotypes
-coupent manger et avancer par un réflexe de h (fantôme 16 %) ; somme des |w| sous le fantôme de
-5,3 (2,6 sans saisons), surtout sur les arcs de h vers le cerveau et les virages. Avant : G0
-(c = 0, résultat 63), F0 et R0 (32 × 32, résultats 62 et 61).
+Référence **E0** (`modele_ete60_hiver30_60ans` : monde à énergie constante, 32 × 32, réflexes,
+connexions 0,03 ; convergence à 60 ans, 0 extinction ; résultat 65) : environ 276 agents en
+fin d'été, 260 en fin d'hiver ; manger 96 % des pas ; **avancer 37 % des pas l'été, 30 %
+l'hiver** (sans saisons : 38 et 37 %), avec 10 populations sur 24 qui avancent de 11 à 32
+points de moins l'hiver ; l'arc h → avancer n'est pas sélectionné (42 % négatif, fantôme 41 %).
+Avant : le monde à apport (C03, G0, F0, R0 ; résultats 61 à 64), sorties rangées dans
+`experiments/modele/out/apport/`.
 
 ## Coût des connexions (étape 4, 23 décembre)
 

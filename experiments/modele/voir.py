@@ -29,6 +29,7 @@ LIFE_WINDOW = 100  # pas sur lesquels les âges moyens sont calculés
 SCALE = 30000  # m_e est enregistrée en entier signé : round(m_e × SCALE)
 # Octet d'état d'un agent : ce qu'il a fait pendant le pas, et ce qui lui est arrivé.
 SENSOR, EAT, MOVE, TURN, BORN, FED, _, CUE = (1 << k for k in range(8))
+FOOD_STEP = 2.0  # un niveau de la barre de nourriture : 2 unités d'énergie (7 niveaux)
 
 
 def encode(values, dtype) -> str:
@@ -165,7 +166,7 @@ def record(vie, frames: int, history, genealogy) -> dict:
         ages["age_mort"].append(mean(age[~split]))
         ages["part_division"].append(mean(split.astype(float)))
         ages["age_vivants"].append(mean(vie.t - vie.naissance))
-        grid[f] = np.minimum(vie.nourriture, 7)
+        grid[f] = np.minimum(vie.nourriture // FOOD_STEP, 7)  # niveaux de FOOD_STEP unités
         counts.append(len(vie))
         # une fille née à ce pas a l'état et l'action d'avant de son parent
         parent_of = dict(zip(vie.nes.tolist(), vie.parents_nes.tolist(), strict=True))
@@ -260,6 +261,9 @@ def main():
     parser.add_argument("--rampe", type=int, default=run.Monde.rampe)
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
     parser.add_argument("--connexion", type=float, default=run.Monde.connexion)
+    parser.add_argument("--energie", type=float, default=run.Monde.energie_totale)
+    parser.add_argument("--diffusion", type=float, default=run.Monde.diffusion)
+    parser.add_argument("--hiver-cout", type=float, default=run.Monde.hiver_cout)
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)
@@ -311,14 +315,15 @@ def main():
             raise SystemExit("la population rejouée n'est pas celle de l'expérience")
     data = {
         "convergence": convergence_data(rows, args.regime, args.population) if rows else None,
-        "height": w.hauteur, "width": w.largeur, "food_cap": w.plafond,
-        "food_scale": min(w.plafond, 7), "divide_at": w.division,
-        "costs": {"gain": w.gain, "upkeep": w.metabolisme, "eat": w.moteur, "move": w.moteur,
+        "height": w.hauteur, "width": w.largeur, "food_cap": f"{7 * FOOD_STEP:g} ou plus",
+        "food_scale": 7, "divide_at": w.division, "diffusion": w.diffusion,
+        "hiver_cout": w.hiver_cout, "energie_totale": w.energie_totale,
+        "costs": {"upkeep": w.metabolisme, "eat": w.moteur, "move": w.moteur,
                   "node": w.noeud, "connexion": w.connexion},
         "summer": w.ete, "winter": w.hiver, "rampe": w.rampe, "hiver_depart": w.hiver_depart,
         "debuts": [w.debut_annee(y) for y in range(years + 1)],
         "saisons": w.saisons,
-        "e_max": w.plein, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
+        "e_max": w.echelle_e, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
         "brain": vie.corps.cerveau,
         "nodes": ["e", "h", *[f"c{i}" for i in range(1, vie.corps.cerveau + 1)], *MOTEURS],
         "ncols": vie.corps.cerveau + len(MOTEURS), "scenes": scenes,

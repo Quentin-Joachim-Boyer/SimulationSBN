@@ -171,3 +171,50 @@ Hypothèses :
 4. **Renouvellement** : au moins 0,05 division par agent et par an.
 5. **Convergence** : la série peut ne pas converger en 100 ans (évolution lente, environ 0,6
    génération par an) ; noté sans être une réfutation.
+
+## Résultats de E0 (série de 21 h 00 à 21 h 03 ; analyse jusqu'à 21 h 05)
+
+E0 a convergé à 60 ans (24 générations en moyenne). Seconde moitié des années :
+
+| | saisons | sans saisons | p |
+|---|---|---|---|
+| extinctions | 0 / 24 | 0 / 24 | |
+| effectif de fin d'été / de fin d'hiver | 276 / 260 | 287 / 287 | |
+| naissances (divisions par agent et par an) | 0,091 | 0,071 | |
+| énergie posée sur les cases | 34 % | 18 % | |
+| manger, été / hiver | 96 / 96 % | 96 / 96 % | |
+| **avancer, été / hiver** | **36,6 / 30,0 %** | 38,0 / 37,2 % | hiver : 0,0024 |
+| avancer été − hiver, par population | **+6,5 points** (de −13,9 à +32,4) | +0,8 | 0,0077 |
+| arc h → avancer négatif, génotype / fantôme | 0,42 / 0,41 | 0,41 / 0,40 | n.s. |
+| arc e → avancer négatif, génotype / fantôme | 0,27 / 0,31 | 0,27 / 0,28 | |
+| h écouté l'été | 19 % | 11 % | 0,075 |
+| e écouté l'été | 25 % | 31 % | n.s. |
+| somme des \|w\|, génotype − fantôme | −2,2 (p = 0,0005) | −0,4 (n.s.) | |
+
+Avec l'hiver, les populations se partagent : 10 sur 24 avancent de 11 à 32 points de moins
+l'hiver, les 14 autres à peu près autant (de −14 à +6).
+
+**X contre les évolués** (8 populations finales de E0, 10 % d'agents X ajoutés, sans mutation,
+30 ans ; témoin : 10 % de copies du génotype dominant de la population) : X finit à 0,105 en
+moyenne (0 dans 5 populations, 0,39 et 0,44 dans 2), le témoin à 0,10 (de 0 à 0,42). X ne fait
+pas mieux que les évolués : ils ont trouvé au moins aussi bien, en bougeant un tiers du temps
+l'été au lieu de tout le temps. La dérive est forte (le témoin, neutre, va de 0 à 0,42 en 30 ans) :
+avec 270 agents, le hasard pèse beaucoup.
+
+Hypothèses :
+1. Viabilité : **confirmée** (0 extinction).
+2. Conduite saisonnière d'au moins 10 points : **réfutée** (6,5 points en moyenne), mais
+   l'écart avec sans saisons est net (p = 0,008) et 10 populations sur 24 dépassent 10 points.
+3. Par h : **réfutée** (arc h → avancer négatif chez 42 % des génotypes, comme le fantôme ; h
+   écouté 19 % des pas). La baisse de mouvement l'hiver ne passe pas par le réflexe de h.
+4. Renouvellement : **confirmée** (0,09 division par agent et par an).
+5. Convergence : à 60 ans.
+
+**Lecture** : le monde à énergie constante est viable sans réglage de l'hiver, et il sélectionne
+une conduite saisonnière, plus faible et moins générale que celle du monde à apport (avancer
+l'hiver 30 % au lieu de 7 %). La conduite d'été n'est plus « tout faire tout le temps » mais
+bouger environ un tiers du temps, en mangeant presque toujours : un compromis entre rester et
+chercher, qui vient de l'appauvrissement des cases autour de chacun. h n'est pas l'information
+qui sert : soit l'hiver se lit autrement (la baisse d'énergie, e, ou l'état du cerveau), soit
+l'écart d'hiver de ces populations passe par une conduite qui ne dépend d'aucune perception
+(un rythme). À examiner avant d'aller plus loin.

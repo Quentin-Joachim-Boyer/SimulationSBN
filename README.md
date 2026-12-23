@@ -28,7 +28,6 @@ dépend pas : les notions utiles sont réécrites ici, et validées contre ses r
 | Module | Contenu |
 |---|---|
 | `modele` | le modèle courant : monde, corps, population, un pas, génotype fantôme |
-| `hibernation` | un génotype hiberne-t-il ? (agent seul sur un calendrier fixe) |
 | `core` | dynamique et fonction de transition d'une matrice de poids, attracteurs |
 | `sbf` | énumération des fonctions à seuil signées par dimension, borne des poids |
 | `pluripotence` | nœuds de contrôle (sur les poids ou sur la dynamique), décomposition PSBN et PTBN, comptage exact des dynamiques décomposables |
@@ -53,7 +52,7 @@ décomposition de PluripotentSBN sur les 32 768 dynamiques de dimension 3.
 ## Lancer une série
 
     PYTHONPATH=src python experiments/modele/run.py --arret              # quelques minutes
-    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_75ans
+    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_60ans
     PYTHONPATH=src python experiments/modele/voir.py                     # la page
 
 Les pages archivées des séries passées sont dans `pages/` (liste : `pages/README.md`).
