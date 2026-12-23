@@ -733,3 +733,18 @@ du milieu quand la page dépasserait 32 Mio.
 Résultat 55 : l'écoute de h remonte quand r baisse (0,8 % à 36 %), mais aucune conduite d'hiver,
 même à r = 0 ; une hibernation ferait pourtant survivre 1,5 fois plus d'agents : c'est l'accès
 qui manque, pas l'avantage.
+
+## 29. Accès à l'hibernation et hivers longs (23 décembre)
+
+`experiments/couts/hibernation.py` (journaux `2026-12-23_hibernation-acces.md` et
+`2026-12-23_hivers-longs.md`) : un agent seul simulé pas à pas (règle des perceptions
+commandées, vérifiée contre `Vie`) sur 100 pas d'été, un hiver, 30 pas d'été ; e = « a mangé »
+l'été, 0 l'hiver ; h = 1 l'hiver. Un génotype hiberne s'il est actif l'été (manger ≥ 90 %,
+avancer ≥ 80 %), garde au plus 0,5 moteur allumé en moyenne l'hiver (dès le 3e pas) et se
+réveille. Options : génotypes au hasard et mutants (existence, distance), par agent,
+compétition dans le vrai monde, `--part SORTIE` (part des agents finaux qui hibernent et
+passage de l'état d'été à l'état d'hiver). Séries H20 et H30 : monde de R01, `--hiver 20` et
+`--hiver 30` (rampe gardée).
+Résultat 56 : à W = 15, l'hibernation est accessible mais l'été reprend presque tout son gain ;
+à W = 30, 83 % des agents de toutes les populations hibernent, le plus souvent par un nœud
+porte que h allume.

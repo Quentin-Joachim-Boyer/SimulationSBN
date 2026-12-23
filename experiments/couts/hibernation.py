@@ -43,17 +43,20 @@ def configure(echelle: int = 1, cout_noeud: int = 0, hiver: int = 15) -> None:
                   cout_noeud=cout_noeud, echelle=echelle)  # fmt: skip
 
 
-def simulate(pop, brain, perc, motor, seasons) -> np.ndarray:
+def simulate(pop, brain, perc, motor, seasons, states: bool = False):
     """Moteurs agissant à chaque pas, ``(T, N, 4)``. ``seasons`` : True pour un pas d'été. Au
     pas t : l'action est ``motor`` ; e = « a mangé » l'été, 0 l'hiver ; h = 1 l'hiver ; puis
-    perceptions et cerveau lisent le cerveau du pas, et les moteurs suivants aussi."""
+    perceptions et cerveau lisent le cerveau du pas, et les moteurs suivants aussi. Avec
+    ``states``, rend aussi les états du cerveau et des perceptions à chaque pas."""
     pop = pop.astype(np.int64)
     w_bb, w_pb = pop[:, K : K + N, K : K + N], pop[:, :K, K : K + N]
     w_bp, w_bm = pop[:, K : K + N, :K], pop[:, K : K + N, K + N :]
     brain, perc, motor = brain.astype(np.int64), perc.astype(np.int64), motor.astype(np.int64)
     rec = np.zeros((len(seasons), len(pop), w_bm.shape[2]), dtype=np.int8)
+    brains = np.zeros((len(seasons), len(pop), N), dtype=np.int8)
+    percs = np.zeros((len(seasons), len(pop), K), dtype=np.int8)
     for t, summer in enumerate(seasons):
-        rec[t] = motor
+        rec[t], brains[t], percs[t] = motor, brain, perc
         e = motor[:, EAT] if summer else np.zeros(len(pop), dtype=np.int64)
         h = np.full(len(pop), 0 if summer else 1)
         inputs = perc * np.stack([e, h], axis=1)
@@ -61,7 +64,7 @@ def simulate(pop, brain, perc, motor, seasons) -> np.ndarray:
         new_brain = np.einsum("ni,nij->nj", brain, w_bb) + np.einsum("ni,nij->nj", inputs, w_pb)
         motor = (np.einsum("ni,nij->nj", brain, w_bm) > 0).astype(np.int64)
         brain, perc = (new_brain > 0).astype(np.int64), new_perc
-    return rec
+    return (rec, brains, percs) if states else rec
 
 
 def calendar(hiver: int) -> np.ndarray:
@@ -83,7 +86,7 @@ def hibernates(rec, hiver: int) -> np.ndarray:
 def start(pop, brain):
     """État de départ : cerveau donné, perceptions fermées, moteurs lus sur ce cerveau."""
     perc = np.zeros((len(pop), K), dtype=np.int64)
-    motor = (np.einsum("ni,nij->nj", brain, pop[:, K : K + N, K + N :].astype(np.int64)) > 0)
+    motor = np.einsum("ni,nij->nj", brain, pop[:, K : K + N, K + N :].astype(np.int64)) > 0
     return brain, perc, motor.astype(np.int64)
 
 
@@ -172,8 +175,10 @@ def per_agent(name: str, hiver: int, singles: int = 50, doubles: int = 5) -> Non
     f1, f2 = np.array(f1), np.array(f2)
     born = 0.24 * f1.mean() * 1000  # mutants simples hibernants nés par génération (1000)
     print(f"\n{name}, par agent : {len(f1)} agents ; hibernent eux-mêmes : {np.sum(own)}")
-    print(f"  mutants simples : part moyenne {f1.mean():.2e}, agents avec au moins un : "
-          f"{np.mean(any1):.0%} ; hibernants simples nés par génération ≈ {born:.2f}")
+    print(
+        f"  mutants simples : part moyenne {f1.mean():.2e}, agents avec au moins un : "
+        f"{np.mean(any1):.0%} ; hibernants simples nés par génération ≈ {born:.2f}"
+    )
     print(f"  mutants doubles ({len(f2)} agents) : part moyenne {f2.mean():.2e}, agents avec au "
           f"moins un : {np.mean(any2):.0%}")  # fmt: skip
 
@@ -211,8 +216,53 @@ def competition(pops=(4, 12), years: int = 5, share: float = 0.1) -> None:
                     if len(vie):
                         vie.step()
                 parts.append(vie.lineage.mean() if len(vie) else np.nan)
-            print(f"  {label:18} part des descendants, fin d'année : "
-                  + " ".join(f"{x:.2f}" for x in parts))
+            print(
+                f"  {label:18} part des descendants, fin d'année : "
+                + " ".join(f"{x:.2f}" for x in parts)
+            )
+
+
+def share(stem: str, echelle: int, cout_noeud: int, hiver: int) -> None:
+    """Part des agents finaux qui hibernent, par population et par régime (calendrier de la
+    série : hiver de ``hiver`` pas)."""
+    configure(echelle, cout_noeud, hiver)
+    data = np.load(OUT / f"{stem}_final.npz")
+    seasons = calendar(hiver)
+    regimes = sorted({k.split("|")[0] for k in data.keys()})
+    kinds = {"s'allume": 0, "s'éteint": 0, "autre": 0}
+    listen = []
+    for regime in regimes:
+        parts = []
+        for r in range(24):
+            key = f"{regime}|{r}|population"
+            if key not in data or len(data[key]) == 0:
+                continue
+            pop, brain = data[key].astype(np.int64), data[f"{regime}|{r}|brain"].astype(np.int64)
+            rec, brains, percs = simulate(pop, *start(pop, brain), seasons, states=True)
+            ok = hibernates(rec, hiver)
+            parts.append(ok.mean())
+            if regime == "saisons" and ok.any():  # état de fin d'été contre état d'hiver
+                summer, winter = brains[ETE - 1, ok], brains[ETE + hiver - 1, ok]
+                added = (winter >= summer).all(1) & (winter > summer).any(1)
+                removed = (winter <= summer).all(1) & (winter < summer).any(1)
+                kinds["s'allume"] += int(added.sum())
+                kinds["s'éteint"] += int(removed.sum())
+                kinds["autre"] += int((~added & ~removed).sum())
+                listen.append(percs[ETE - 20 : ETE, ok, 1].mean(0))
+        x = np.array(parts)
+        print(f"{regime:18} hibernent : {x.mean():.3f} (populations : {len(x)} ; avec au moins "
+              f"10 % : {(x >= 0.1).sum()}) ; par population : "
+              + " ".join(f"{v:.2f}" for v in x))  # fmt: skip
+    if listen:
+        total = sum(kinds.values())
+        names = {"s'allume": "un nœud s'allume", "s'éteint": "un nœud s'éteint", "autre": "autre"}
+        print("hibernants du régime saisons, de l'état d'été à l'état d'hiver : "
+              + " ; ".join(f"{names[k]} {v / total:.0%}" for k, v in kinds.items()))  # fmt: skip
+        h = np.concatenate(listen)
+        print(
+            f"écoute de h sur les 20 derniers pas d'été : tout le temps {np.mean(h == 1):.0%}, "
+            f"jamais {np.mean(h == 0):.0%}, en partie {np.mean((h > 0) & (h < 1)):.0%}"
+        )
 
 
 def existence(samples: int, hiver: int) -> None:
@@ -232,7 +282,13 @@ def main():
     parser.add_argument("--hasard", type=int, default=200_000)
     parser.add_argument("--par-agent", action="store_true")
     parser.add_argument("--competition", action="store_true")
+    parser.add_argument("--part", help="sortie de run.py : part des agents finaux qui hibernent")
+    parser.add_argument("--echelle", type=int, default=1)
+    parser.add_argument("--cout-noeud", type=int, default=0)
     args = parser.parse_args()
+    if args.part:
+        share(args.part, args.echelle, args.cout_noeud, args.hiver)
+        return
     if args.verifier:
         verify()
         return
