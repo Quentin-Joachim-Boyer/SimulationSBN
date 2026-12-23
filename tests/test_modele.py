@@ -57,6 +57,21 @@ def test_couts_et_mesure_e():
     assert (mesure_e(binaire, VIDE, np.array([-3.0, 0.0, 2.5])) == [0, 0, 1]).all()
 
 
+def test_cout_des_connexions():
+    """Coût fonctionnel : |w| de chaque arc qui part d'un nœud allumé (cerveau ou
+    perception), vers n'importe quel nœud, fois ``connexion``."""
+    v = vie(monde=replace(VIDE, connexion=0.01))
+    v.nourriture[:] = 0
+    e0, act, b, p, g = (v.energie.copy(), v.moteurs.copy(), v.cerveau.copy(), v.perception.copy(),
+                        v.genome.copy())  # fmt: skip
+    v.step()
+    for a in range(len(e0)):
+        allumes = [q for q in range(K) if p[a, q]] + [K + i for i in range(3) if b[a, i]]
+        arcs = sum(abs(g[a, q, j]) for q in allumes for j in range(CORPS.d))
+        cout = 1.0 + act[a].sum() + 0.1 * len(allumes) + 0.01 * arcs
+        assert np.isclose(v.energie[a], e0[a] - cout)
+
+
 def test_repas_partage_et_case_videe():
     v = vie(n=2)
     v.case[:] = 5
@@ -125,12 +140,13 @@ def test_hibernants_dans_la_simulation():
     assert v.pas_hiver.max() == 3 and abs(v.hibernants() - 0.5) < 0.2
 
 
-@pytest.mark.parametrize("signee", [True, False])
-def test_protocole_contre_la_simulation(signee):
+@pytest.mark.parametrize("signee,connexion", [(True, 0.0), (False, 0.0), (True, 0.03)])
+def test_protocole_contre_la_simulation(signee, connexion):
     """Le protocole redonne les moteurs de Vie : monde plein l'été, grande grille (repas
     rarement partagés), ni mort ni division."""
     corps = replace(CORPS, e_signee=signee)
-    w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, division=1e9)
+    w = Monde(hauteur=64, largeur=64, apport=1e6, ete=hb.ETE, hiver=15, division=1e9,
+              connexion=connexion)  # fmt: skip
     rng = np.random.default_rng(4)
     v = Vie(corps.aleatoire(rng, 100), w, corps, rng)
     v.cerveau, v.perception, v.moteurs = hb.depart(corps, v.genome, v.cerveau)

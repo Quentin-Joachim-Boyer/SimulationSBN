@@ -13,8 +13,9 @@ dont le cerveau est un SBN de ``n`` nœuds. À chaque pas du milieu, un pas d'ag
 - ingérer prend toute la nourriture de la case, partagée à parts égales entre ceux qui y
   mangent au même pas ;
 - un pas coûte le métabolisme, plus chaque moteur allumé, plus chaque nœud du cerveau ou de
-  perception allumé ; un agent meurt à 0 et se divise au seuil ; à la division, les deux
-  copies mutent, chaque poids avec la probabilité ``TAUX``.
+  perception allumé, plus ses connexions qui servent (|w| de chaque arc qui part d'un nœud
+  allumé, fois ``Monde.connexion``) ; un agent meurt à 0 et se divise au seuil ; à la
+  division, les deux copies mutent, chaque poids avec la probabilité ``TAUX``.
 
 Chaque agent porte aussi un **génotype fantôme** : copié et muté comme le sien, jamais lu. Il a
 la généalogie de la population sans être sélectionné : c'est le modèle nul des mesures qui
@@ -58,6 +59,9 @@ class Monde:
     metabolisme: float = 1.0  # coût de base d'un pas
     moteur: float = 1.0  # coût de chaque moteur allumé
     noeud: float = 0.1  # coût de chaque nœud du cerveau ou de perception allumé
+    # coût fonctionnel des connexions (Quentin, 23 décembre ; journal 2026-12-23_cout-connexions) :
+    # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception)
+    connexion: float = 0.0
     division: float = 100.0  # seuil de division (énergie de départ : la moitié)
     ete: int = 300
     hiver: int = 30
@@ -125,6 +129,19 @@ def mise_a_jour(corps: Corps, genome, cerveau, perception, mesures):
     nouvelle_perception = (np.einsum("ni,nij->nj", cerveau, w_bp) > 0).astype(np.int64)
     moteurs = (np.einsum("ni,nij->nj", cerveau, w_bm) > 0).astype(np.int64)
     return nouvelle_perception, (somme > 0).astype(np.int64), moteurs
+
+
+def cout_du_pas(monde: Monde, corps: Corps, genome, cerveau, perception, moteurs) -> np.ndarray:
+    """Coût d'un pas pour chaque agent, sur l'état pendant le pas (celui d'avant la mise à
+    jour) et les moteurs qui agissent."""
+    cout = (monde.metabolisme + monde.moteur * moteurs.sum(axis=1)
+            + monde.noeud * (cerveau.sum(axis=1) + perception.sum(axis=1)))  # fmt: skip
+    if monde.connexion:  # |w| des arcs qui partent de chaque nœud, comptés s'il est allumé
+        sortants = np.abs(genome).sum(axis=2)
+        servis = (perception * sortants[:, :K]).sum(axis=1)
+        servis = servis + (cerveau * sortants[:, K : K + corps.cerveau]).sum(axis=1)
+        cout = cout + monde.connexion * servis
+    return cout
 
 
 def mesure_e(corps: Corps, monde: Monde, variation: np.ndarray) -> np.ndarray:
@@ -260,8 +277,7 @@ class Vie:
             self.nourriture[ou] = 0
 
         # 4. Énergie et mesures, puis le cerveau (sur l'état pendant le pas).
-        allumes = self.cerveau.sum(axis=1) + self.perception.sum(axis=1)
-        cout = w.metabolisme + w.moteur * act.sum(axis=1) + w.noeud * allumes
+        cout = cout_du_pas(w, corps, self.genome, self.cerveau, self.perception, act)
         variation = gains - cout
         self.energie = self.energie + variation
         self.va_bien, self.servi = variation > 0, gains > 0

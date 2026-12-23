@@ -254,6 +254,7 @@ def main():
     parser.add_argument("--hiver", type=int, default=run.Monde.hiver)
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
     parser.add_argument("--e-binaire", action="store_true")
+    parser.add_argument("--connexion", type=float, default=0.0)
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)
@@ -301,7 +302,7 @@ def main():
         "height": w.hauteur, "width": w.largeur, "food_cap": w.plafond,
         "food_scale": min(w.plafond, 7), "divide_at": w.division,
         "costs": {"gain": w.gain, "upkeep": w.metabolisme, "eat": w.moteur, "move": w.moteur,
-                  "node": w.noeud},
+                  "node": w.noeud, "connexion": w.connexion},
         "summer": w.ete, "winter": w.hiver, "saisons": w.saisons, "e_signee": vie.corps.e_signee,
         "e_max": w.plein, "level_scale": SCALE, "mu": vie.taux, "replicate": args.population,
         "brain": vie.corps.cerveau,

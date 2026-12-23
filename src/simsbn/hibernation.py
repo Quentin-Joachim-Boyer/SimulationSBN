@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from simsbn.modele import AVANCER, INGERER, Corps, K, Monde, mesure_e, mise_a_jour
+from simsbn.modele import AVANCER, INGERER, Corps, K, Monde, cout_du_pas, mesure_e, mise_a_jour
 
 ETE, PRINTEMPS = 100, 30
 
@@ -42,8 +42,7 @@ def simuler(corps: Corps, monde: Monde, genome, cerveau, perception, moteurs, sa
     rec = np.zeros((len(saisons), n, moteurs.shape[1]), dtype=np.int8)
     for t, ete in enumerate(saisons):
         rec[t] = moteurs
-        cout = (monde.metabolisme + monde.moteur * moteurs.sum(axis=1)
-                + monde.noeud * (cerveau.sum(axis=1) + perception.sum(axis=1)))  # fmt: skip
+        cout = cout_du_pas(monde, corps, genome, cerveau, perception, moteurs)
         gain = monde.plein * moteurs[:, INGERER] if ete else 0.0
         mesures = np.stack([mesure_e(corps, monde, gain - cout), np.full(n, 0.0 if ete else 1.0)],
                            axis=1)  # fmt: skip

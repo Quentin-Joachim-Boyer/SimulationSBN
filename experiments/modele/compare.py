@@ -24,8 +24,9 @@ from simsbn.stats import format_p, permutation_test
 OUT = Path(__file__).resolve().parent / "out"
 T95 = {n: t for n, t in [(2, 12.71), (3, 4.30), (4, 3.18), (5, 2.78), (6, 2.57), (8, 2.36),
                          (10, 2.26), (15, 2.14), (20, 2.09), (24, 2.07), (30, 2.05)]}  # fmt: skip
-TESTEES = ["perte_hiver", "hibernants", "avance_hiver", "mange_hiver", "ecoute_e_ete",
-           "ecoute_e_hiver", "ecoute_h_ete", "ecoute_h_hiver", "noeuds_hiver"]  # fmt: skip
+TESTEES = ["perte_hiver", "hibernants", "poids_genome", "avance_hiver", "mange_hiver",
+           "ecoute_e_ete", "ecoute_e_hiver", "ecoute_h_ete", "ecoute_h_hiver",
+           "noeuds_hiver"]  # fmt: skip
 
 
 def charger(stem: str) -> dict[str, dict[int, list[dict]]]:
@@ -87,15 +88,21 @@ def main():
     a = series["A"]
     print("\n=== Tests (populations) ===")
     for regime in a:
-        fantome = seconde_moitie(a[regime], "hiberne_fantome")
-        d = seconde_moitie(a[regime], "hiberne_genome") - fantome
-        print(f"hiberne, génotype − fantôme ({regime}) : {np.nanmean(d):+.3f}, "
-              f"p {format_p(signes(d, rng))}")  # fmt: skip
+        for m in ("hiberne", "poids"):
+            if f"{m}_genome" not in next(iter(a[regime].values()))[0]:
+                continue  # série d'avant cette mesure
+            fantome = seconde_moitie(a[regime], f"{m}_fantome")
+            d = seconde_moitie(a[regime], f"{m}_genome") - fantome
+            print(f"{m}, génotype − fantôme ({regime}) : {np.nanmean(d):+.3f}, "
+                  f"p {format_p(signes(d, rng))}")  # fmt: skip
+    colonnes = {nom: set(next(iter(serie["saisons"].values()))[0]) for nom, serie in series.items()}
     for m in TESTEES:
+        if m not in colonnes["A"]:
+            continue
         p = permutation_test(seconde_moitie(a["saisons"], m), seconde_moitie(a["sans saisons"], m),
                              rng)  # fmt: skip
         ligne = f"{m:16} saisons/sans saisons p {format_p(p)}"
-        if "B" in series:
+        if "B" in series and m in colonnes["B"]:
             p = permutation_test(seconde_moitie(a["saisons"], m),
                                  seconde_moitie(series["B"]["saisons"], m), rng)  # fmt: skip
             ligne += f"  A/B (saisons) p {format_p(p)}"

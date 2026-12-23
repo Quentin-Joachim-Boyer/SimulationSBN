@@ -6,7 +6,7 @@ saison). Dans chaque population, le génotype fantôme sert de modèle nul aux m
 un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
 
     PYTHONPATH=src python experiments/modele/run.py --hiver 30 [--noeud 0.1] [--e-binaire]
-        [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
+        [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ REGIMES = ("saisons", "sans saisons")
 SAISONS = ("ete", "hiver")
 COMPTES = ("mange", "avance", "tourne", "ecoute_e", "ecoute_h", "noeuds")
 MESURES = ["effectif_ete", "effectif_hiver", "perte_hiver", "hibernants", "hiberne_genome",
-           "hiberne_fantome", "generation",
+           "hiberne_fantome", "poids_genome", "poids_fantome", "generation",
            *[f"{c}_{s}" for c in COMPTES for s in SAISONS]]  # fmt: skip
 SUIVIES = ["perte_hiver", "hibernants", "avance_hiver", "ecoute_h_ete"]  # arrêt à la convergence
 POPULATION = 300  # agents au départ, génotypes au hasard
@@ -41,11 +41,13 @@ def nom(args) -> str:
         out += f"_noeud{args.noeud:g}"
     if args.e_binaire:
         out += "_ebinaire"
+    if args.connexion:
+        out += f"_connexion{args.connexion:g}"
     return out + (f"_graine{args.graine}" if args.graine else "")
 
 
 def mondes(args) -> dict[str, tuple[Monde, Corps]]:
-    w = Monde(hiver=args.hiver, noeud=args.noeud)
+    w = Monde(hiver=args.hiver, noeud=args.noeud, connexion=args.connexion)
     corps = Corps(e_signee=not args.e_binaire)
     return {"saisons": (w, corps), "sans saisons": (replace(w, saisons=False), corps)}
 
@@ -74,6 +76,9 @@ def une_annee(vie: Vie) -> list[float]:
         "effectif_ete": effectifs[0], "effectif_hiver": effectifs[1],
         "perte_hiver": 1 - effectifs[1] / effectifs[0], "hibernants": vie.hibernants(),
         "hiberne_genome": genome, "hiberne_fantome": fantome,
+        # somme des |w| d'un génotype (33 poids), moyenne sur les agents
+        "poids_genome": np.abs(vie.genome).sum(axis=(1, 2)).mean(),
+        "poids_fantome": np.abs(vie.fantome).sum(axis=(1, 2)).mean(),
         "generation": vie.generation.mean(), **st,
     }  # fmt: skip
     return [float(valeurs[m]) for m in MESURES]
@@ -116,6 +121,8 @@ def main():
     parser.add_argument("--noeud", type=float, default=Monde.noeud,
                         help="coût d'un nœud allumé (un moteur coûte 1)")  # fmt: skip
     parser.add_argument("--e-binaire", action="store_true", help="e = 1 si l'énergie a monté")
+    parser.add_argument("--connexion", type=float, default=0.0,
+                        help="coût par |w| des arcs partant d'un nœud allumé")  # fmt: skip
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")
     parser.add_argument("--arret", action="store_true", help="jusqu'à la convergence")
