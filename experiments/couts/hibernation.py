@@ -36,18 +36,31 @@ STEMS = {
 }
 
 
-def configure(echelle: int = 1, cout_noeud: int = 0, hiver: int = 15) -> None:
+def configure(echelle: int = 1, cout_noeud: int = 0, hiver: int = 15, gradue: bool = False):
+    """Le monde des séries (la rampe ne compte pas ici : le protocole a son calendrier)."""
     run.configure(winter=hiver, vide=True, division=100, forcage=1, eat_cost=1, inflow=800,
                   summer=300, rampe=1, depart=10, perception=True, relatif=True, tout=True,
                   sans_dechet=True, signal=True, commandee=True, saison_continue=True,
-                  cout_noeud=cout_noeud, echelle=echelle)  # fmt: skip
+                  cout_noeud=cout_noeud, echelle=echelle, e_gradue=gradue)  # fmt: skip
 
 
-def simulate(pop, brain, perc, motor, seasons, states: bool = False):
+def graded_costs():
+    """Pour la mesure e graduée : (gain d'une case pleine, métabolisme, manger, chaque moteur
+    de déplacement, chaque nœud) du monde configuré, ou None avec e binaire."""
+    if not run.CORPS.e_gradue:
+        return None
+    w = run.REGIMES["saisons"][0]
+    return w.gain * w.food_cap, w.upkeep, w.eat_cost, w.move_cost, w.node_cost
+
+
+def simulate(pop, brain, perc, motor, seasons, states: bool = False, graded=None):
     """Moteurs agissant à chaque pas, ``(T, N, 4)``. ``seasons`` : True pour un pas d'été. Au
     pas t : l'action est ``motor`` ; e = « a mangé » l'été, 0 l'hiver ; h = 1 l'hiver ; puis
     perceptions et cerveau lisent le cerveau du pas, et les moteurs suivants aussi. Avec
-    ``states``, rend aussi les états du cerveau et des perceptions à chaque pas."""
+    ``states``, rend aussi les états du cerveau et des perceptions à chaque pas. Avec ``graded``
+    (voir :func:`graded_costs`), e est la mesure graduée et signée : (gain × cap si l'agent a
+    mangé l'été, case pleine et seul − coût du pas) / (gain × cap), coût du pas compté sur les
+    moteurs qui agissent et les nœuds allumés."""
     pop = pop.astype(np.int64)
     w_bb, w_pb = pop[:, K : K + N, K : K + N], pop[:, :K, K : K + N]
     w_bp, w_bm = pop[:, K : K + N, :K], pop[:, K : K + N, K + N :]
@@ -57,7 +70,14 @@ def simulate(pop, brain, perc, motor, seasons, states: bool = False):
     percs = np.zeros((len(seasons), len(pop), K), dtype=np.int8)
     for t, summer in enumerate(seasons):
         rec[t], brains[t], percs[t] = motor, brain, perc
-        e = motor[:, EAT] if summer else np.zeros(len(pop), dtype=np.int64)
+        if graded is None:
+            e = motor[:, EAT] if summer else np.zeros(len(pop), dtype=np.int64)
+        else:
+            full, upkeep, eat_c, move_c, node_c = graded
+            cost = (upkeep + eat_c * motor[:, EAT] + move_c * motor[:, EAT + 1 :].sum(1)
+                    + node_c * (brain.sum(1) + perc.sum(1)))  # fmt: skip
+            gain = full * motor[:, EAT] if summer else 0
+            e = np.clip((gain - cost) / full, -1.0, 1.0)
         h = np.full(len(pop), 0 if summer else 1)
         inputs = perc * np.stack([e, h], axis=1)
         new_perc = (np.einsum("ni,nij->nj", brain, w_bp) > 0).astype(np.int64)
@@ -90,17 +110,21 @@ def start(pop, brain):
     return brain, perc, motor.astype(np.int64)
 
 
-def verify(samples: int = 100) -> None:
-    """Le simulateur redonne les moteurs de ``Vie`` (monde plein l'été, sans mutation)."""
-    configure(echelle=10, cout_noeud=1)
+def verify(samples: int = 100, gradue: bool = False) -> None:
+    """Le simulateur redonne les moteurs de ``Vie`` (monde plein l'été, sans mutation ; avec e
+    graduée, grille de 64 × 64 pour que deux agents mangent rarement sur la même case)."""
+    configure(echelle=10, cout_noeud=1, gradue=gradue)
+    side = 64 if gradue else 32
     w = replace(run.REGIMES["saisons"][0], divide_at=10**9, inflow=1e5, summer=ETE, winter=15,
-                hiver_rampe=0, hiver_depart=0, premier_ete=0)  # fmt: skip
+                hiver_rampe=0, hiver_depart=0, premier_ete=0, height=side,
+                width=side)  # fmt: skip
     rng = np.random.default_rng(1)
     pop = run.CORPS.random(rng, samples, 2)
     v = Vie(pop.copy(), w, rng, 0.0, 2, run.CORPS, par_poids=True)
     v.cue_world = w
     seasons = calendar(15)
-    expected = simulate(pop, v.brain.copy(), v.perception.copy(), v.motor.copy(), seasons)
+    expected = simulate(pop, v.brain.copy(), v.perception.copy(), v.motor.copy(), seasons,
+                        graded=graded_costs())
     got = np.zeros_like(expected)
     for t in range(len(seasons)):
         got[t] = v.motor
@@ -222,10 +246,11 @@ def competition(pops=(4, 12), years: int = 5, share: float = 0.1) -> None:
             )
 
 
-def share(stem: str, echelle: int, cout_noeud: int, hiver: int) -> None:
+def share(stem: str, echelle: int, cout_noeud: int, hiver: int, gradue: bool = False) -> None:
     """Part des agents finaux qui hibernent, par population et par régime (calendrier de la
     série : hiver de ``hiver`` pas)."""
-    configure(echelle, cout_noeud, hiver)
+    configure(echelle, cout_noeud, hiver, gradue)
+    graded = graded_costs()
     data = np.load(OUT / f"{stem}_final.npz")
     seasons = calendar(hiver)
     regimes = sorted({k.split("|")[0] for k in data.keys()})
@@ -238,7 +263,8 @@ def share(stem: str, echelle: int, cout_noeud: int, hiver: int) -> None:
             if key not in data or len(data[key]) == 0:
                 continue
             pop, brain = data[key].astype(np.int64), data[f"{regime}|{r}|brain"].astype(np.int64)
-            rec, brains, percs = simulate(pop, *start(pop, brain), seasons, states=True)
+            rec, brains, percs = simulate(pop, *start(pop, brain), seasons, states=True,
+                                          graded=graded)  # fmt: skip
             ok = hibernates(rec, hiver)
             parts.append(ok.mean())
             if regime == "saisons" and ok.any():  # état de fin d'été contre état d'hiver
@@ -285,12 +311,13 @@ def main():
     parser.add_argument("--part", help="sortie de run.py : part des agents finaux qui hibernent")
     parser.add_argument("--echelle", type=int, default=1)
     parser.add_argument("--cout-noeud", type=int, default=0)
+    parser.add_argument("--e-gradue", action="store_true", help="mesure e graduée et signée")
     args = parser.parse_args()
     if args.part:
-        share(args.part, args.echelle, args.cout_noeud, args.hiver)
+        share(args.part, args.echelle, args.cout_noeud, args.hiver, args.e_gradue)
         return
     if args.verifier:
-        verify()
+        verify(gradue=args.e_gradue)
         return
     if args.par_agent or args.competition:
         if args.par_agent:
