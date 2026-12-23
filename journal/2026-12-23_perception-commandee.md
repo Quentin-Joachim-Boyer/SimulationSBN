@@ -122,3 +122,50 @@ Ajout, écrit avant la série :
 
 Séries lancées à 11 h 32 : **C1S** (perceptions commandées, saison continue) puis **C1**
 (perceptions commandées, sans h), apport 800.
+
+## Résultats (calcul de 11 h 32 à 11 h 40 ; analyse jusqu'à 11 h 43)
+
+**C1S (saison continue) : arrêt à la convergence à 50 ans (5 min). C1 (sans h) : à 35 ans
+(3 min).** Seconde moitié des 35 premières années, régime saisons :
+
+| | C1S (saison mesurée) | C1 (sans h) | p | U3S (k = 3, impulsion) |
+|---|---|---|---|---|
+| extinctions | **4/24** | **21/24** | < 0,0001 (Fisher) | 8/24 |
+| effectif de fin d'hiver | 240 | 86 (3 survivantes) | 0,0005 | 134 |
+| perte d'hiver | **0,43** | 0,84 | 0,0004 | 0,70 |
+| manger / bouger l'été | 0,96 / 0,97 | 0,67 / 0,68 | | 0,88 / 0,89 |
+| manger / bouger l'hiver | 0,29 / 0,39 | 0,68 / 0,69 | 0,0006 / 0,0003 | 0,53 / 0,49 |
+| repas rythmés l'hiver | **0,01** | 0,88 | 0,0002 | 0,63 |
+| cycles visibles | 0,05 | 0,93 | | 0,82 |
+
+(U3S : mêmes 50 premières années que C1S, seconde moitié ; extinctions sur 70 ans.)
+
+Écoute (C1S, 50 ans, seconde moitié) : e allumé 22 % des pas d'été et 30 % des pas d'hiver ; h
+allumé **94 % des pas d'été et 88 % des pas d'hiver**. Sans saisons : e 27 %, h 24 % ; neutre :
+e 12 %, h 13 %.
+
+Structure : `verrou_lu` 3,4 % (sans saisons 5,0 %, p = 0,03 ; neutre 2,6 %, p = 0,41) ; PTBN
+13,4 % (sans saisons 16,9 % ; neutre 8,7 %, p = 0,08).
+
+Exemple (C1S, population 0, agent suivi sur la page) : h ouvert, l'hiver ; sans h, son état 011
+(« tourner à droite » seul, sans avancer) passe à 101 (manger et avancer) ; avec h, il reste en
+011 : la mesure de la saison tient le cerveau sur un état d'hiver bon marché, et le lâche dès
+que la mesure tombe.
+
+Hypothèses :
+1. On écoute : **réfutée pour e** (22 % des pas d'été, pas 80 %), **confirmée pour h** (88 % des
+   pas d'hiver) ; mais sans saisons h est écouté par 24 % des agents, plus qu'au neutre (13 %).
+2. Le signal sauve des populations : **confirmée** (4 extinctions contre 21).
+3. Les rythmes restent : **réfutée** avec la saison mesurée (1 % de repas rythmés, 5 % de cycles) ;
+   sans h, les 3 survivantes sont rythmées (88 %).
+4. Pas de porte saisonnière sur e : **réfutée de peu** (22 contre 30 %, 8 points), sans effet :
+   l'hiver, la mesure de e vaut toujours 0.
+5. Pas de verrou, mode d'hiver commandé par h : **confirmée**.
+
+**Lecture** : avec k = 1 et des perceptions commandées, la saison mesurée en continu suffit : les
+agents gardent h ouvert toute l'année (il ne coûte rien) et la mesure les met directement en mode
+d'hiver. Ils n'ont plus besoin ni de cycles, ni de mémoire, ni de e (l'été est « manger et avancer
+à chaque pas ») ; la perte d'hiver tombe à 43 %. C'est la pluripotence fonctionnelle la plus
+simple, portée par une perception, sans PC, comme prévu quand la perception est complète. Sans
+h, presque tout meurt. L'étape 2 (un coût pour chaque nœud allumé) dira si fermer h et retenir
+la saison devient intéressant.

@@ -1013,6 +1013,7 @@ const DATA = /*DONNEES*/null;
     // « stimulus présent » ne dit plus tout. Un seul graphe, la dynamique sans stimulus ; le pas
     // d'agent où un stimulus agit est tracé à part, en tirets, sur ce même graphe.
     const single = DATA.perception;
+    const hName = DATA.moment_signal === "continu" ? "la mesure de la saison (h)" : "le signal d'hiver (h)";
     const kick = path && faces[0] === 1 ? [path.sensor ? "e" : "", path.cue ? "h" : ""].filter(Boolean).join("+") : "";
     // Les moteurs lisent l'état d'avant la dernière mise à jour (un pas interne de retard) :
     // l'action décidée pendant ce pas se lit sur l'avant-dernier état du trajet, states[ticks − 1],
@@ -1033,10 +1034,13 @@ const DATA = /*DONNEES*/null;
       const ids = [...new Set(basin)].sort((a, b) => a - b);
       const color = (x) => css.getPropertyValue(CUBE_COLORS[ids.indexOf(basin[x]) % CUBE_COLORS.length]).trim();
       const steps = faces.map((f, t) => (f === sensor ? t : -1)).filter((t) => t >= 0);
-      const here = steps.length > 0, taken = new Set(steps.map((t) => states[t]));
-      const visited = here ? [states[steps[0]], ...steps.map((t) => states[t + 1])] : [];
-      const ends = here && steps[steps.length - 1] === ticks - 1;  // l'agent finit dans ce cube
-      const dim = (x) => (here && !taken.has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
+      // un seul graphe : tous les pas d'agent y sont, celui du stimulus en tirets
+      const all = single && path ? faces.map((_, t) => t) : steps;
+      const here = all.length > 0, taken = new Set(steps.map((t) => states[t]));
+      const seen = new Set(all.map((t) => states[t]));
+      const visited = here ? [states[all[0]], ...all.map((t) => states[t + 1])] : [];
+      const ends = here && all[all.length - 1] === ticks - 1;  // l'agent finit dans ce cube
+      const dim = (x) => (here && !seen.has(x) ? ' class="dim"' : ""), wide = (x) => (here && taken.has(x) ? 3.4 : 1.8);
       let out = `<svg viewBox="0 0 ${192 * (1 + wide4)} ${(n > 3 ? RH : 150) * (1 + tall5)}" role="img" aria-label="Transitions du cerveau, ${caption(sensor)}">`;
       if (n > 3) for (let hi = 0; hi < S >> 3; hi++) {  // valeur des nœuds c3 (et c4) de chaque cube
         const names = DATA.nodes.slice(3, n).map((name, i) => `${name} = ${(hi >> i) & 1}`).join(", ");
@@ -1062,7 +1066,6 @@ const DATA = /*DONNEES*/null;
       });
       if (single && kick && sensor === 0) {  // le pas d'agent où le stimulus agit, en tirets
         const [x1, y1] = pos(states[0]), [x2, y2] = pos(states[1]);
-        out += `<circle class="ring" cx="${x1}" cy="${y1}" r="${R + 2.5}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
         if (states[0] === states[1]) {
           out += `<circle cx="${x1 + R + 1}" cy="${y1 - R + 1}" r="6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2"/>`;
           out += `<text class="kick" x="${x1 + R + 12}" y="${y1 - R - 4}">${kick}</text>`;
@@ -1088,7 +1091,7 @@ const DATA = /*DONNEES*/null;
       }
       const action = ends && nc > n ? ` · moteurs lus sur ▸ : ${lit(read)}, action du pas suivant` : "";
       const label = single
-        ? "dynamique du cerveau sans stimulus" + (kick ? ` ; en tirets, le premier pas d'agent, avec ${kick === "e" ? "le stimulus (e)" : kick === "h" ? "le signal d'hiver (h)" : "le stimulus et le signal d'hiver (e + h)"}` : "")
+        ? "dynamique du cerveau sans stimulus" + (kick ? ` ; en tirets, le ${ticks > 1 ? "premier " : ""}pas d'agent, avec ${kick === "e" ? "le stimulus (e)" : kick === "h" ? hName : `le stimulus (e) et ${hName}`}` : "")
         : caption(sensor);
       return `<figure class="${path && !here ? "idle" : ""}">${out}</svg><figcaption>${label}${action}</figcaption></figure>`;
     };
@@ -1158,7 +1161,7 @@ const DATA = /*DONNEES*/null;
     }
     if (DATA.commandee) {  // perceptions commandées (journal 2026-12-23_perception-commandee)
       $("intro-text").textContent += " Les perceptions sont commandées par le cerveau : chaque nœud de perception s'allume selon ce que le cerveau lui envoie, et ses arcs vers le cerveau ne pèsent (poids × mesure) que s'il est allumé ; tous les poids sont dans [−2, 2] ; un pas d'agent par pas du milieu.";
-      $("regime").textContent += ", perceptions commandées";
+      $("regime").textContent = $("regime").textContent.replace(", perception en impulsion", "") + ", perceptions commandées, un pas d'agent par pas du milieu";
     }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;
