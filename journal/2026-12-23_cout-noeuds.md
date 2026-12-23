@@ -54,4 +54,4 @@ pas), gardent un seul nœud du cerveau allumé (1,0 en moyenne) et mangent et av
 tous les pas, été comme hiver (98 %) ; perte d'hiver 66 %. Manger ne coûtant plus que 1,
 manger et avancer sans rien écouter coûte 4 par pas, été comme hiver.
 
-Série C2S lancée à 12 h 20.
+Série C2S lancée à 12 h 19.
