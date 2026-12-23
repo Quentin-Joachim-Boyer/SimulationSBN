@@ -17,7 +17,9 @@ commande une partie opérative) ? Le contexte, ici, est la saison.
 
 ## Le monde (`simsbn.modele.Monde`)
 
-- Grille torique de 32 × 32 cases ; une case porte au plus 5 unités de nourriture.
+- Grille torique de 64 × 64 cases ; une case porte au plus 5 unités de nourriture. L'effectif
+  d'équilibre vaut environ apport × gain / coût d'un pas (vers 1000 agents) : un agent pour
+  quatre cases (32 × 32 jusqu'au résultat 62 ; journal `2026-12-23_grille-64.md`).
 - L'été (60 pas : juste le temps que la population retrouve son plateau après l'hiver ; journal
   `2026-12-23_rampe-ete.md`), 800 unités par pas arrivent au hasard des cases (Poisson),
   plafonnées.
@@ -32,7 +34,7 @@ commande une partie opérative) ? Le contexte, ici, est la saison.
 Un génotype est une matrice de poids `W[i, j]` (arc i → j) sur les nœuds e, h, c1 … cn (le
 cerveau, n = 3), et les moteurs ingérer, avancer, droite, gauche ; poids entiers dans [−2, 2].
 Arcs possibles : perception → cerveau, cerveau → perception, cerveau → cerveau, cerveau →
-moteur (33 poids pour n = 3).
+moteur, et perception → moteur (les **réflexes**, depuis le résultat 62) : 41 poids pour n = 3.
 
 À chaque pas du milieu, un pas d'agent :
 
@@ -42,12 +44,13 @@ moteur (33 poids pour n = 3).
 2. **Payer** : métabolisme 1, plus 1 par moteur allumé, plus 0,1 par nœud du cerveau ou de
    perception allumé ; +4 par unité mangée. Énergies décimales.
 3. **Mesurer** : m_e = variation d'énergie du pas / 20 (le plus que le monde donne en un pas :
-   une case pleine mangée seul), bornée à [−1, 1], négative quand l'énergie baisse
-   (`Corps(e_signee=False)` : 1 si l'énergie a monté, sinon 0) ; m_h = 1 l'hiver, 0 l'été.
+   une case pleine mangée seul), bornée à [−1, 1], négative quand l'énergie baisse ;
+   m_h = 1 l'hiver, 0 l'été.
 4. **Mettre à jour**, ensemble : un nœud du cerveau s'allume si
    Σ_cerveau w·x + Σ_perceptions w·x_p·m_p > 0 ; un nœud de perception s'allume si ce que le
-   cerveau lui envoie est > 0 ; les moteurs lisent le cerveau d'avant la mise à jour (ce qu'on
-   perçoit au pas t touche le cerveau à t + 1, l'action à t + 2).
+   cerveau lui envoie est > 0 ; un moteur s'allume si Σ_cerveau w·x (le cerveau d'avant la
+   mise à jour) + Σ_perceptions w·x_p·m_p > 0. Ce qu'on perçoit au pas t touche le cerveau et,
+   par les réflexes, l'action à t + 1 ; par le cerveau, l'action à t + 2.
 
 Mort à 0. À 100, division sur place : l'énergie est partagée en deux, les deux filles
 reçoivent un nouveau numéro, et chacune mute, chaque poids avec la probabilité 1/96 (une autre
@@ -73,6 +76,8 @@ valeur de [−2, 2]). L'enfant prend un cap au hasard. Au départ, 300 génotype
 | `noeuds_*` | nœuds du cerveau allumés en moyenne |
 | `hibernants` | part des agents de la fin de l'hiver qui ont gardé au plus 0,5 moteur allumé en moyenne pendant l'hiver (dès le 3e pas) : mesurée dans la simulation |
 | `hiberne_genome`, `hiberne_fantome` | part des génotypes (des fantômes) qui hibernent dans un protocole fixe : agent seul, 100 pas d'été, un hiver, 30 pas d'été (`simsbn.hibernation`, vérifié contre la simulation) |
+| `reflexe_h_genome`, `reflexe_h_fantome` | part des génotypes (des fantômes) dont les arcs h → ingérer et h → avancer sont tous deux négatifs (au hasard : 0,16) |
+| `poids_genome`, `poids_fantome` | somme des \|w\| d'un génotype (d'un fantôme), en moyenne |
 | `generation` | générations moyennes depuis le départ |
 
 Le protocole d'hibernation suppose une case pleine à chaque repas d'été : avec e signée, il
@@ -83,10 +88,10 @@ son fantôme.
 ## Une série
 
     PYTHONPATH=src python experiments/modele/run.py --arret
-    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_65ans [AUTRE]
+    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_<N>ans [AUTRE]
     PYTHONPATH=src python experiments/modele/voir.py
 
-Options : `--ete`, `--hiver`, `--rampe` (0 : hiver fixe), `--noeud` (coût d'un nœud ; un moteur coûte 1), `--e-binaire`, `--rep`
+Options : `--ete`, `--hiver`, `--rampe` (0 : hiver fixe), `--noeud` (coût d'un nœud ; un moteur coûte 1), `--connexion`, `--rep`
 (24 populations par régime), `--annees` ou `--arret` (par tranches de 5 ans jusqu'à la
 convergence : pour chaque régime et chaque mesure suivie — perte d'hiver, hibernants, avancer
 l'hiver, écoute de h l'été —, l'écart entre les 10 dernières années et les 10 d'avant tient
@@ -97,10 +102,12 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 
 ## Où en est le modèle
 
-Référence R0 (`modele_ete60_hiver30_rampe1_65ans`, convergence à 65 ans, 0 extinction ;
-résultat 61) : avancer l'hiver 11 %, h écouté 97 % des pas d'été, perte d'hiver 0,35 ; 97 %
-des agents hibernent (24 populations sur 24) ; 89 % des génotypes hibernent dans le protocole,
-0 % des fantômes. (Avant, avec un été de 300 pas et un hiver fixe : résultat 59.)
+Référence **G0** (`modele_ete60_hiver30_rampe1_45ans` : réflexes, 64 × 64, convergence à 45
+ans, 0 extinction ; résultat 63) : environ 1040 agents en fin d'été (un pour quatre cases),
+perte d'hiver 0,30, avancer l'hiver 7 %, 98 % des agents hibernent ; 96 % des génotypes coupent
+manger et avancer par un réflexe de h (fantôme 25 %), et 92 % des hibernants gardent le même
+état de cerveau de l'été à l'hiver. Avant : R0 (32 × 32, sans réflexes, résultat 61) et F0
+(32 × 32, avec réflexes, résultat 62).
 
 ## Coût des connexions (étape 4, 23 décembre)
 
@@ -112,14 +119,11 @@ génotype, pour le comparer à son fantôme. Résultat 60 (été de 300 pas, hiv
 premier hiver. Résultat 61 (été de 60 pas, rampe) : somme des |w| sous le fantôme de 2,2 (c =
 0,01) et 4,2 (c = 0,03) avec l'hiver, 0,9 et 2,6 sans saisons ; 0 et 5 extinctions sur 24.
 
-## Arcs réflexes (23 décembre, en essai)
+## Arcs réflexes (23 décembre, gardés)
 
-`Corps(reflexes=True)`, `run.py --reflexes` : 8 arcs de plus, des perceptions e et h vers les
-quatre moteurs (41 poids). Un moteur s'allume si Σ w·x (cerveau, lu avant la mise à jour) +
-Σ_p w·x_p·m_p > 0 : une perception ouverte agit sur les moteurs au pas même où elle est lue,
-avec la même mesure que vers le cerveau. Mesure `reflexe_h_genome` / `_fantome` : part des
-génotypes dont les arcs h → ingérer et h → avancer sont tous deux négatifs. Résultat 62 (F0,
-c = 0, été 60, rampe) : 98 % des génotypes ont ce réflexe (21 % des fantômes) ; avancer l'hiver
-6 % (R0 : 11 %), perte d'hiver 0,29 (R0 : 0,35) ; 93 % des hibernants gardent le même état de
-cerveau de l'été à l'hiver (R0 : 0 %) : **le réflexe remplace la porte**. Option à garder ou à
-retirer (décision de Quentin).
+Huit arcs des perceptions e et h vers les quatre moteurs, pondérés par la mesure, au pas même
+de la lecture. Résultat 62 (F0, 32 × 32, c = 0) : 98 % des génotypes coupent manger et avancer
+par h (21 % des fantômes) ; avancer l'hiver 6 % (sans réflexes : 11 %), perte d'hiver 0,29
+(0,35) ; 93 % des hibernants gardent le même état de cerveau de l'été à l'hiver (sans
+réflexes : 0 %, et un nœud porte chez 32 %) : **le réflexe remplace la porte**. Quentin les a
+gardés (23 décembre, 19 h 27).

@@ -52,9 +52,9 @@ décomposition de PluripotentSBN sur les 32 768 dynamiques de dimension 3.
 
 ## Lancer une série
 
-    PYTHONPATH=src python experiments/modele/run.py --hiver 30 --arret   # quelques minutes
-    PYTHONPATH=src python experiments/modele/compare.py modele_hiver30_50ans
-    PYTHONPATH=src python experiments/modele/voir.py --hiver 30          # la page
+    PYTHONPATH=src python experiments/modele/run.py --arret              # quelques minutes
+    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_45ans
+    PYTHONPATH=src python experiments/modele/voir.py                     # la page
 
 Les pages archivées des séries passées sont dans `pages/` (liste : `pages/README.md`).
 
