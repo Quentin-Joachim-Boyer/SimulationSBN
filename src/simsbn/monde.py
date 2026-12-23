@@ -102,8 +102,14 @@ class Corps:
     # perception ; h est l'entrée 1, le cerveau commence à la ligne 2.
     signal_hiver: bool = False
     # Moment du signal (Quentin, 20 décembre, 19 h 39) : « hiver », premier pas de l'hiver ;
-    # « printemps », premier pas de l'été (le début de l'hiver n'est alors pas annoncé).
+    # « printemps », premier pas de l'été (le début de l'hiver n'est alors pas annoncé) ;
+    # « continu » (23 décembre) : 1 à chaque pas d'hiver, une mesure de la saison.
     moment_signal: str = "hiver"
+    # Perceptions commandées par le cerveau (Quentin, 23 décembre ; journal
+    # 2026-12-23_perception-commandee) : chaque nœud de perception s'allume selon ce que le
+    # cerveau lui envoie (il ne lit que le cerveau) ; ses arcs vers le cerveau sont pondérés
+    # par la mesure du milieu (w·x_p·m_p) ; tous les arcs dans [−B, B], aucun poids dominant.
+    perception_commandee: bool = False
 
     def __post_init__(self):
         if self.ticks < 1:
@@ -120,7 +126,9 @@ class Corps:
             raise ValueError("le cerveau a au moins un nœud")
         if self.signal_hiver and not self.perception_arcs:
             raise ValueError("le signal d'hiver exige les arcs de perception")
-        if self.moment_signal not in ("hiver", "printemps"):
+        if self.perception_commandee and not self.perception_arcs:
+            raise ValueError("les perceptions commandées exigent les arcs de perception")
+        if self.moment_signal not in ("hiver", "printemps", "continu"):
             raise ValueError(f"moment du signal inconnu : {self.moment_signal}")
         if self.perception_arcs and not self.capteur_interne:
             raise ValueError("les arcs de perception demandent le capteur interne")
@@ -161,6 +169,11 @@ class Corps:
             return self.arch.random(rng, n, bound)
         population = self.arch.random(rng, n, bound)
         k = self.n_perception
+        if self.perception_commandee:  # arcs dans [−B, B], dans les deux sens
+            population[:, np.arange(k), np.arange(k)] = 0
+            brain = slice(k, k + self.cerveau)
+            population[:, brain, :k] = rng.integers(-bound, bound + 1, (n, self.cerveau, k))
+            return population
         strength = stimulus_strength(bound, self.cerveau)
         for i in range(k):
             population[:, i, i] = 0  # aucun arc entrant, pas même vers lui-même
@@ -168,6 +181,15 @@ class Corps:
                 -1, 2, (n, self.cerveau)
             )
         return population
+
+    def evolving_mask(self) -> np.ndarray:
+        """Poids qui évoluent : ceux de l'architecture, plus, avec les perceptions commandées,
+        les arcs cerveau → perception."""
+        m = self.arch.mask()
+        if self.perception_commandee:
+            k = self.n_perception
+            m[k : k + self.cerveau, :k] = True
+        return m
 
     def perception_mask(self) -> np.ndarray:
         """Poids des arcs de perception → cerveau (vide sans arcs de perception)."""
@@ -227,6 +249,21 @@ def step_brains_perception(population, stimulus, brain, cue=None) -> np.ndarray:
     if cue is not None:
         sums += np.asarray(cue)[:, None] * population[:, 1, k : k + n]
     return (sums > 0).astype(np.int64)
+
+
+def step_brains_commandee(population, inputs, perception, brain) -> tuple[np.ndarray, np.ndarray]:
+    """Perceptions commandées (journal 2026-12-23_perception-commandee). ``inputs`` ``(N, k)``
+    vaut x_p·m_p pour chaque nœud de perception p (allumé et mesure) ; ``perception``
+    ``(N, k)`` et ``brain`` ``(N, n)`` sont les états. Renvoie les états suivants : un nœud du
+    cerveau lit le cerveau et les arcs de perception pondérés ; un nœud de perception ne lit
+    que le cerveau."""
+    k, n = np.shape(perception)[1], np.shape(brain)[1]
+    w_bb = population[:, k : k + n, k : k + n]
+    w_pb = population[:, :k, k : k + n]
+    w_bp = population[:, k : k + n, :k]
+    sums_b = np.einsum("ni,nij->nj", brain, w_bb) + np.einsum("ni,nij->nj", inputs, w_pb)
+    sums_p = np.einsum("ni,nij->nj", brain, w_bp)
+    return (sums_p > 0).astype(np.int64), (sums_b > 0).astype(np.int64)
 
 
 def step_brains_interne(population, stimulus, brain, strength: int) -> np.ndarray:
@@ -444,7 +481,13 @@ class Vie:
         self.brain = rng.integers(0, 2, size=(n, n_brain))
         self.sensor = np.ones(n, dtype=np.int64)  # le stimulus, avec le capteur interne
         self.strength = stimulus_strength(bound, n_brain)
-        if self.corps.perception_arcs:  # aucun nœud n'est le capteur ; e domine chaque nœud
+        self.perception = np.zeros((n, 0), dtype=np.int64)
+        if self.corps.perception_commandee:  # états des nœuds de perception, au hasard
+            k = self.corps.n_perception
+            self.perception = rng.integers(0, 2, size=(n, k))
+            if np.abs(self.population).max(initial=0) > bound:
+                raise ValueError("poids hors de la borne")
+        elif self.corps.perception_arcs:  # aucun nœud n'est le capteur ; e domine chaque nœud
             k = self.corps.n_perception
             core = self.population[:, k : k + n_brain, k : k + n_brain]
             arcs = self.population[:, :k, k : k + n_brain]
@@ -590,9 +633,12 @@ class Vie:
                 "right",
                 "left",
                 "cues",
+                "cue_listen",
+                "cue_agents",
             ),
             0,
         )
+        self.counts |= {"listen_e_season": np.zeros(2), "listen_h_season": np.zeros(2)}
 
     def stats(self) -> dict[str, float]:
         """Activité depuis le dernier appel, puis remise à zéro des compteurs."""
@@ -636,6 +682,17 @@ class Vie:
                 "bouger_ete": move[1],
                 "economie_hiver": eat[1] - eat[0],
             }
+            if self.corps.perception_commandee:  # écoute : nœuds de perception allumés
+                agents = c["agents_season"]
+                out |= {
+                    "ecoute_e_hiver": c["listen_e_season"][0] / agents[0],
+                    "ecoute_e_ete": c["listen_e_season"][1] / agents[1],
+                    "ecoute_h_hiver": c["listen_h_season"][0] / agents[0],
+                    "ecoute_h_ete": c["listen_h_season"][1] / agents[1],
+                    "ecoute_signal": c["cue_listen"] / c["cue_agents"]
+                    if c["cue_agents"]
+                    else np.nan,
+                }
             asked = c["eat_season"]  # tentatives par saison (0 : hiver, 1 : été)
             served, poisoned = c["served_season"] / asked, c["poisoned_season"] / asked
             out |= {
@@ -818,12 +875,30 @@ class Vie:
             if self.corps.moment_signal == "printemps":
                 before, now = not before, not now
             start = self.t > 0 and before and not now
+            if self.corps.moment_signal == "continu":  # mesure de la saison : 1 tout l'hiver
+                start = not now
             cue = np.full(len(self.sensor), int(start), dtype=np.int64)
             self.counts["cues"] += int(start)
             self.last_cue = int(start)
+        if self.corps.perception_commandee:  # écoute, avant la mise à jour
+            p = self.perception
+            self.counts["listen_e_season"][int(summer)] += p[:, 0].sum()
+            if p.shape[1] > 1:
+                self.counts["listen_h_season"][int(summer)] += p[:, 1].sum()
+                if cue is not None and cue.any():
+                    self.counts["cue_listen"] += int(p[:, 1].sum())
+                    self.counts["cue_agents"] += len(p)
         for tick in range(self.corps.ticks):
             previous = self.brain
-            if self.corps.perception_arcs:
+            if self.corps.perception_commandee:
+                forced = tick < self.corps.forced_ticks
+                k = self.perception.shape[1]
+                measures = np.stack([self.sensor, silent if cue is None else cue], axis=1)[:, :k]
+                inputs = self.perception * measures if forced else np.zeros_like(self.perception)
+                self.perception, self.brain = step_brains_commandee(
+                    self.population, inputs, self.perception, previous
+                )
+            elif self.corps.perception_arcs:
                 forced = tick < self.corps.forced_ticks
                 stimulus = self.sensor if forced else silent
                 pulse = None if cue is None else (cue if forced else silent)
@@ -855,8 +930,8 @@ class Vie:
         self.ended_divided = np.zeros(len(self.ended_ages), dtype=bool)
         if self.record_sisters and (~alive).any():
             self.sister_ends.append((self.ident[~alive].copy(), end, False))
-        names = ("population", "brain", "sensor", "energy", "cell", "ident", "lineage",
-                 "generation", "mutations", "born_at")  # fmt: skip
+        names = ("population", "brain", "perception", "sensor", "energy", "cell", "ident",
+                 "lineage", "generation", "mutations", "born_at")  # fmt: skip
         for name in (*names, "fed", "poisoned", "motor", "sensor_prev", "last_delta", "heading"):
             setattr(self, name, getattr(self, name)[alive])
         parents = np.flatnonzero(self.energy >= w.divide_at)
@@ -864,10 +939,11 @@ class Vie:
             share = self.energy[parents] // 2
             self.energy[parents] -= share
             children = self.population[parents].copy()
-            mask = self.corps.arch.mask()
+            mask = self.corps.evolving_mask()
             before = self.mutations[parents]
             original = self.population[parents].copy() if self.record_sisters else None
-            if self.par_poids and self.corps.perception_arcs:
+            old_arcs = self.corps.perception_arcs and not self.corps.perception_commandee
+            if self.par_poids and old_arcs:
                 # arcs de perception : mêmes taux, valeurs parmi −E, 0, +E (20 décembre)
                 arcs = self.corps.perception_mask()
                 values = (-self.strength, 0, self.strength)
@@ -930,7 +1006,8 @@ class Vie:
             for name in ("fed", "poisoned"):
                 born = np.zeros(len(parents), dtype=bool)
                 setattr(self, name, np.concatenate([getattr(self, name), born]))
-            for name in ("brain", "sensor", "cell", "lineage", "motor", "sensor_prev"):
+            copied = ("brain", "perception", "sensor", "cell", "lineage", "motor", "sensor_prev")
+            for name in copied:
                 values = getattr(self, name)
                 setattr(self, name, np.concatenate([values, values[parents]]))
             self.last_delta = np.concatenate([self.last_delta, np.zeros((len(parents), 2), int)])

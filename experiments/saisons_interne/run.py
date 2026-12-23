@@ -127,13 +127,15 @@ def configure(
     sans_dechet: bool = False,
     signal: bool = False,
     printemps: bool = False,
+    commandee: bool = False,
+    saison_continue: bool = False,
 ) -> None:
     """Autres régimes, autre flux de nombres aléatoires, autres fichiers de sortie :
     nourriture périssable (journal/2026-12-19_nourriture-perissable.md) ou hiver vide de
     ``winter`` pas (journal/2026-12-19_hiver-vide.md)."""
     global REGIMES, SEED_ID, STEM, SUMMER, WINTER, YEAR, CORPS, TAUX, EXTRA, RAMPE, DEPART
-    global SOURCES, SIGNAL
-    SOURCES, SIGNAL = sources, signal
+    global SOURCES, SIGNAL, COMMANDEE
+    SOURCES, SIGNAL, COMMANDEE = sources, signal, commandee
     TAUX, RAMPE, DEPART = taux, rampe, depart
     EXTRA = max(0, premier - summer)  # pas d'été ajoutés au début
     SUMMER, WINTER, YEAR = summer, winter, summer + winter
@@ -146,6 +148,10 @@ def configure(
         CORPS = replace(CORPS, signal_hiver=True)
         if printemps:  # signal au premier pas de l'été (même journal, 19 h 39)
             CORPS = replace(CORPS, moment_signal="printemps")
+    if commandee:  # perceptions commandées, k = 1 (journal 2026-12-23_perception-commandee)
+        CORPS = replace(CORPS, perception_commandee=True, ticks=1, forcage=1)
+        if saison_continue:  # la mesure de la saison vaut 1 à chaque pas d'hiver
+            CORPS = replace(CORPS, moment_signal="continu")
     set_brain(cerveau, perception, relatif)  # mesures de structure selon la taille du cerveau
     REGIMES = build(pourriture, vide, division, eat_cost, move_cost, cap, inflow, premier, rampe,
                     depart, sources, rayon, diffusion, dechet, tout, sans_dechet)  # fmt: skip
@@ -195,6 +201,8 @@ def configure(
         STEM += "_sansdechet"
     if signal:
         STEM += "_signalprintemps" if printemps else "_signal"
+    if commandee:
+        STEM += "_commandee" + ("_saisoncontinue" if saison_continue else "")
 
 
 SOURCES = 0  # sources fixes (configure)
@@ -223,6 +231,11 @@ def perception_measures(population, n: int) -> list[float]:
 # nœud (cerveau ou moteur) ; verrou par h : un nœud de contrôle que h force.
 SIGNAL_KINDS = ["signal_arcs", "verrou", "verrou_lu", "verrou_h"]
 SIGNAL = False
+# Perceptions commandées (journal 2026-12-23_perception-commandee) : écoute, part des agents
+# dont le nœud de perception est allumé, par saison, et au pas du signal.
+COMMANDEE_KINDS = ["ecoute_e_ete", "ecoute_e_hiver", "ecoute_h_ete", "ecoute_h_hiver",
+                   "ecoute_signal"]  # fmt: skip
+COMMANDEE = False
 
 
 def control_nodes(core, n: int) -> np.ndarray:
@@ -267,6 +280,7 @@ def set_brain(n: int, perception: bool = False, relatif: bool = False) -> None:
     # monde à sources : distance aux sources, part des tentatives de manger empoisonnées
     extra += ["distance_source", "poison_ete", "poison_hiver"] if SOURCES else []
     extra += SIGNAL_KINDS if SIGNAL else []
+    extra += COMMANDEE_KINDS if COMMANDEE else []
     NAMES = ["effectif_ete", "effectif_hiver", "perte_hiver", "economie_hiver",
              "bouger_hiver_moins_ete", "manger_ete", "manger_hiver", "bouger_ete",
              "bouger_hiver", "dependance", "persistance", "imagination", "generation",
@@ -306,6 +320,9 @@ def perception_law() -> dict[str, float]:
     if not PERCEPTION:
         return {}
     n = N_BRAIN
+    if COMMANDEE:  # arcs uniformes dans [−2, 2]
+        return {"arcs_controles": 4 / 5, "arcs_aucun": (1 / 5) ** n, "arcs_tous": (4 / 5) ** n,
+                "arcs_positifs": 1 / 2}  # fmt: skip
     return {"arcs_controles": 2 / 3, "arcs_aucun": (1 / 3) ** n, "arcs_tous": (2 / 3) ** n,
             "arcs_positifs": 1 / 2}  # fmt: skip
 
@@ -374,6 +391,7 @@ def live_years(vie, first: int, years: int) -> np.ndarray:
             *([st[m] for m in RELATIF_KINDS] if RELATIF else []),
             *([near, st["empoisonnees_ete"], st["empoisonnees_hiver"]] if SOURCES else []),
             *(signal_measures(vie.population, core(vie), N_BRAIN) if SIGNAL else []),
+            *([st[m] for m in COMMANDEE_KINDS] if COMMANDEE else []),
         ]  # fmt: skip
     return series
 
@@ -563,6 +581,10 @@ def main():
     parser.add_argument("--sans-dechet", action="store_true", help="ni déchet ni poison")
     parser.add_argument("--signal", action="store_true", help="signal au premier pas de l'hiver")
     parser.add_argument("--signal-printemps", action="store_true", help="signal au début de l'été")
+    parser.add_argument("--commandee", action="store_true",
+                        help="perceptions commandées par le cerveau, k = 1")  # fmt: skip
+    parser.add_argument("--saison-continue", action="store_true",
+                        help="avec --commandee : h mesure la saison (1 tout l'hiver)")  # fmt: skip
     parser.add_argument("--arret", action="store_true",
                         help="par tranches, jusqu'à la convergence (ou --annees-max)")
     parser.add_argument("--annees-max", type=int, default=100, help="arrêt : durée maximale")
@@ -577,7 +599,8 @@ def main():
               args.depart, args.ticks, args.cerveau, args.perception,
               args.relatif, args.sources, args.rayon, args.diffusion, args.dechet,
               args.tout_manger, args.sans_dechet, args.signal or args.signal_printemps,
-              args.signal_printemps)  # fmt: skip
+              args.signal_printemps, commandee=args.commandee,
+              saison_continue=args.saison_continue)  # fmt: skip
     global STEM
     out = HERE / "out"
     out.mkdir(exist_ok=True)

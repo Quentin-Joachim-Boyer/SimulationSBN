@@ -72,3 +72,32 @@ Hypothèses :
 
 Ce qui changerait la suite : si la latence de deux pas rend le monde non viable, ou si
 personne n'écoute h au bon pas, le signal en impulsion n'a plus de sens dès l'étape 1.
+
+## Contrôle de viabilité (11 h 19 à 11 h 23) : négatif avec le signal en impulsion
+
+Avec signal en impulsion, 4 populations par régime, 10 ans :
+
+| apport | saisons vivantes à 10 ans | sans saisons |
+|---|---|---|
+| 800 | 1 sur 4 | 4 sur 4 |
+| 1 200 | 2 sur 4 | 4 sur 4 |
+| 1 600 | 2 sur 4 | 4 sur 4 |
+
+Le critère n'est atteint pour aucun apport : **le monde de l'étape 1 n'est pas viable** avec le
+signal en impulsion. Ce n'est pas la nourriture : les populations atteignent la limite chaque
+été (420 à 830 agents) et meurent l'hiver, de plus en plus à mesure que l'hiver s'allonge
+(rampe de 10 à 15 pas). Les agents **continuent de bouger tout l'hiver** (90 à 99 % des pas) :
+l'été, l'état « manger et avancer à chaque pas » est un point fixe du cerveau qui n'a pas besoin
+de e (l'écoute de e tombe à quelques pour cent), et une impulsion d'un seul pas, de poids au
+plus 2, seulement si h est ouvert, le fait rarement sortir de ce point fixe (à k = 3, elle
+forçait les nœuds avec ±7). Ce n'est donc pas la latence (l'entrée d'hiver est constante),
+mais la perte de la dominance, avec un signal d'un pas. Les populations qui survivent ont appris
+à écouter h (88 à 95 % des agents au pas du signal) et ralentissent peu à peu.
+
+Deux essais de plus, à titre d'information (apport 800, mêmes 10 ans ; décision à prendre par
+Quentin) :
+- **rampe d'hiver partant de 5 pas** au lieu de 10 : 4 populations sur 4 vivantes à 10 ans, mais
+  4 à 46 agents en fin d'hiver (perte 88 %) : à la limite ;
+- **mesure continue de la saison** (h mesure 1 à chaque pas d'hiver, `--saison-continue`) : 4
+  sur 4, 175 à 255 agents en fin d'hiver, **perte 48 %** ; h écouté par 86 % des agents l'hiver ;
+  manger 31 % et bouger 54 % des pas d'hiver.
