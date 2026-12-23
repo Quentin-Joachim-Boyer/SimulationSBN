@@ -44,3 +44,14 @@ Hypothèses :
    d'ouvrir h de temps en temps l'été (une sentinelle) plutôt que tout le temps.
 5. Pas de verrou enrichi : `verrou_lu` pas au-dessus du neutre ni de sans saisons (un verrou
    allumé coûte autant qu'une perception ouverte).
+
+## Contrôle de viabilité (12 h 18 à 12 h 19) : viable
+
+Apport 800 : 4 populations sur 4 vivantes à 10 ans avec l'hiver (266 à 278 agents en fin
+d'hiver, 780 à 800 en fin d'été), 4 sur 4 sans saisons. Apport gardé. Aperçu (années 6 à 10,
+régime saisons) : les agents ferment presque toutes leurs perceptions (e 0,5 %, h 0,8 % des
+pas), gardent un seul nœud du cerveau allumé (1,0 en moyenne) et mangent et avancent à presque
+tous les pas, été comme hiver (98 %) ; perte d'hiver 66 %. Manger ne coûtant plus que 1,
+manger et avancer sans rien écouter coûte 4 par pas, été comme hiver.
+
+Série C2S lancée à 12 h 20.
