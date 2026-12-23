@@ -59,7 +59,7 @@ confiance près, les résultats de F30G (résultat 58) : bouger l'hiver vers 20 
 L'état d'avant le nettoyage est la branche `e-gradue` (commit `87f9dd3`) ; le dépôt refuse les
 étiquettes (HTTP 403), la branche en tient lieu.
 
-## Ce qui a été fait (15 h 06 à 15 h 30)
+## Ce qui a été fait (15 h 06 à 15 h 25)
 
 - `src/simsbn/modele.py` (le modèle courant seul, environ 300 lignes : `Monde`, `Corps`,
   `Vie`, `mise_a_jour`, `mesure_e`) et `src/simsbn/hibernation.py` (le protocole, qui
@@ -78,7 +78,7 @@ L'état d'avant le nettoyage est la branche `e-gradue` (commit `87f9dd3`) ; le d
 - `SIMULATION.md` réécrit pour le modèle courant ; l'ancien, figé, devient
   `SIMULATION_historique.md`.
 
-## Contrôle : la série de référence (15 h 10 à 15 h 18)
+## Contrôle : la série de référence (15 h 11 à 15 h 19)
 
 `run.py --hiver 30 --arret` : convergence à 50 ans (F30G : 40), 0 extinction sur 24 dans les
 deux régimes. Régime saisons, seconde moitié des années, nouveau code contre F30G (résultat
