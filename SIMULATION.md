@@ -719,3 +719,17 @@ plus 1 par nœud allumé pendant le pas, perception, cerveau ou moteur ; manger 
 tout moteur. Le reste est la section 26 (perceptions commandées, k = 1, saison mesurée, grille
 uniforme, apport 800). Mesure ajoutée : nœuds du cerveau allumés en moyenne, par saison.
 Résultat 54 : percevoir ne paie plus ; un seul nœud allumé, manger et avancer toute l'année.
+
+## 28. Un nœud moins cher qu'une action (23 décembre)
+
+Décision de Quentin (journal `2026-12-23_cout-differencie.md`). `run.py --echelle E` multiplie
+toutes les énergies (gain, métabolisme, moteurs, poison, seuil de division, donc énergie de
+départ) sauf le coût d'un nœud allumé (`--cout-noeud`) : avec `--echelle 10 --cout-noeud 1`, un
+nœud du cerveau ou de perception coûte 1/10 d'un moteur (r = 0,1) avec des énergies entières.
+Balayage r = 0 (R0), 0,1 (R01), 0,3 (R03), 1 (C2S). `experiments/couts/potentiel_hiver.py` :
+survie prévue à l'hiver suivant, active ou en hibernation, à partir de l'énergie au dernier pas
+de l'été. Page : énergies sur 16 bits au-delà de 255 ; `voir.py --sans-milieu` retire la scène
+du milieu quand la page dépasserait 32 Mio.
+Résultat 55 : l'écoute de h remonte quand r baisse (0,8 % à 36 %), mais aucune conduite d'hiver,
+même à r = 0 ; une hibernation ferait pourtant survivre 1,5 fois plus d'agents : c'est l'accès
+qui manque, pas l'avantage.

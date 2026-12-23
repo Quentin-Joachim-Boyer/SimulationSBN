@@ -74,3 +74,63 @@ survie active prévue doit être proche de la survie observée l'hiver suivant.
 Hypothèse : si l'hibernation fait survivre au moins 1,2 fois plus d'agents, l'avantage existe
 et l'absence de conduite d'hiver vient de l'accès (l'évolution ne trouve pas le réseau) ; sinon
 la sélection est trop faible.
+
+## Résultats (séries de 12 h 36 à 12 h 52 ; analyse jusqu'à 12 h 58)
+
+R01 et R03 se sont arrêtées à la convergence à 35 ans (6 min chacune), R0 à 20 ans ; C2S à
+20 ans. 0 extinction partout. Régime saisons, seconde moitié des années, moyennes sur les 24
+populations (entre parenthèses : sans saisons, où h ne dit rien) :
+
+| | R0 (r = 0) | R01 (r = 0,1) | R03 (r = 0,3) | C2S (r = 1) |
+|---|---|---|---|---|
+| écoute de h l'été | 36,0 % (23,8 %, p = 0,0002) | 4,6 % (3,8 %, p = 0,015) | 1,8 % (1,3 %, p < 0,0001) | 0,8 % (0,5 %) |
+| écoute de e l'été | 32,2 % | 3,0 % | 1,1 % | 0,5 % |
+| nœuds du cerveau allumés | 1,55 | 1,04 | 1,00 | 1,00 |
+| bouger été / hiver | 95,4 / 92,9 % | 96,4 / 95,7 % | 97,2 / 97,0 % | 98,0 / 98,4 % |
+| manger été / hiver | 98,9 / 95,7 % | 98,8 / 98,4 % | 98,8 / 98,7 % | 98,7 / 98,9 % |
+| perte d'hiver | 0,39 | 0,41 | 0,47 | 0,66 |
+| `verrou_lu` (neutre ; sans saisons) | 5,5 % (3,0 %, p = 0,09 ; 4,3 %) | 5,1 % (2,2 %, p = 0,004 ; 4,8 %, p = 0,59) | 5,5 % (2,2 %, p = 0,001 ; 6,2 %, p = 0,47) | 4,1 % (3,0 %, p = 0,27) |
+
+Neutre de R01 et de R03 : identique à la décimale près (il ne paie pas les nœuds), écoute de e
+et de h vers 14 %, 0,71 nœud allumé. C1S (nœuds gratuits, manger à 5, même monde) : manger /
+bouger l'hiver 29 / 46 %.
+
+Hypothèses :
+1. La saison est écoutée (h > 10 % l'été à R01) : **réfutée** (4,6 %, à peine au-dessus de sans
+   saisons).
+2. Une conduite d'hiver revient à R01 : **réfutée** (bouger 95,7 % l'hiver contre 96,4 % l'été).
+3. L'hiver tue moins à R01 (perte < 0,55) : **confirmée, mais sans changement de conduite** :
+   rester actif coûte 31 × 15 = 465 sur un seuil de 1000, contre 4 × 15 = 60 sur 100 à C2S ;
+   la perte suit le coût de l'hiver actif (R0 0,39 ; R01 0,41 ; R03 0,47 ; C2S 0,66).
+4. Écoute partielle (< 70 %) : **sans objet** (h n'est presque pas écouté, pas de sentinelle).
+5. Pas de verrou enrichi : **en partie réfutée** : `verrou_lu` est au-dessus du neutre à R01 et
+   R03, mais égal à sans saisons ; comme le PTBN, c'est un nœud qui s'entretient et commande les
+   moteurs, sans rapport avec les saisons.
+6. Balayage : l'écoute de h décroît bien quand r croît (36 ; 4,6 ; 1,8 ; 0,8 %), l'écart bouger
+   été − hiver aussi (2,5 ; 0,7 ; 0,2 ; −0,4 points), mais il reste minuscule partout. **R0 n'a
+   pas de conduite d'hiver** : selon la règle écrite avant, la cause du résultat 54 n'est pas le
+   coût des nœuds. Avec des nœuds gratuits, manger à 5 (C1S) donne une conduite d'hiver, manger
+   à 1 (R0) n'en donne pas.
+
+## Ce que rapporterait une hibernation (calcul de 12 h 54 à 12 h 57)
+
+| | survie observée | prévue, actif | prévue, hibernant | rapport |
+|---|---|---|---|---|
+| R0 (8 populations, année 20) | 0,625 | 0,599 | 0,921 | 1,54 |
+| R01 (8 populations, année 35) | 0,588 | 0,578 | 0,906 | 1,57 |
+
+Le contrôle passe (prévue active proche de l'observée). L'énergie au dernier pas de l'été est
+répartie de 0,2 à 0,8 du seuil de division (10e et 90e centiles), médiane 0,51. **Hypothèse
+confirmée : une hibernation ferait survivre 1,5 fois plus d'agents à chaque hiver**, à R0 comme
+à R01, et aucune population ne la trouve. À R0 elle ne coûterait rien l'été (nœuds gratuits) ;
+à R01, écouter h à chaque pas d'été coûterait 1 sur 31, et une sentinelle moins.
+
+**Lecture** : ce n'est pas l'avantage qui manque, c'est l'accès. Différencier les coûts rend
+l'écoute moins chère et l'écoute remonte, mais elle ne se branche pas sur les moteurs : le
+réseau qui arrête les moteurs quand h est allumé, garde un nœud et h allumés pendant l'hiver,
+puis repart au printemps, n'est pas trouvé en 82 générations (R0) ou 151 (R01), alors qu'il serait très
+sélectionné. Avec manger à 5 (C1S), l'arrêt de manger l'hiver rapportait 5 par pas et était
+trouvé (en partie) ; à 1, il rapporte autant en survie mais l'évolution ne s'y rend pas.
+Questions ouvertes : ce réseau existe-t-il à 3 nœuds avec la latence de 2 pas, et à combien de
+mutations des génotypes évolués ? les séries s'arrêtent-elles trop tôt (convergence à 20 ou 35
+ans, soit 82 à 165 générations) ?

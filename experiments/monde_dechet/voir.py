@@ -480,6 +480,8 @@ def main():
                         help="avec --commandee : h mesure la saison")  # fmt: skip
     parser.add_argument("--cout-noeud", type=int, default=0, help="coût par nœud allumé")
     parser.add_argument("--echelle", type=int, default=1, help="multiplie les énergies")
+    parser.add_argument("--sans-milieu", action="store_true",
+                        help="sans la scène du milieu (page trop lourde)")  # fmt: skip
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -709,6 +711,8 @@ def main():
                        (f"Hiver {last + 1}", starts[last] - 50)]  # fmt: skip
         if extra or cal.hiver_rampe:  # le premier hiver complet a sa propre scène
             scenes_plan.insert(1, (f"Hiver {full + 1}", starts[full] - 50))
+        if args.sans_milieu:  # page sous 32 Mio (énergies sur 16 bits, populations de 1000)
+            scenes_plan = [x for x in scenes_plan if x[0] != f"Hiver {middle + 1}"]
     for name, start in scenes_plan:
         history = []  # âges des agents finis juste avant la scène, pour la longévité
         while vie.t < start:
