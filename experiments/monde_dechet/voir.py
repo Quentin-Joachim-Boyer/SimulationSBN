@@ -342,7 +342,9 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         "index": encode(index, "<u2"),
         "cell": encode(cell, "<u2"),
         "state": encode(state, np.uint8),
-        "energy": encode(energy, np.uint8),
+        # énergies sur 16 bits quand elles dépassent 255 (énergies multipliées, --echelle)
+        "energy": encode(energy, "<u2" if max(energy, default=0) > 255 else np.uint8),
+        "energy16": max(energy, default=0) > 255,
         "pre": encode(pre, np.uint8),
         "geno": encode(geno, "<u2"),
         "gen": encode(generation, "<u2"),

@@ -344,7 +344,7 @@ const DATA = /*DONNEES*/null;
     const raw = DATA.scenes[i], F = raw.frames, A = raw.ident.length;
     const sc = {
       raw, F, A, grid: bytes(raw.grid), index: words(raw.index), cell: words(raw.cell),
-      state: bytes(raw.state), energy: bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
+      state: bytes(raw.state), energy: raw.energy16 ? words(raw.energy) : bytes(raw.energy), pre: raw.pre ? bytes(raw.pre) : null,
       geno: raw.geno ? words(raw.geno) : null, gen: raw.gen ? words(raw.gen) : null,
       heading: raw.heading ? bytes(raw.heading) : null,
       ages: Object.fromEntries(AGES.map(([key]) => [key, raw[key] ? filled(raw[key]) : null])), mut: raw.mut ? words(raw.mut) : null, genMean: new Float32Array(F),

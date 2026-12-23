@@ -60,3 +60,17 @@ Hypothèses (régime saisons, seconde moitié des années, moyennes sur les popu
 6. **Balayage** : l'écoute de h l'été et l'écart bouger été − hiver décroissent quand r croît
    (R0 ≥ R01 ≥ R03 ≥ C2S) ; à R0, une conduite d'hiver comme en 2. Si R0 n'a pas de conduite
    d'hiver, la cause du résultat 54 est le coût de manger, pas celui des nœuds.
+
+## Mesure ajoutée avant de la lancer (12 h 53) : ce que rapporterait une hibernation
+
+Les trois séries sont finies et aucune n'a de conduite d'hiver, même R0 (détail plus bas). Pour
+savoir si c'est faute d'avantage ou faute d'accès, je mesure sur les populations évoluées
+(saisons, populations 0 à 7, rejouées jusqu'à la dernière année) l'énergie de chaque agent au
+dernier pas de l'été, et j'en déduis la survie à un hiver de 15 pas sans nourriture pour deux
+conduites : rester actif (manger et avancer, un nœud du cerveau : 3 par pas à R0, 31 à R01) et
+hiberner (aucun moteur, un nœud du cerveau et h ouverts : 1 à R0, 12 à R01). Contrôle : la
+survie active prévue doit être proche de la survie observée l'hiver suivant.
+
+Hypothèse : si l'hibernation fait survivre au moins 1,2 fois plus d'agents, l'avantage existe
+et l'absence de conduite d'hiver vient de l'accès (l'évolution ne trouve pas le réseau) ; sinon
+la sélection est trop faible.
