@@ -89,7 +89,7 @@ def une_annee(vie: Vie) -> list[float]:
 def tranche(tache):
     """Quelques années d'une population, reprise là où elle s'était arrêtée."""
     args, regime, r, annees, vie = tache
-    vie = vie or naissance(args, regime, r)
+    vie = naissance(args, regime, r) if vie is None else vie  # une population éteinte le reste
     return regime, r, [une_annee(vie) for _ in range(annees)], vie
 
 

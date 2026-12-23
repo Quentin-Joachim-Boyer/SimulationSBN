@@ -171,3 +171,24 @@ def test_protocole_contre_la_simulation(signee, connexion):
     for t in range(len(attendu)):
         assert np.array_equal(v.moteurs, attendu[t]), t
         v.step()
+
+
+def test_une_population_eteinte_le_reste():
+    """Une série reprise par tranches ne fait pas renaître une population éteinte (une ``Vie``
+    vide est fausse pour ``bool``)."""
+    import argparse
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "modele"))
+    import run
+
+    args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, e_binaire=False, graine=0,
+                              connexion=0.0)  # fmt: skip
+    vie = run.naissance(args, "saisons", 0)
+    vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
+    vie.moteurs[:] = 0
+    _, _, lignes, vie = run.tranche((args, "saisons", 0, 2, vie))
+    assert len(vie) == 0 and lignes[-1][1] == 0
+    _, _, lignes, vie = run.tranche((args, "saisons", 0, 2, vie))
+    assert len(vie) == 0 and all(np.isnan(x[-1]) for x in lignes)
