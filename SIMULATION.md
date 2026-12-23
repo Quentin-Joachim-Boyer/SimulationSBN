@@ -748,3 +748,17 @@ passage de l'état d'été à l'état d'hiver). Séries H20 et H30 : monde de R0
 Résultat 56 : à W = 15, l'hibernation est accessible mais l'été reprend presque tout son gain ;
 à W = 30, 83 % des agents de toutes les populations hibernent, le plus souvent par un nœud
 porte que h allume.
+
+## 30. Étape 3 : mesure e graduée et signée ; hivers fixes (23 décembre)
+
+Décisions de Quentin (journal `2026-12-23_e-gradue.md`). `Corps(e_gradue=True)`
+(`run.py --e-gradue`, avec `--commandee`) : la mesure de e devient m_e = (variation d'énergie
+du pas) / (gain × cap de nourriture d'une case), bornée à [−1, 1], négative quand l'énergie
+baisse ; elle entre dans le cerveau par poids × x_e × m_e (arithmétique en flottants : avec des
+poids entiers et une seule mesure non entière, le signe d'une somme ne dépend pas de l'ordre
+des additions). `Vie.level` garde la mesure ; le bit « va bien » ne change pas. Page :
+variation par agent et par pas sur 16 bits signés, puce « Mesure e », textes adaptés.
+Protocole d'hibernation : mesure graduée simulée (`--e-gradue`). Hivers fixes : `--rampe 0`.
+Résultat 58 : l'hiver fixe de 30 pas est viable et fait apparaître l'hibernation dès les
+premières années ; e graduée ne change pas la conduite, mais quelques populations s'en servent
+l'hiver en plus de h.
