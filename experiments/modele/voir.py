@@ -1,6 +1,6 @@
 """Page du monde 2D : rejoue pas à pas une population d'une série de run.py.
 
-    PYTHONPATH=src python experiments/modele/voir.py [--ete 60 --hiver 30 --rampe 5] [--noeud 0.1]
+    PYTHONPATH=src python experiments/modele/voir.py [--ete 60 --hiver 30 --rampe 1] [--noeud 0.1]
         [--regime saisons] [--population 0] [--annees N] [--sans-milieu]
 
 Resimule la population (même graine que run.py), enregistre trois ou quatre scènes d'une année
@@ -14,6 +14,7 @@ import argparse
 import base64
 import csv
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -264,7 +265,9 @@ def main():
     parser.add_argument("--sans-milieu", action="store_true", help="sans la scène du milieu")
     args = parser.parse_args()
     stem = run.nom(args)
-    found = sorted(run.OUT.glob(f"{stem}_*ans.csv"))
+    # la série de ce nom exactement (pas une variante dont le nom commence pareil)
+    found = sorted(p for p in run.OUT.glob(f"{stem}_*ans.csv")
+                   if re.fullmatch(rf"{re.escape(stem)}_\d+ans\.csv", p.name))  # fmt: skip
     rows = list(csv.DictReader(open(found[-1]))) if found else []
     years = args.annees or (max(int(x["annee"]) for x in rows) + 1 if rows else 40)
     finals = {int(x["population"]): float(x["effectif_hiver"]) for x in rows

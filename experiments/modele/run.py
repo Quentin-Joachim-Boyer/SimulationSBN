@@ -5,7 +5,7 @@ toute l'année ; h suit quand même le calendrier, il ne dit donc rien : modèle
 saison). Dans chaque population, le génotype fantôme sert de modèle nul aux mesures portant sur
 un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
 
-    PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 5]
+    PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 1]
         [--noeud 0.1] [--e-binaire]
         [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """

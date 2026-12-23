@@ -69,7 +69,7 @@ class Monde:
     division: float = 100.0  # seuil de division (énergie de départ : la moitié)
     ete: int = 60
     hiver: int = 30
-    rampe: int = 5
+    rampe: int = 1
     hiver_depart: int = 10
     saisons: bool = True
 

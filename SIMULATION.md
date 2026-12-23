@@ -18,8 +18,12 @@ commande une partie opérative) ? Le contexte, ici, est la saison.
 ## Le monde (`simsbn.modele.Monde`)
 
 - Grille torique de 32 × 32 cases ; une case porte au plus 5 unités de nourriture.
-- L'été (300 pas), 800 unités par pas arrivent au hasard des cases (Poisson), plafonnées.
+- L'été (60 pas : juste le temps que la population retrouve son plateau après l'hiver ; journal
+  `2026-12-23_rampe-ete.md`), 800 unités par pas arrivent au hasard des cases (Poisson),
+  plafonnées.
 - L'hiver (30 pas), la nourriture disparaît des cases dès le premier pas et rien n'arrive.
+  Les premiers hivers sont plus courts (rampe) : 10 pas la première année, un de plus chaque
+  année jusqu'à 30 (année 20), pour que des génotypes au hasard passent les premiers hivers.
 - Régime **sans saisons** (`saisons=False`) : la nourriture arrive toute l'année ; le
   calendrier ne règle plus que la mesure h, qui ne dit donc rien d'utile.
 
@@ -78,11 +82,11 @@ son fantôme.
 
 ## Une série
 
-    PYTHONPATH=src python experiments/modele/run.py --hiver 30 --arret
-    PYTHONPATH=src python experiments/modele/compare.py modele_hiver30_50ans [AUTRE]
-    PYTHONPATH=src python experiments/modele/voir.py --hiver 30
+    PYTHONPATH=src python experiments/modele/run.py --arret
+    PYTHONPATH=src python experiments/modele/compare.py modele_ete60_hiver30_rampe1_65ans [AUTRE]
+    PYTHONPATH=src python experiments/modele/voir.py
 
-Options : `--hiver`, `--noeud` (coût d'un nœud ; un moteur coûte 1), `--e-binaire`, `--rep`
+Options : `--ete`, `--hiver`, `--rampe` (0 : hiver fixe), `--noeud` (coût d'un nœud ; un moteur coûte 1), `--e-binaire`, `--rep`
 (24 populations par régime), `--annees` ou `--arret` (par tranches de 5 ans jusqu'à la
 convergence : pour chaque régime et chaque mesure suivie — perte d'hiver, hibernants, avancer
 l'hiver, écoute de h l'été —, l'écart entre les 10 dernières années et les 10 d'avant tient
@@ -93,16 +97,17 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 
 ## Où en est le modèle
 
-Série de référence (`modele_hiver30_50ans`, convergence à 50 ans, 0 extinction ; journal
-`2026-12-23_allegement.md`) : elle redonne le résultat 58 de l'ancien code. Régime saisons :
-avancer l'hiver 20 %, h écouté 96 % des pas d'été, perte d'hiver 0,50 ; 91 % des agents
-hibernent ; 76 % des génotypes hibernent dans le protocole, contre 0 % des fantômes.
+Référence R0 (`modele_ete60_hiver30_rampe1_65ans`, convergence à 65 ans, 0 extinction ;
+résultat 61) : avancer l'hiver 11 %, h écouté 97 % des pas d'été, perte d'hiver 0,35 ; 97 %
+des agents hibernent (24 populations sur 24) ; 89 % des génotypes hibernent dans le protocole,
+0 % des fantômes. (Avant, avec un été de 300 pas et un hiver fixe : résultat 59.)
 
 ## Coût des connexions (étape 4, 23 décembre)
 
 `Monde(connexion=c)`, `run.py --connexion c` : à chaque pas, c × (somme des |w| des arcs qui
 partent des nœuds allumés, du cerveau et de perception). Calculé par `cout_du_pas`, partagé
 avec le protocole d'hibernation. Mesures `poids_genome` et `poids_fantome` : somme des |w| d'un
-génotype, pour le comparer à son fantôme. Résultat 60 : le coût élague les réseaux (jusqu'à
-−4,6 sous le fantôme à c = 0,03) sans empêcher l'hibernation, mais la plupart des populations
-meurent au premier hiver.
+génotype, pour le comparer à son fantôme. Résultat 60 (été de 300 pas, hiver fixe) : le coût
+élague les réseaux sans empêcher l'hibernation, mais la plupart des populations meurent au
+premier hiver. Résultat 61 (été de 60 pas, rampe) : somme des |w| sous le fantôme de 2,2 (c =
+0,01) et 4,2 (c = 0,03) avec l'hiver, 0,9 et 2,6 sans saisons ; 0 et 5 extinctions sur 24.

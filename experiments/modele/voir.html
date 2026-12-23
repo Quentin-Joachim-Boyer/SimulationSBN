@@ -992,7 +992,7 @@ const DATA = /*DONNEES*/null;
     $("step-text").innerHTML = "<b>Un pas.</b> Les moteurs allumés au pas précédent agissent : l'agent tourne d'abord d'un quart de tour à droite ou à gauche (les deux virages ensemble s'annulent), puis avance d'une case dans son cap si « avancer » est allumé, puis ingère si « ingérer » l'est : toute la nourriture de sa case, partagée avec ceux qui y mangent au même pas. Puis le cerveau, ses perceptions et les moteurs se mettent à jour ensemble (les moteurs lisent le cerveau d'avant la mise à jour).";
     $("energy-text").innerHTML = `<b>L'énergie.</b> +${fr.format(k.gain)} par unité ingérée ; −${fr.format(k.upkeep)} par pas (métabolisme), −${fr.format(k.eat)} par moteur allumé (ingérer, avancer, droite, gauche), <b>−${fr.format(k.node)} par nœud du cerveau ou de perception allumé</b>${k.connexion ? `, <b>−${fr.format(k.connexion)} par unité de |w| de chaque arc qui part d'un nœud allumé</b>` : ""}. Mort à 0, division à <span id="divide">${fr.format(DATA.divide_at)}</span>. Aucune cible, aucune note : seule la survie trie.`;
     if (DATA.convergence) $("conv-other").textContent = DATA.convergence.autre_nom + " (moyenne)";
-    if (DATA.scenes.length && DATA.scenes[0].frames > 300) {
+    if (DATA.scenes.length) {
       const list = DATA.scenes.map((s) => `${s.name.toLowerCase()} (pas ${fr.format(s.start)} à ${fr.format(s.start + s.frames - 1)})`).join(", ");
       $("scenes-text").innerHTML = `<b>Les scènes.</b> ${DATA.scenes.length} moments de la même population, chacun d'une année et 50 pas : ${list}. Sauf au départ, chaque scène commence 50 pas avant un hiver et finit avec l'été qui suit.`;
     }
