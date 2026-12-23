@@ -259,7 +259,7 @@ def main():
     parser.add_argument("--hiver", type=int, default=run.Monde.hiver)
     parser.add_argument("--rampe", type=int, default=run.Monde.rampe)
     parser.add_argument("--noeud", type=float, default=run.Monde.noeud)
-    parser.add_argument("--connexion", type=float, default=0.0)
+    parser.add_argument("--connexion", type=float, default=run.Monde.connexion)
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)

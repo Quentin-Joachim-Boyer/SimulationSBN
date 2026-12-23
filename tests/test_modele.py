@@ -9,7 +9,8 @@ from simsbn import hibernation as hb
 from simsbn.modele import AVANCER, Corps, K, M, Monde, Vie, mise_a_jour
 
 CORPS = Corps()
-VIDE = Monde(apport=0.0, saisons=False)  # rien n'arrive : seuls les coûts jouent
+# rien n'arrive ; coûts de base (le coût des connexions a son test)
+VIDE = Monde(apport=0.0, saisons=False, connexion=0.0)
 
 
 def vie(monde=VIDE, corps=CORPS, n=50, seed=0, **kw):
@@ -189,7 +190,8 @@ def test_une_population_eteinte_le_reste():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "modele"))
     import run
 
-    args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, graine=0, connexion=0.0)
+    args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, graine=0,
+                              connexion=Monde.connexion)  # fmt: skip
     vie = run.naissance(args, "saisons", 0)
     vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
     vie.moteurs[:] = 0

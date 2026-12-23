@@ -6,7 +6,7 @@ saison). Dans chaque population, le génotype fantôme sert de modèle nul aux m
 un génotype (part des génotypes qui hibernent). Une ligne par population et par année.
 
     PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 1]
-        [--noeud 0.1] [--connexion 0.01] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
+        [--noeud 0.1] [--connexion 0.03] [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def nom(args) -> str:
     out = f"modele_ete{args.ete}_hiver{args.hiver}" + (f"_rampe{args.rampe}" if args.rampe else "")
     if args.noeud != Monde.noeud:
         out += f"_noeud{args.noeud:g}"
-    if args.connexion:
+    if args.connexion != Monde.connexion:
         out += f"_connexion{args.connexion:g}"
     return out + (f"_graine{args.graine}" if args.graine else "")
 
@@ -131,7 +131,7 @@ def main():
                         help="pas d'hiver ajoutés par an, depuis 10 (0 : fixe)")  # fmt: skip
     parser.add_argument("--noeud", type=float, default=Monde.noeud,
                         help="coût d'un nœud allumé (un moteur coûte 1)")  # fmt: skip
-    parser.add_argument("--connexion", type=float, default=0.0,
+    parser.add_argument("--connexion", type=float, default=Monde.connexion,
                         help="coût par |w| des arcs partant d'un nœud allumé")  # fmt: skip
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
     parser.add_argument("--annees", type=int, default=40, help="durée sans --arret")

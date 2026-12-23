@@ -42,7 +42,8 @@ moteur, et perception → moteur (les **réflexes**, depuis le résultat 62) : 4
    deux virages ensemble s'annulent), puis avancer d'une case dans le cap, puis ingérer :
    toute la nourriture de la case, partagée à parts égales entre ceux qui y mangent.
 2. **Payer** : métabolisme 1, plus 1 par moteur allumé, plus 0,1 par nœud du cerveau ou de
-   perception allumé ; +4 par unité mangée. Énergies décimales.
+   perception allumé, plus 0,03 par unité de |w| de chaque arc qui part d'un nœud allumé (le
+   coût des connexions, depuis le résultat 64) ; +4 par unité mangée. Énergies décimales.
 3. **Mesurer** : m_e = variation d'énergie du pas / 20 (le plus que le monde donne en un pas :
    une case pleine mangée seul), bornée à [−1, 1], négative quand l'énergie baisse ;
    m_h = 1 l'hiver, 0 l'été.
@@ -102,12 +103,12 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 
 ## Où en est le modèle
 
-Référence **G0** (`modele_ete60_hiver30_rampe1_45ans` : réflexes, 64 × 64, convergence à 45
-ans, 0 extinction ; résultat 63) : environ 1040 agents en fin d'été (un pour quatre cases),
-perte d'hiver 0,30, avancer l'hiver 7 %, 98 % des agents hibernent ; 96 % des génotypes coupent
-manger et avancer par un réflexe de h (fantôme 25 %), et 92 % des hibernants gardent le même
-état de cerveau de l'été à l'hiver. Avant : R0 (32 × 32, sans réflexes, résultat 61) et F0
-(32 × 32, avec réflexes, résultat 62).
+Référence **C03** (`modele_ete60_hiver30_rampe1_75ans` : réflexes, 64 × 64, coût des
+connexions 0,03, convergence à 75 ans, 1 extinction sur 24 ; résultat 64) : environ 970 agents
+en fin d'été, 466 en fin d'hiver (perte 0,52) ; 97 % des agents hibernent ; 94 % des génotypes
+coupent manger et avancer par un réflexe de h (fantôme 16 %) ; somme des |w| sous le fantôme de
+5,3 (2,6 sans saisons), surtout sur les arcs de h vers le cerveau et les virages. Avant : G0
+(c = 0, résultat 63), F0 et R0 (32 × 32, résultats 62 et 61).
 
 ## Coût des connexions (étape 4, 23 décembre)
 
@@ -118,6 +119,8 @@ génotype, pour le comparer à son fantôme. Résultat 60 (été de 300 pas, hiv
 élague les réseaux sans empêcher l'hibernation, mais la plupart des populations meurent au
 premier hiver. Résultat 61 (été de 60 pas, rampe) : somme des |w| sous le fantôme de 2,2 (c =
 0,01) et 4,2 (c = 0,03) avec l'hiver, 0,9 et 2,6 sans saisons ; 0 et 5 extinctions sur 24.
+Résultat 64 (réflexes, 64 × 64) : à c = 0,01, presque rien (−0,3) ; à c = 0,03, −5,3 avec
+l'hiver, 1 extinction sur 24 : **0,03 entre dans le modèle** (règle écrite avant).
 
 ## Arcs réflexes (23 décembre, gardés)
 

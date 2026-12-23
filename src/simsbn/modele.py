@@ -66,8 +66,9 @@ class Monde:
     moteur: float = 1.0  # coût de chaque moteur allumé
     noeud: float = 0.1  # coût de chaque nœud du cerveau ou de perception allumé
     # coût fonctionnel des connexions (Quentin, 23 décembre ; journal 2026-12-23_cout-connexions) :
-    # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception)
-    connexion: float = 0.0
+    # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception) ; 0,03
+    # depuis le résultat 64 (journal 2026-12-23_connexions-modele)
+    connexion: float = 0.03
     division: float = 100.0  # seuil de division (énergie de départ : la moitié)
     ete: int = 60
     hiver: int = 30
