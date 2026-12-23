@@ -476,6 +476,7 @@ def main():
     parser.add_argument("--commandee", action="store_true", help="perceptions commandées")
     parser.add_argument("--saison-continue", action="store_true",
                         help="avec --commandee : h mesure la saison")  # fmt: skip
+    parser.add_argument("--cout-noeud", type=int, default=0, help="coût par nœud allumé")
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -605,7 +606,8 @@ def main():
                          sans_dechet=args.sans_dechet,
                          signal=args.signal or args.signal_printemps,
                          printemps=args.signal_printemps, commandee=args.commandee,
-                         saison_continue=args.saison_continue)  # fmt: skip
+                         saison_continue=args.saison_continue,
+                         cout_noeud=args.cout_noeud)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -780,6 +782,7 @@ def main():
             "eat": monde.eat_cost,
             "move": monde.move_cost,
             "poison": monde.poison,
+            "node": monde.node_cost,
         },  # fmt: skip
         "summer": monde.summer,
         "winter": monde.winter,
@@ -863,6 +866,8 @@ def main():
         suffix += "_signalprintemps" if args.signal_printemps else "_signal"
     if args.commandee:
         suffix += "_commandee" + ("_saisoncontinue" if args.saison_continue else "")
+    if args.cout_noeud:
+        suffix += f"_coutnoeud{args.cout_noeud}"
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:

@@ -710,3 +710,12 @@ poids au plus 2, ne fait pas sortir le cerveau de l'été). **Mesure continue de
 pas d'hiver, 0 l'été. Mesures : écoute de e et de h (part des agents dont le nœud est allumé),
 par saison. Page : `voir.py --commandee` (perceptions ouvertes de l'agent suivi, ce que le
 cerveau envoie à chaque perception). Résultat 53.
+
+## 27. Coût par nœud allumé (23 décembre)
+
+Décision de Quentin (journal `2026-12-23_cout-noeuds.md`) : des coûts unifiés. `Monde(node_cost=1)`
+(`run.py --cout-noeud 1 --manger 1`) : à chaque pas, un agent paie le métabolisme de base (1),
+plus 1 par nœud allumé pendant le pas, perception, cerveau ou moteur ; manger coûte 1, comme
+tout moteur. Le reste est la section 26 (perceptions commandées, k = 1, saison mesurée, grille
+uniforme, apport 800). Mesure ajoutée : nœuds du cerveau allumés en moyenne, par saison.
+Résultat 54 : percevoir ne paie plus ; un seul nœud allumé, manger et avancer toute l'année.
