@@ -830,6 +830,7 @@ const DATA = /*DONNEES*/null;
         sc.gen ? chip(`Génération ${fr.format(sc.gen[k])}`) : "",
         sc.mut ? chip(`${fr.format(sc.mut[k])} mutation${sc.mut[k] > 1 ? "s" : ""} dans la lignée`) : "",
         bits & BIT.SENSOR ? chip("Va bien", "well") : chip("Va mal", "unwell"),
+        DATA.commandee && sc.pre && sc.pre[k] & (1 << DATA.brain) ? chip(`Écoute : ${[(sc.pre[k] >> (DATA.brain + 1)) & 1 ? "e" : "", DATA.signal && (sc.pre[k] >> (DATA.brain + 2)) & 1 ? "h" : ""].filter(Boolean).join(", ") || "rien"}`, "on") : "",
         bits & BIT.BORN ? chip("Vient de naître", "on") : "",
         chip(bits & BIT.EAT ? "A tenté d'ingérer" : "N'a pas ingéré", bits & BIT.EAT ? "on" : ""),
         chip(bits & BIT.MOVE ? "S'est déplacé" : "Est resté", bits & BIT.MOVE ? "on" : ""),
@@ -857,14 +858,21 @@ const DATA = /*DONNEES*/null;
     }
     $("brain").innerHTML = html + "</tbody>";
     const m = raw.motifs && raw.motifs[g], word = (s) => (s === "variable" ? "selon l'état de départ" : s);
-    if (!m) $("motif").textContent = DATA.perception
+    const nin = DATA.signal ? 2 : 1, wl = (i, p) => weights[(nin + n) * nc + i * nin + p];
+    const listen = (p) => {  // ce que le cerveau envoie au nœud de perception p
+      const parts = [];
+      for (let i = 0; i < n; i++) if (wl(i, p)) parts.push(`${DATA.nodes[nin + i]} (${sign(wl(i, p))})`);
+      return parts.length ? parts.join(", ") : "aucun nœud : il reste éteint";
+    };
+    if (!m && DATA.commandee) $("motif").textContent = `Perceptions commandées : le cerveau allume e selon ${listen(0)}${DATA.signal ? ` ; il allume h selon ${listen(1)}` : ""} (un nœud s'allume si la somme est strictement positive). Un nœud de perception allumé pèse sur le cerveau par sa ligne du tableau, multipliée par la mesure : pour e, 1 si l'énergie vient de monter ; ${DATA.signal ? (DATA.moment_signal === "continu" ? "pour h, 1 à chaque pas d'hiver" : "pour h, 1 au pas du signal") : ""}. Éteint, il ne pèse rien. Les moteurs lisent les ${n} nœuds du cerveau.`;
+    else if (!m) $("motif").textContent = DATA.perception
       ? `Le nœud de perception e est hors du cerveau : quand le stimulus est là, chaque arc de e (ligne e du tableau) force son nœud, +${DATA.strength} l'allume, −${DATA.strength} l'éteint, 0 le laisse au cerveau ; ces poids dominent tout ce que le cerveau peut ajouter, et ils évoluent.${DATA.forcage === 1 ? ` Le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} ${DATA.relatif ? "Les quatre moteurs (ingérer, avancer, tourner à droite, tourner à gauche)" : "Les cinq moteurs"} lisent les ${n} nœuds du cerveau, jamais e.${DATA.signal ? ` Un second nœud de perception, h (ligne h), reçoit une impulsion au premier pas de chaque ${DATA.moment_signal === "printemps" ? "été" : "hiver"}, pour tous les agents ; ses arcs valent eux aussi −, 0 ou + et évoluent. Les graphes de transitions ci-dessous ne montrent que e (h est éteint presque tout le temps).` : ""}`
       : DATA.interne
       ? `Le capteur est un nœud du cerveau : le stimulus y entre avec un poids de ${DATA.strength}, plus que tout ce que le cerveau peut y ajouter ; sans stimulus, c'est le cerveau qui l'allume ou non.${DATA.forcage === 1 ? ` Ici le stimulus est une impulsion : il n'agit qu'au premier des ${DATA.ticks} pas internes, puis le cerveau évolue seul (face « stimulus absent »).` : ""} Les cinq moteurs lisent les ${n} nœuds, capteur compris.`
       : "Les cinq moteurs lisent les trois nœuds du cerveau, jamais le capteur : un moteur s'allume si la somme pondérée de ce qu'il lit est strictement positive.";
     else $("motif").innerHTML = `Nœud « bouger », ingestion allumée : <b>${word(m[0])}</b> quand le capteur vaut 0, <b>${word(m[1])}</b> quand il vaut 1.`;
     // état d'avant le pas : bits 0 à n − 1, et bit n si l'agent existait déjà
-    const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR ? 1 : 0, cue: sc.state[k] & BIT.CUE ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
+    const decided = renderCubes(weights, k >= 0 && sc.pre && (sc.pre[k] & (1 << n)) ? { sensor: sc.state[k] & BIT.SENSOR && (!DATA.commandee || (sc.pre[k] >> (n + 1)) & 1) ? 1 : 0, cue: sc.state[k] & BIT.CUE && (!DATA.commandee || (sc.pre[k] >> (n + 2)) & 1) ? 1 : 0, from: sc.pre[k] & ((1 << n) - 1) } : null);
     // action décidée pendant ce pas (moteurs lus sur l'état marqué ▸), faite au pas suivant
     if (decided) $("chips").innerHTML += `<span class="chip" title="Moteurs allumés à la fin de ce pas, lus sur l'état marqué ▸ dans le graphe : l'agent fera cette action au pas suivant (${DATA.relatif ? "I ingérer, A avancer, D tourner à droite, G tourner à gauche" : "I ingérer, N S E O directions"}, – rien).">Action suivante : <b>${decided}</b></span>`;
     $("flags").innerHTML = DATA.kinds.map((kind, i) => `<li><span>${KIND_LABELS[kind] || kind}</span><b>${raw.flags[g][i] ? "oui" : "non"}</b></li>`).join("");
@@ -1141,10 +1149,16 @@ const DATA = /*DONNEES*/null;
     }
     if (DATA.signal) {  // signal d'hiver (journal 2026-12-20_signal-hiver)
       const spring = DATA.moment_signal === "printemps";
-      $("intro-text").textContent += spring
+      $("intro-text").textContent += DATA.moment_signal === "continu"
+        ? " Un second nœud de perception, h, mesure la saison : sa mesure vaut 1 à chaque pas d'hiver, 0 l'été."
+        : spring
         ? " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque été (le printemps), pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; le début de l'hiver n'est pas annoncé : l'agent ne le voit qu'à ses échecs."
         : " Un second nœud de perception, h, reçoit une impulsion au premier pas de chaque hiver, pour tous les agents, et pèse sur le cerveau par des arcs qui évoluent comme ceux de e ; la fin de l'hiver n'est pas annoncée : l'agent la découvre par un repas réussi.";
-      $("regime").textContent += spring ? ", signal au début de l'été" : ", signal au début de l'hiver";
+      $("regime").textContent += DATA.moment_signal === "continu" ? ", mesure de la saison" : spring ? ", signal au début de l'été" : ", signal au début de l'hiver";
+    }
+    if (DATA.commandee) {  // perceptions commandées (journal 2026-12-23_perception-commandee)
+      $("intro-text").textContent += " Les perceptions sont commandées par le cerveau : chaque nœud de perception s'allume selon ce que le cerveau lui envoie, et ses arcs vers le cerveau ne pèsent (poids × mesure) que s'il est allumé ; tous les poids sont dans [−2, 2] ; un pas d'agent par pas du milieu.";
+      $("regime").textContent += ", perceptions commandées";
     }
     if (["mutation-poids", "saisons-interne", "hiver-vide", "impulsion", "hiver-vide-impulsion"].includes(DATA.regime)) $("season-note").textContent = `Mutation par poids : à chaque division, le parent et l'enfant mutent tous les deux, chaque poids avec la probabilité ${Math.abs(DATA.mu * 96 - 1) < 1e-9 ? "1/96" : "1/" + Math.round(1 / DATA.mu)}. `;
     if (DATA.regime === "fondateur") $("season-note").textContent = `Au départ, les 300 agents sont des clones d'un même génotype : toute la variété vient des mutations (${fr.format(DATA.mu)} par naissance). `;

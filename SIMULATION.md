@@ -683,3 +683,30 @@ cause (`Vie.sister_ends`). `experiments/signal/soeurs.py` rejoue les populations
 et compare, dans chaque paire, la sœur mutée à la sœur intacte : R, se divise avant de mourir
 (nées l'été) ; W, lignée vivante à la fin de l'hiver (nées dans les 60 derniers pas de l'été) ;
 les paires sans mutation donnent le bruit. Résultat 52.
+
+## 26. Un pas d'agent par action, perceptions commandées par le cerveau (23 décembre)
+
+Décisions de Quentin (journal `2026-12-23_perception-commandee.md`) : la dépendance des
+comportements à k et à d (k pair ou impair) n'est pas souhaitable ; on revient à **k = 1** (la
+latence est acceptée pour l'instant : ce qui arrive au pas t touche le cerveau à t + 1 et les
+moteurs à t + 2). **Le cerveau commande ses perceptions** : `Corps(perception_commandee=True)`
+(`run.py --commandee`, qui fixe k = 1). À chaque pas du milieu, mise à jour synchrone :
+
+- un nœud du cerveau j s'allume si Σ_cerveau w_ij·x_i + Σ_perception w_pj·x_p·m_p > 0, où m_p est
+  la mesure du milieu (e : 1 si l'énergie vient de monter ; h : voir plus bas) ;
+- un nœud de perception p s'allume si Σ_cerveau w_ip·x_i > 0 (il ne lit que le cerveau) ;
+- les moteurs lisent le cerveau d'avant la mise à jour, l'action se fait au pas suivant.
+
+Tous les arcs qui évoluent (cerveau → cerveau, cerveau → perception, perception → cerveau,
+cerveau → moteurs) sont dans [−2, 2] et mutent de même : plus de poids dominant. Pas d'arc
+perception → moteur (réflexes : plus tard), ni perception → perception. L'état de départ de
+chaque nœud est tiré au hasard ; une fille hérite de l'état de son parent. Pas de règle
+particulière pour l'état nul : un cerveau éteint n'ouvre plus ses perceptions.
+
+Le monde monté pour l'étape 1 est la grille uniforme (section 24). Avec le signal d'hiver en
+impulsion, il n'est pas viable (les agents bougent tout l'hiver : une impulsion d'un pas, de
+poids au plus 2, ne fait pas sortir le cerveau de l'été). **Mesure continue de la saison**
+(décision de Quentin, `--saison-continue`, `Corps(moment_signal="continu")`) : m_h = 1 à chaque
+pas d'hiver, 0 l'été. Mesures : écoute de e et de h (part des agents dont le nœud est allumé),
+par saison. Page : `voir.py --commandee` (perceptions ouvertes de l'agent suivi, ce que le
+cerveau envoie à chaque perception). Résultat 53.

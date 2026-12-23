@@ -27,7 +27,7 @@ from motifs import motif
 
 from simsbn import attracteurs as att
 from simsbn.milieu import ARCH, step_brains
-from simsbn.monde import Vie, step_brains_interne, step_brains_perception
+from simsbn.monde import Vie, step_brains_commandee, step_brains_interne, step_brains_perception
 from simsbn.structure import (
     CERVEAU_KINDS,
     KINDS,
@@ -222,13 +222,18 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         else:
             block = W[:n_brain] if interne else W[: ARCH.d, 1:]
         key = tuple(block.ravel().tolist())
+        if vie.corps.perception_commandee:  # puis les arcs cerveau → perception (n × k)
+            key += tuple(W[k_in : k_in + n_brain, :k_in].ravel().tolist())
         if key not in genotypes:
             genotypes[key] = len(genotypes)
             matrices.append(W.copy())
         return genotypes[key]
 
+    commandee = vie.corps.perception_commandee
     for f in range(frames):
         before = dict(zip(vie.ident.tolist(), vie.brain.tolist(), strict=True))
+        # perceptions commandées : nœuds de perception allumés au début du pas
+        before_p = dict(zip(vie.ident.tolist(), vie.perception.tolist(), strict=True))
         # génotype de chacun avant le pas : avec la mutation par poids, un parent peut muter
         # en se divisant ; le pas, lui, s'est joué avec son génotype d'avant
         used = {ident: vie.population[k].copy() for k, ident in enumerate(vie.ident.tolist())}
@@ -278,7 +283,10 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
             bits |= FED * int(vie.fed[k]) | POISONED * int(vie.poisoned[k])
             # état du cerveau avant le pas (bits 0 à n − 1), et bit n si l'agent existait déjà
             b = before.get(ident) if ident in acted else None
-            pre.append((1 << n_brain) | sum(v << i for i, v in enumerate(b)) if b else 0)
+            code = (1 << n_brain) | sum(v << i for i, v in enumerate(b)) if b else 0
+            if b and commandee:  # bits n + 1, n + 2 : perceptions e, h allumées
+                code |= sum(v << (n_brain + 1 + i) for i, v in enumerate(before_p[ident]))
+            pre.append(code)
             index.append(local[ident])
             state.append(bits)
         # contrôle : rejouer les pas d'agent depuis l'état d'avant redonne l'état d'après
@@ -287,7 +295,13 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
         during = np.array([used[i] for i in vie.ident[old].tolist()]).reshape(
             -1, *vie.population.shape[1:]
         )
-        for tick in range(vie.corps.ticks):
+        if commandee:
+            p = np.array([before_p[i] for i in vie.ident[old].tolist()]).reshape(len(old), -1)
+            k_in = p.shape[1]
+            measures = np.stack([vie.sensor[old], np.full(len(old), vie.last_cue)], axis=1)
+            p_next, x = step_brains_commandee(during, p * measures[:, :k_in], p, x)
+            assert np.array_equal(p_next, vie.perception[old]), "perceptions incohérentes"
+        for tick in range(0 if commandee else vie.corps.ticks):
             if perception:
                 stimulus = vie.sensor[old] * (tick < vie.corps.forced_ticks)
                 cue = None
@@ -346,8 +360,9 @@ def record(vie, frames: int, classify, history=(), genealogy=None) -> dict:
     }
 
 
-def convergence_data(module, series, regime: str, replicate: int, window: int = 10,
-                     seuil: float = 0.02) -> dict | None:
+def convergence_data(
+    module, series, regime: str, replicate: int, window: int = 10, seuil: float = 0.02
+) -> dict | None:
     """Courbes des mesures suivies pour l'arrêt à la convergence (moyenne des populations du
     régime rejoué, cette population, neutre) et verdict à la fin : écart entre les ``window``
     dernières années et les ``window`` d'avant (``run.convergence_checks``) ; avec l'historique
@@ -458,6 +473,9 @@ def main():
     parser.add_argument("--sans-dechet", action="store_true", help="hiver-vide : ni déchet")
     parser.add_argument("--signal", action="store_true", help="hiver-vide : signal d'hiver h")
     parser.add_argument("--signal-printemps", action="store_true", help="hiver-vide : signal d'été")
+    parser.add_argument("--commandee", action="store_true", help="hiver-vide : perceptions commandées")
+    parser.add_argument("--saison-continue", action="store_true",
+                        help="avec --commandee : h mesure la saison")  # fmt: skip
     args = parser.parse_args()
     explicit = args.steps is not None  # durée demandée, autre que celle de l'expérience
     args.steps = args.steps or 20_000
@@ -586,7 +604,8 @@ def main():
                          dechet=args.dechet, tout=args.tout_manger,
                          sans_dechet=args.sans_dechet,
                          signal=args.signal or args.signal_printemps,
-                         printemps=args.signal_printemps)  # fmt: skip
+                         printemps=args.signal_printemps, commandee=args.commandee,
+                         saison_continue=args.saison_continue)  # fmt: skip
         season = (
             (args.ete + args.hiver, args.ete, module.EXTRA)  # après configure : EXTRA à jour
             if args.regime == "hiver-vide-impulsion" and args.sous_regime == "saisons"
@@ -772,9 +791,13 @@ def main():
         "replicate": args.replicate,
         "seed": args.seed,
         "nodes": nodes,
-        "ncols": len(nodes) if interne and not vie.corps.perception_arcs
-        else len(nodes) - vie.corps.arch.n_in if vie.corps.perception_arcs else len(nodes) - 1,
+        "ncols": len(nodes)
+        if interne and not vie.corps.perception_arcs
+        else len(nodes) - vie.corps.arch.n_in
+        if vie.corps.perception_arcs
+        else len(nodes) - 1,
         "signal": vie.corps.signal_hiver,
+        "commandee": vie.corps.perception_commandee,
         "moment_signal": vie.corps.moment_signal,
         "perception": vie.corps.perception_arcs,
         "relatif": vie.corps.relatif,
@@ -838,6 +861,8 @@ def main():
         suffix += "_sansdechet"
     if args.signal or args.signal_printemps:
         suffix += "_signalprintemps" if args.signal_printemps else "_signal"
+    if args.commandee:
+        suffix += "_commandee" + ("_saisoncontinue" if args.saison_continue else "")
     if args.sous_regime != "saisons":
         suffix += "_" + args.sous_regime.replace(" ", "-")
     if args.hiver != 14:
