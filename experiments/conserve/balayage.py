@@ -8,7 +8,11 @@ Lit les sorties de run.py (seuil de division 50, 100 ans) :
         --energie $E --diffusion $d --depart $((300 * E / 11000)); done; done
     PYTHONPATH=src python experiments/conserve/balayage.py
 
-Écrit `experiments/modele/out/balayage.png`.
+Écrit `balayage.png` à côté des sorties.
+
+Les noms de séries sont relatifs aux valeurs par défaut d'avant le résultat 70 (énergie
+19 000, diffusion 0,1, hiver × 2, seuil 100) ; les sorties sont rangées dans
+`experiments/modele/out/avant_reference/`.
 """
 
 from __future__ import annotations
@@ -18,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path(__file__).resolve().parents[1] / "modele" / "out"
+OUT = Path(__file__).resolve().parents[1] / "modele" / "out" / "avant_reference"
 DIFFUSIONS, ENERGIES, ANNEES = (0.02, 0.1, 0.5), (5500, 11000, 22000), 100
 RNG = np.random.default_rng(0)
 

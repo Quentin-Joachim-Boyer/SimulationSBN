@@ -6,7 +6,7 @@ saison). Dans chaque population, le génotype fantôme sert de modèle nul aux m
 un génotype (somme des |w|, réflexe d'hiver). Une ligne par population et par année.
 
     PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 0]
-        [--energie 19000] [--diffusion 0.1] [--hiver-cout 2] [--division 100] [--noeud 0.1]
+        [--energie 11000] [--diffusion 0.5] [--hiver-cout 3] [--division 50] [--noeud 0.1]
         [--connexion 0.03] [--depart 300] [--mutation 1]
         [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """

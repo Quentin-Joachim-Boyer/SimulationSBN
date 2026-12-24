@@ -21,6 +21,8 @@ from simsbn.modele import AVANCER, INGERER, Corps, K, Monde, Vie
 
 TYPES = "SVXYP"
 PAR_TYPE, ANNEES, REPS, RELEVES = 60, 60, 4, (10, 30, 60)
+# le monde de l'essai (résultat 65), d'avant la référence du résultat 70
+MONDE = Monde(energie_totale=19_000.0, division=100.0, hiver_cout=2.0)
 CORPS = Corps()
 C1, C2, H, I_, A_ = K, K + 1, 1, K + 3 + INGERER, K + 3 + AVANCER
 
@@ -66,7 +68,8 @@ def main():
     configs = []
     for d in (0.1, 0.5):
         for saisons in (False, True):
-            configs.append((d, saisons, replace(Monde(), diffusion=d, saisons=saisons)))
+            monde = replace(MONDE, diffusion=d, saisons=saisons)
+            configs.append((d, saisons, monde))
     with Pool(2) as pool:
         for d, saisons, monde in configs:
             out = pool.map(une, [(monde, r) for r in range(REPS)])

@@ -7,7 +7,12 @@ durée de l'hiver, et la conduite X (vagabondes l'été, immobiles l'hiver).
       PYTHONPATH=src python experiments/modele/run.py $B $v; done
     PYTHONPATH=src python experiments/conserve/hiver.py
 
-Écrit `experiments/modele/out/hiver.png`.
+Écrit `hiver.png` à côté des sorties. La variante × 3, 30 pas est devenue la référence
+(résultat 70) : sa série est `modele_ete60_hiver30_100ans`, liée sous son ancien nom.
+
+Les noms de séries sont relatifs aux valeurs par défaut d'avant le résultat 70 (énergie
+19 000, diffusion 0,1, hiver × 2, seuil 100) ; les sorties sont rangées dans
+`experiments/modele/out/avant_reference/`.
 """
 
 from __future__ import annotations

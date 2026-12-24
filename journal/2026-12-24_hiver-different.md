@@ -82,3 +82,14 @@ pas d'été, le renouvellement double, sans extinction. À × 4, l'hiver tue : 1
 48 s'éteignent (38 avec 60 pas), alors que le monde ne perd pas d'énergie, parce que tous les
 agents d'une population peuvent mourir pendant un même hiver (réserves de 25 à 50 avec le
 seuil 50). × 3 paraît le bon réglage.
+
+## Le réglage × 3 devient la référence (Quentin, 7 h 57)
+
+« Faisons-en la référence. » Valeurs par défaut de `Monde` : énergie totale **11 000**,
+diffusion **0,5**, hiver **× 3**, seuil de division **50** (avant : 19 000, 0,1, × 2, 100).
+La série « × 3, 30 pas » devient `modele_ete60_hiver30_100ans` (48 populations par régime,
+100 ans) ; `voir.py` la rejoue avec les nouvelles valeurs par défaut et retrouve l'effectif
+final (157). Les sorties d'avant sont rangées dans `out/avant_reference/` (noms relatifs aux
+anciennes valeurs par défaut ; la série × 3 y est liée sous son ancien nom) ; les scripts
+`experiments/conserve/` y lisent, et `a_la_main.py` fixe explicitement le monde de son essai.
+Tests ajustés à l'énergie de départ (25) ; 66 tests passent.

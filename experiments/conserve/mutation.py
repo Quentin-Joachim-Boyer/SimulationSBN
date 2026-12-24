@@ -5,7 +5,11 @@ deviennent vagabondes l'été et immobiles l'hiver, et quand ?
       --division 50 --energie 11000 --diffusion 0.5 --rep 48 --mutation $m; done
     PYTHONPATH=src python experiments/conserve/mutation.py
 
-Écrit `experiments/modele/out/mutation.png`.
+Écrit `mutation.png` à côté des sorties.
+
+Les noms de séries sont relatifs aux valeurs par défaut d'avant le résultat 70 (énergie
+19 000, diffusion 0,1, hiver × 2, seuil 100) ; les sorties sont rangées dans
+`experiments/modele/out/avant_reference/`.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import fisher_exact
 
-OUT = Path(__file__).resolve().parents[1] / "modele" / "out"
+OUT = Path(__file__).resolve().parents[1] / "modele" / "out" / "avant_reference"
 TAUX, ANNEES = (0.5, 1, 2, 4), 100
 RNG = np.random.default_rng(0)
 

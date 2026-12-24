@@ -20,17 +20,20 @@ commande une partie opérative) ? Le contexte, ici, est la saison.
 Depuis le résultat 65 (journal `2026-12-23_monde-conserve.md`), un monde **à énergie
 constante** : plus d'apport d'été, de plafond par case ni d'hiver vide.
 
-- Grille torique de 32 × 32 cases. L'énergie totale (agents et cases) vaut 19 000 et ne change
-  jamais (vers 275 agents l'été, un pour quatre cases ; valeur choisie par un essai). La
-  nourriture est comptée en énergie : une unité vaut une unité.
+Valeurs de référence depuis le résultat 70 (journal `2026-12-24_hiver-different.md` ; avant :
+énergie 19 000, diffusion 0,1, hiver × 2, seuil de division 100).
+
+- Grille torique de 32 × 32 cases. L'énergie totale (agents et cases) vaut **11 000** et ne
+  change jamais (vers 230 agents l'été, 165 en fin d'hiver ; les cases portent environ 70 % de
+  l'énergie). La nourriture est comptée en énergie : une unité vaut une unité.
 - Ce qu'un agent dépense est **déposé sur sa case**. À chaque pas, avant les repas, chaque case
-  garde 90 % de ce qu'elle porte et en donne 2,5 % à chacune de ses quatre voisines
-  (**diffusion** d = 0,1) : un dépôt diffuse avant de pouvoir être mangé, sinon rester sur place
+  garde 50 % de ce qu'elle porte et en donne 12,5 % à chacune de ses quatre voisines
+  (**diffusion** d = 0,5) : un dépôt diffuse avant de pouvoir être mangé, sinon rester sur place
   en mangeant serait gratuit.
-- Au départ, 300 agents à 50 ; le reste de l'énergie est réparti également sur les cases.
+- Au départ, 300 agents à 25 ; le reste de l'énergie est réparti également sur les cases.
 - L'été dure 60 pas, l'hiver 30 (fixe, sans rampe) ; **l'hiver, toutes les dépenses sont
-  multipliées par 2**. Le monde ne perd rien l'hiver : l'énergie circule plus vite des agents
-  vers les cases.
+  multipliées par 3**. Le monde ne perd rien l'hiver : l'énergie circule plus vite des agents
+  vers les cases. À × 4, des populations entières meurent pendant un hiver (résultat 69).
 - Régime **sans saisons** (`saisons=False`) : les dépenses ne changent pas l'hiver ; le
   calendrier ne règle plus que la mesure h. h n'y est pas inutile : il peut servir d'horloge
   (résultat 65).
@@ -50,7 +53,7 @@ moteur, et perception → moteur (les **réflexes**, depuis le résultat 62) : 4
    toute la nourriture de la case, partagée à parts égales entre ceux qui y mangent.
 2. **Payer** : métabolisme 1, plus 1 par moteur allumé, plus 0,1 par nœud du cerveau ou de
    perception allumé, plus 0,03 par unité de |w| de chaque arc qui part d'un nœud allumé (le
-   coût des connexions, depuis le résultat 64), le tout × 2 l'hiver ; la dépense (au plus
+   coût des connexions, depuis le résultat 64), le tout × 3 l'hiver ; la dépense (au plus
    l'énergie de l'agent) est déposée sur sa case. Énergies décimales.
 3. **Mesurer** : m_e = variation d'énergie du pas / 20 (`Monde.echelle_e`, la valeur du monde
    d'avant), bornée à [−1, 1], négative quand l'énergie baisse ;
@@ -61,7 +64,7 @@ moteur, et perception → moteur (les **réflexes**, depuis le résultat 62) : 4
    mise à jour) + Σ_perceptions w·x_p·m_p > 0. Ce qu'on perçoit au pas t touche le cerveau et,
    par les réflexes, l'action à t + 1 ; par le cerveau, l'action à t + 2.
 
-Mort à 0. À 100, division sur place : l'énergie est partagée en deux, les deux filles
+Mort à 0. À 50 (seuil de division, depuis le résultat 66 ; 100 avant), division sur place : l'énergie est partagée en deux, les deux filles
 reçoivent un nouveau numéro, et chacune mute, chaque poids avec la probabilité 1/96 (une autre
 valeur de [−2, 2]). L'enfant prend un cap au hasard. Au départ, 300 génotypes au hasard,
 énergie 50, états au hasard.
@@ -111,13 +114,15 @@ un hiver du milieu, le dernier hiver) et vérifie l'effectif final.
 
 ## Où en est le modèle
 
-Référence **E0** (`modele_ete60_hiver30_60ans` : monde à énergie constante, 32 × 32, réflexes,
-connexions 0,03 ; convergence à 60 ans, 0 extinction ; résultat 65) : environ 276 agents en
-fin d'été, 260 en fin d'hiver ; manger 96 % des pas ; **avancer 37 % des pas l'été, 30 %
-l'hiver** (sans saisons : 38 et 37 %), avec 9 populations sur 24 qui avancent de 11 à 32
-points de moins l'hiver ; l'arc h → avancer n'est pas sélectionné (42 % négatif, fantôme 41 %).
-Avant : le monde à apport (C03, G0, F0, R0 ; résultats 61 à 64), sorties rangées dans
-`experiments/modele/out/apport/`.
+Référence du **résultat 70** (`modele_ete60_hiver30_100ans`, 48 populations par régime, 100
+ans ; c'était la série « × 3, 30 pas » du résultat 69) : 0 extinction ; environ 230 agents en
+fin d'été, 165 en fin d'hiver (perte 0,28) ; **avancer 58 % des pas l'été, 8 % l'hiver** ;
+**39 populations sur 48 s'arrêtent l'hiver** (avancer ≤ 20 %, au moins 30 points sous l'été),
+12 ont la conduite X complète (avancer ≥ 80 % l'été) ; arc h → avancer négatif +0,30 au-dessus
+du fantôme, h écouté 60 % des pas d'été ; 0,46 division par agent et par an, 113 générations en
+100 ans. Avant : E0 et les essais du monde à énergie constante (résultats 65 à 69, sorties dans
+`experiments/modele/out/avant_reference/`), et le monde à apport (résultats 61 à 64,
+`out/apport/`).
 
 ## Coût des connexions (étape 4, 23 décembre)
 

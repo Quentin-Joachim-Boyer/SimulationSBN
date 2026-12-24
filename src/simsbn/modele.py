@@ -61,9 +61,11 @@ class Monde:
 
     hauteur: int = 32
     largeur: int = 32
-    energie_totale: float = 19_000.0  # agents et cases ; vers 270 agents l'été (essai du 23 déc.)
-    diffusion: float = 0.1  # part de ce que porte une case qui passe aux voisines à chaque pas
-    hiver_cout: float = 2.0  # l'hiver, toutes les dépenses sont multipliées par ce facteur
+    # monde de référence depuis le résultat 70 (journal 2026-12-24_hiver-different) : énergie
+    # 11 000 (vers 230 agents l'été), diffusion 0,5, hiver × 3, seuil de division 50
+    energie_totale: float = 11_000.0  # agents et cases
+    diffusion: float = 0.5  # part de ce que porte une case qui passe aux voisines à chaque pas
+    hiver_cout: float = 3.0  # l'hiver, toutes les dépenses sont multipliées par ce facteur
     echelle_e: float = 20.0  # m_e = variation d'énergie du pas / echelle_e, bornée à [−1, 1]
     metabolisme: float = 1.0  # coût de base d'un pas
     moteur: float = 1.0  # coût de chaque moteur allumé
@@ -71,7 +73,7 @@ class Monde:
     # coût fonctionnel des connexions (journaux 2026-12-23_cout-connexions et _connexions-modele) :
     # par unité de |w| de chaque arc qui part d'un nœud allumé (cerveau ou perception)
     connexion: float = 0.03
-    division: float = 100.0  # seuil de division (énergie de départ : la moitié)
+    division: float = 50.0  # seuil de division (énergie de départ : la moitié)
     ete: int = 60
     hiver: int = 30
     rampe: int = 0

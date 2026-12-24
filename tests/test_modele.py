@@ -122,7 +122,8 @@ def test_le_fantome_ne_change_rien():
 def test_hiver_multiplie_les_depenses():
     """Cerveau, perceptions et moteurs éteints : seul le métabolisme, 1 l'été, 2 l'hiver."""
     w = replace(VIDE, saisons=True, ete=5, hiver=3, hiver_cout=2.0)
-    for monde, attendu in ((w, 50 - 5 - 3 * 2.0), (replace(w, saisons=False), 50 - 8)):
+    e0 = w.division / 2
+    for monde, attendu in ((w, e0 - 5 - 3 * 2.0), (replace(w, saisons=False), e0 - 8)):
         v = vie(monde=monde, n=5)
         v.genome[:] = 0
         v.cerveau[:], v.perception[:], v.moteurs[:] = 0, 0, 0
@@ -143,7 +144,8 @@ def test_diffusion():
 def test_depot_puis_diffusion_avant_le_repas():
     """Un sédentaire seul : sa dépense est déposée sur sa case et diffuse avant qu'il la
     reprenne au pas suivant."""
-    w = Monde(diffusion=0.1, saisons=False, energie_totale=50.0)
+    e0 = Monde.division / 2
+    w = Monde(diffusion=0.1, saisons=False, energie_totale=e0)  # rien sur les cases au départ
     v = vie(monde=w, n=1)
     v.genome[:] = 0
     v.genome[0, K, K] = v.genome[0, K, K + 3 + INGERER] = 1  # c1 s'entretient, commande ingérer
@@ -152,10 +154,10 @@ def test_depot_puis_diffusion_avant_le_repas():
     v.moteurs[:] = [[1, 0, 0, 0]]
     cout = 1 + 1 + 0.1 + 0.03 * 2
     v.step()
-    assert np.isclose(v.energie[0], 50 - cout) and np.isclose(v.nourriture[v.case[0]], cout)
+    assert np.isclose(v.energie[0], e0 - cout) and np.isclose(v.nourriture[v.case[0]], cout)
     v.step()
-    assert np.isclose(v.energie[0], 50 - cout + 0.9 * cout - cout)
-    assert np.isclose(v.energie_du_monde(), 50.0)
+    assert np.isclose(v.energie[0], e0 - cout + 0.9 * cout - cout)
+    assert np.isclose(v.energie_du_monde(), e0)
 
 
 def test_bilan_d_energie_exact():
@@ -192,7 +194,7 @@ def test_calendrier_et_rampe():
 
 
 def test_hibernants_dans_la_simulation():
-    w = replace(VIDE, saisons=True, ete=5, hiver=6)  # personne ne meurt en 10 pas
+    w = replace(VIDE, saisons=True, ete=5, hiver=6, division=200.0)  # 100 au départ, nul ne meurt
     v = vie(monde=w, n=20)
     for _ in range(10):
         v.moteurs[:10] = 0  # la moitié n'agit pas l'hiver
