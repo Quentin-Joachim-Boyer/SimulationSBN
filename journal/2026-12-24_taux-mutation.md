@@ -37,7 +37,7 @@ stimulus).
 4. Dans les populations X, le réflexe h → avancer reste aussi fréquent à ×4 qu'à ×1 (sinon :
    la mutation défait X).
 
-## Résultats (séries de 6 h 51 à 7 h 04 ; analyse jusqu'à 7 h 06)
+## Résultats (séries de 6 h 51 à 7 h 04 ; analyse jusqu'à 7 h 05)
 
 `experiments/conserve/mutation.py` (résumé, tests, figure `out/mutation.png`). 48 populations
 par régime, 0 extinction partout. Régime saisons, seconde moitié :
