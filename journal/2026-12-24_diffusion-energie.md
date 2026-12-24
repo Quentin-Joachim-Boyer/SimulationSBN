@@ -23,6 +23,11 @@ saisons), virages, arc h → avancer (génotype et fantôme), écoute de h et de
 somme des |w| (génotype − fantôme), nombre de populations dont l'écart d'avancer été − hiver
 dépasse 10 points.
 
+**Changement avant tout résultat (5 h 56)** : la série à 5 500 ne démarre pas, 300 agents à 25
+demandant déjà 7 500. La population de départ suit donc l'énergie totale, pour que les agents
+portent au départ la même part de l'énergie que dans D50 (68 %) : **150, 300 et 600 agents**
+pour 5 500, 11 000 et 22 000 (option `run.py --population`). Seul le départ change.
+
 ## Ce que j'attends (raisonnement)
 
 - **Énergie totale** : à l'équilibre, le niveau de nourriture des cases se règle sur ce qu'il
