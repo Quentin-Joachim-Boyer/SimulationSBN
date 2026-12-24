@@ -55,3 +55,65 @@ pour 5 500, 11 000 et 22 000 (option `run.py --population`). Seul le départ cha
 
 Réfutation : une tendance inverse ou nulle là où j'en annonce une (comparaisons par permutation
 entre les séries, au seuil de 0,01 pour une tendance).
+
+## Résultats (séries de 5 h 56 à 6 h 14 ; analyse jusqu'à 6 h 16)
+
+`experiments/conserve/balayage.py` (résumé, tests, figure `out/balayage.png`). Régime saisons,
+seconde moitié (années 50 à 99), populations vivantes :
+
+| d | énergie | extinctions | fin d'été | énergie sur les cases | divisions / agent / an | générations à 100 ans | avancer été / hiver | écart été − hiver (sans saisons) | populations > 10 points | virages l'été | h → avancer, génotype − fantôme | h écouté l'été | Σ\|w\| − fantôme |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0,02 | 5 500 | 0 | 35 | 87 % | 0,06 | 15 | 23 / 11 % | +12,2 (−1,9) | 11 / 24 | 40 % | +0,00 | 36 % | +0,0 |
+| 0,02 | 11 000 | 0 | 278 | 47 % | 0,10 | 44 | 20 / 11 % | +9,4 (−3,1) | 7 / 24 | 7 % | +0,09 | 30 % | −2,1 |
+| 0,02 | 22 000 | 0 | 684 | 32 % | 0,10 | 49 | 13 / 9 % | +4,0 (−1,3) | 4 / 24 | 2 % | +0,04 | 18 % | −2,3 |
+| 0,1 | 5 500 | **8** | 34 | 87 % | 0,10 | 32 | 35 / 14 % | +20,6 (−2,7) | 12 / 16 | 26 % | +0,10 | 54 % | −0,5 |
+| 0,1 | 11 000 | 0 | 265 | 51 % | 0,15 | 53 | 34 / 20 % | +14,5 (−3,9) | 11 / 24 | 2 % | +0,24 | 32 % | −1,7 |
+| 0,1 | 22 000 | 0 | 676 | 32 % | 0,19 | 66 | 21 / 19 % | +2,7 (−4,3) | 2 / 24 | 1 % | −0,06 | 11 % | −3,7 |
+| 0,5 | 5 500 | **16** | 16 | 86 % | 0,18 | 39 | 37 / 7 % | +30,3 (−1,4) | 5 / 8 | 15 % | +0,17 | 67 % | −0,3 |
+| 0,5 | 11 000 | 0 | 248 | 55 % | 0,22 | 64 | 48 / 31 % | +16,5 (−0,2) | 5 / 24 | 2 % | +0,06 | 20 % | −3,0 |
+| 0,5 | 22 000 | 0 | 653 | 31 % | 0,28 | 77 | 34 / 33 % | +1,0 (−0,3) | 1 / 24 | 1 % | −0,00 | 4 % | −5,1 |
+
+Tests (permutation sur les populations) :
+- **diffusion**, d = 0,02 contre 0,5 à énergie égale : avancer l'été et divisions, p < 0,0001 aux
+  trois énergies ; écart été − hiver, p < 0,0001 à 5 500, p = 0,38 à 11 000, p = 0,07 à 22 000 ;
+- **énergie**, 5 500 contre 22 000 à diffusion égale : avancer l'été, écart et divisions,
+  p ≤ 0,004 aux trois diffusions (écart, p = 0,02 à d = 0,02) ;
+- écart saisons contre sans saisons : p ≤ 0,001 partout, sauf d = 0,5 à 11 000 (p = 0,026) et
+  **d = 0,5 à 22 000 (p = 0,60 : aucune conduite saisonnière)**.
+
+La case (0,1 ; 11 000) redonne D50 (écart 14,5 points sur 100 ans, 14,1 sur 90).
+
+Hypothèses :
+1. L'effectif suit l'énergie totale, presque sans dépendre de la diffusion : **en partie**. Il
+   n'est pas proportionnel : les cases gardent un stock presque fixe (4,6 à 6,9 unités par case,
+   87 % de l'énergie à 5 500, 32 % à 22 000), et c'est le reste qui fait les agents (environ 21
+   unités par agent) : 35, 270 et 680 agents. La diffusion compte peu, sauf à 5 500 où d = 0,5
+   divise l'effectif par deux.
+2. Avancer l'été et les divisions croissent avec la diffusion : **confirmée** aux trois énergies.
+3. L'écart d'avancer croît avec la diffusion et dépend peu de l'énergie : **réfutée pour
+   l'énergie**, qui est le paramètre principal (à d = 0,1 : 21, 15 puis 3 points ; à d = 0,5 et
+   22 000, plus rien) ; pour la diffusion, confirmée seulement à 5 500.
+4. Au moins une extinction à 5 500 : **confirmée** à d = 0,1 (8) et 0,5 (16), **réfutée** à
+   d = 0,02 (0).
+
+**Lecture** :
+- **La densité décide de la nature de ce qui évolue.** Peu d'agents (35 pour 1 024 cases) : les
+  cases restent pleines, bouger l'été rapporte (cases neuves), l'hiver le rend trop cher, et la
+  conduite saisonnière est forte (jusqu'à 30 points), h sert (écouté 54 à 67 %, arc h → avancer
+  au-dessus du fantôme), et les virages restent fréquents (15 à 40 % des pas, sans qu'on sache
+  s'ils servent ou si la sélection, faible à 35 agents, ne les purge pas). Beaucoup d'agents
+  (680) : chaque case voisine vient d'être vidée par quelqu'un, bouger rapporte peu même l'été
+  (avancer 13 à 34 %), il n'y a rien à couper l'hiver, et la conduite saisonnière disparaît ;
+  l'élagage des poids est le plus fort (−5,1). La pluripotence fonctionnelle demande ici que la
+  conduite d'été (chercher) ait de la valeur, ce que la densité lui retire.
+- **La diffusion règle surtout l'activité** : plus elle est forte, plus on bouge et plus le
+  renouvellement est rapide (0,06 à 0,28 division par agent et par an) ; elle renforce la
+  conduite saisonnière là où la densité la permet, et la rend plus fragile au bas de l'énergie
+  (extinctions à 5 500 : 0, 8, 16).
+- **Trajectoires** : à 11 000, la conduite saisonnière est là dès le début à d = 0,02 et 0,1,
+  mais n'apparaît qu'après une quinzaine d'années à d = 0,5 (les agents bougent d'abord presque
+  tout le temps, 75 % des pas, puis apprennent à rester) ; plusieurs séries ne sont pas
+  stabilisées à 100 ans (écart encore en hausse à d = 0,1, avancer l'été encore en baisse à
+  22 000).
+- **Le prix d'un monde clairsemé** : 35 agents, une dérive très forte et des extinctions dès
+  que la diffusion monte.
