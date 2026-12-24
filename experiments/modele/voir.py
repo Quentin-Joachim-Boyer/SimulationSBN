@@ -266,6 +266,7 @@ def main():
     parser.add_argument("--hiver-cout", type=float, default=run.Monde.hiver_cout)
     parser.add_argument("--division", type=float, default=run.Monde.division)
     parser.add_argument("--depart", type=int, default=run.POPULATION, help="agents au départ")
+    parser.add_argument("--mutation", type=float, default=1.0, help="multiple de 1/96 par poids")
     parser.add_argument("--graine", type=int, default=0)
     parser.add_argument("--regime", default="saisons", choices=run.REGIMES)
     parser.add_argument("--population", type=int, default=0)

@@ -7,7 +7,7 @@ un génotype (somme des |w|, réflexe d'hiver). Une ligne par population et par 
 
     PYTHONPATH=src python experiments/modele/run.py [--ete 60] [--hiver 30] [--rampe 0]
         [--energie 19000] [--diffusion 0.1] [--hiver-cout 2] [--division 100] [--noeud 0.1]
-        [--connexion 0.03] [--depart 300]
+        [--connexion 0.03] [--depart 300] [--mutation 1]
         [--rep 24] [--annees N | --arret] [--jobs 2] [--graine 0]
 """
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from simsbn.modele import AVANCER, Corps, K, Monde, Vie
+from simsbn.modele import AVANCER, TAUX, Corps, K, Monde, Vie
 
 OUT = Path(__file__).resolve().parent / "out"
 REGIMES = ("saisons", "sans saisons")
@@ -51,6 +51,8 @@ def nom(args) -> str:
         out += f"_division{args.division:g}"
     if args.depart != POPULATION:
         out += f"_depart{args.depart}"
+    if args.mutation != 1:
+        out += f"_mutation{args.mutation:g}"
     if args.connexion != Monde.connexion:
         out += f"_connexion{args.connexion:g}"
     return out + (f"_graine{args.graine}" if args.graine else "")
@@ -67,7 +69,7 @@ def mondes(args) -> dict[str, tuple[Monde, Corps]]:
 def naissance(args, regime: str, r: int) -> Vie:
     w, corps = mondes(args)[regime]
     rng = np.random.default_rng([args.graine, r, REGIMES.index(regime)])
-    return Vie(corps.aleatoire(rng, args.depart), w, corps, rng)
+    return Vie(corps.aleatoire(rng, args.depart), w, corps, rng, taux=TAUX * args.mutation)
 
 
 def reflexe_h(genome) -> float:
@@ -157,6 +159,8 @@ def main():
                         help="facteur des dépenses l'hiver")  # fmt: skip
     parser.add_argument("--division", type=float, default=Monde.division,
                         help="seuil de division (énergie de départ : la moitié)")  # fmt: skip
+    parser.add_argument("--mutation", type=float, default=1.0,
+                        help="taux de mutation, en multiple de 1/96 par poids")  # fmt: skip
     parser.add_argument("--depart", type=int, default=POPULATION,
                         help="agents au départ (génotypes au hasard)")  # fmt: skip
     parser.add_argument("--rep", type=int, default=24, help="populations par régime")
