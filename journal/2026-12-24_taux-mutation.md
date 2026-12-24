@@ -1,6 +1,6 @@
 # 2026-12-24 — Le taux de mutation : plus de populations trouvent-elles la conduite X ?
 
-Branche `mutation` (depuis `balayage`). Écrit à 6 h 52, avant les séries.
+Branche `mutation` (depuis `balayage`). Écrit à 6 h 51, avant les séries.
 
 ## Question (Quentin, 6 h 50)
 
@@ -36,3 +36,40 @@ stimulus).
 3. Les populations X apparaissent plus tôt avec plus de mutations (première année médiane).
 4. Dans les populations X, le réflexe h → avancer reste aussi fréquent à ×4 qu'à ×1 (sinon :
    la mutation défait X).
+
+## Résultats (séries de 6 h 51 à 7 h 04 ; analyse jusqu'à 7 h 06)
+
+`experiments/conserve/mutation.py` (résumé, tests, figure `out/mutation.png`). 48 populations
+par régime, 0 extinction partout. Régime saisons, seconde moitié :
+
+| taux | populations X (seconde moitié) | X au moins 5 ans d'affilée, un jour | trouvée puis perdue | années en X (médiane, chez celles qui l'ont trouvée) | écart été − hiver | divisions / agent / an | Σ\|w\| − fantôme |
+|---|---|---|---|---|---|---|---|
+| ×0,5 | 4 / 48 | 7 | 2 | 71 | +13,7 | 0,23 | −3,2 |
+| ×1 | **7 / 48** | 7 | 0 | 69 | +15,6 | 0,21 | −3,7 |
+| ×2 | 1 / 48 (p = 0,06) | 4 | 3 | 18 | +4,8 (p = 0,05) | 0,22 | −4,3 |
+| ×4 | **0 / 48** (p = 0,01) | 1 | 1 | 3 | +0,8 (p = 0,002) | 0,35 | −2,8 |
+
+(p : contre ×1, test exact de Fisher pour les populations X, permutation pour l'écart.) À ×1,
+les 24 premières populations redonnent la série du balayage (4 X sur 24) ; les 24 nouvelles en
+ajoutent 3. À ×1, aucune population ne devient X après l'année 45.
+
+Hypothèses :
+1. Plus de populations X avec plus de mutations : **réfutée, c'est l'inverse** (×2 : 1 sur 48,
+   ×4 : 0 sur 48, contre 7 à ×1).
+2. Moins de populations X à ×0,5 : **non confirmée** (4 contre 7, p = 0,52 ; autant de
+   populations l'ont trouvée un jour, 7 et 7).
+3. X plus tôt avec plus de mutations : **réfutée** (première année médiane 14 à ×0,5, 31 à ×1,
+   sur peu de populations).
+4. Réflexe aussi fréquent à ×4 dans les populations X : non testable (aucune), mais la
+   question qu'elle posait a sa réponse : **à ×2 et ×4, X est trouvée puis perdue** (3 sur 4
+   et 1 sur 1), après 18 et 3 ans en médiane, contre 69 ans à ×1 sans perte.
+
+**Lecture** : ce n'est pas le manque de mutations qui rend X rare : avec deux fois moins de
+mutations, autant de populations la trouvent. Avec plus de mutations, X est trouvée moins
+souvent et ne tient pas : elle demande plusieurs poids accordés (ouvrir h l'été, h → avancer
+assez négatif, « avancer » allumé l'été), que les mutations défont plus vite que la sélection
+ne les garde. Et les populations qui la trouvent le font tôt (avant l'année 45 à ×1), quand la
+variété du départ n'est pas encore épuisée ; ensuite, une population installée dans une autre
+conduite n'y arrive plus. Deux pistes pour savoir pourquoi : X est-elle à une ou deux
+mutations des génotypes des populations non X (accès), et un mutant X peut-il envahir une
+population non X (avantage) ?
