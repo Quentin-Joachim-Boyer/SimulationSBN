@@ -141,3 +141,30 @@ Hypothèses (prolonger les tendances de 0,02 à 0,5) :
 1. Avancer l'été et les divisions continuent de croître avec d (à 0,5 : 48 % et 0,22).
 2. Plus de populations à conduite X complète qu'à 0,5 (au moins 6 sur 24 à d = 0,9).
 3. L'effectif baisse un peu (278, 265, 248 de 0,02 à 0,5), sans extinction.
+
+### Résultats (séries de 6 h 32 à 6 h 36)
+
+Énergie 11 000, régime saisons, seconde moitié ; 0 extinction partout :
+
+| d | fin d'été | divisions / agent / an | avancer été / hiver | écart été − hiver (sans saisons ; p) | conduite X complète | h écouté l'été | Σ\|w\| − fantôme |
+|---|---|---|---|---|---|---|---|
+| 0,02 | 278 | 0,10 | 20 / 11 % | +9,4 (−3,1 ; < 0,0001) | 0 / 24 | 30 % | −2,1 |
+| 0,1 | 265 | 0,15 | 34 / 20 % | +14,5 (−3,9 ; < 0,0001) | 0 / 24 | 32 % | −1,7 |
+| 0,5 | 248 | 0,22 | 48 / 31 % | +16,5 (−0,2 ; 0,02) | 4 / 24 | 20 % | −3,0 |
+| **0,7** | 251 | 0,22 | 36 / 28 % | +7,8 (+0,2 ; 0,12) | 1 / 24 | 12 % | −4,6 |
+| **0,9** | 245 | 0,28 | 47 / 32 % | +15,2 (−0,6 ; 0,015) | 2 / 24 | 19 % | −5,1 |
+
+0,5 contre 0,9 : avancer l'été p = 0,93, écart p = 0,89, divisions p = 0,004. Écarts par
+population : à 0,7, quatre populations de 39 à 93 points, les autres de −10 à +9 ; à 0,9, six
+de 30 à 93 points (dont deux à conduite X complète, 11 et 14), les autres de −9 à +5.
+
+Hypothèses :
+1. Avancer l'été et les divisions continuent de croître : **réfutée** pour avancer (plateau
+   au-delà de 0,5) ; divisions seulement à 0,9 (0,28 contre 0,22).
+2. Plus de populations à conduite X qu'à 0,5 : **réfutée** (1 et 2 contre 4).
+3. Effectif en baisse, sans extinction : effectif **stable** (245 à 251), aucune extinction.
+
+**Lecture** : au-delà de 0,5, la diffusion ne change presque plus rien (le monde est déjà
+presque mélangé d'un pas à l'autre) ; seuls l'élagage des poids et un peu le renouvellement
+continuent de monter. La conduite X reste l'affaire de quelques populations (1 à 4 sur 24) :
+c'est la trajectoire de chaque population qui décide, pas la diffusion.
