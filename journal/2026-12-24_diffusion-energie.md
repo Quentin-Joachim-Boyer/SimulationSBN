@@ -127,3 +127,17 @@ deux autres (18, 21) ont un écart de 28 et 9 points ; les 18 autres ne changent
 (écart médian des 24 : 0,1 point). La moyenne de 16,5 points vient donc presque toute de ces 4
 populations. La population 0 est la moins saisonnière (avancer 5 % l'été, 19 % l'hiver ; h
 jamais écouté). Page de travail : population 0 (règle) ; page de la population 7 en plus.
+
+## Diffusion plus forte à 11 000 (demande de Quentin, 6 h 31 ; écrit avant, 6 h 32)
+
+« Si on augmente encore la diffusion dans ce cas-là ? » Séries d = **0,7** et **0,9**, énergie
+11 000, 300 agents au départ, seuil 50, 24 populations par régime, 100 ans (comme le
+balayage). d = 1 est dégénéré (une case donnerait tout à ses voisines à chaque pas ; sur une
+grille paire, l'énergie passerait d'un damier à l'autre). Mesure ajoutée, définie avant de voir
+ces séries : **populations à conduite X complète** (seconde moitié : avancer ≥ 80 % des pas
+l'été et ≤ 20 % l'hiver) ; à 11 000 : 0 (d = 0,02), 0 (0,1), 4 sur 24 (0,5).
+
+Hypothèses (prolonger les tendances de 0,02 à 0,5) :
+1. Avancer l'été et les divisions continuent de croître avec d (à 0,5 : 48 % et 0,22).
+2. Plus de populations à conduite X complète qu'à 0,5 (au moins 6 sur 24 à d = 0,9).
+3. L'effectif baisse un peu (278, 265, 248 de 0,02 à 0,5), sans extinction.
