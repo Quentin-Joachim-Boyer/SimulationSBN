@@ -5,7 +5,7 @@ Lit les sorties de run.py (seuil de division 50, 100 ans) :
 
     for d in 0.02 0.1 0.5; do for E in 5500 11000 22000; do
       PYTHONPATH=src python experiments/modele/run.py --annees 100 --division 50 \\
-        --energie $E --diffusion $d --population $((300 * E / 11000)); done; done
+        --energie $E --diffusion $d --depart $((300 * E / 11000)); done; done
     PYTHONPATH=src python experiments/conserve/balayage.py
 
 Écrit `experiments/modele/out/balayage.png`.

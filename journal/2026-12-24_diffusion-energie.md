@@ -26,7 +26,7 @@ dépasse 10 points.
 **Changement avant tout résultat (5 h 56)** : la série à 5 500 ne démarre pas, 300 agents à 25
 demandant déjà 7 500. La population de départ suit donc l'énergie totale, pour que les agents
 portent au départ la même part de l'énergie que dans D50 (68 %) : **150, 300 et 600 agents**
-pour 5 500, 11 000 et 22 000 (option `run.py --population`). Seul le départ change.
+pour 5 500, 11 000 et 22 000 (option `run.py --depart`, d'abord nommée `--population`). Seul le départ change.
 
 ## Ce que j'attends (raisonnement)
 
@@ -117,3 +117,13 @@ Hypothèses :
   22 000).
 - **Le prix d'un monde clairsemé** : 35 agents, une dérive très forte et des extinctions dès
   que la diffusion monte.
+
+## Pages de d = 0,5, énergie 11 000 (demande de Quentin, 6 h 23)
+
+La série est **bimodale** (seconde moitié, régime saisons) : **4 populations (3, 7, 15, 23) ont
+trouvé la conduite X complète** : avancer 97 à 98 % des pas l'été, 4 à 5 % l'hiver, h écouté à
+99 à 100 % des pas d'été, arc h → avancer négatif chez 100 % des génotypes (fantôme 6 à 43 %) ;
+deux autres (18, 21) ont un écart de 28 et 9 points ; les 18 autres ne changent pas de conduite
+(écart médian des 24 : 0,1 point). La moyenne de 16,5 points vient donc presque toute de ces 4
+populations. La population 0 est la moins saisonnière (avancer 5 % l'été, 19 % l'hiver ; h
+jamais écouté). Page de travail : population 0 (règle) ; page de la population 7 en plus.

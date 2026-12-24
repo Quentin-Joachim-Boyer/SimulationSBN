@@ -216,7 +216,7 @@ def test_une_population_eteinte_le_reste():
     args = argparse.Namespace(ete=5, hiver=3, rampe=0, noeud=0.1, graine=0,
                               connexion=Monde.connexion, energie=Monde.energie_totale,
                               diffusion=Monde.diffusion, hiver_cout=Monde.hiver_cout,
-                              division=Monde.division, population=30)  # fmt: skip
+                              division=Monde.division, depart=30)  # fmt: skip
     vie = run.naissance(args, "saisons", 0)
     vie.energie[:] = 0.5  # sans manger, tous meurent au premier pas
     vie.moteurs[:] = 0
